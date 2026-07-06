@@ -1,0 +1,683 @@
+1. Descripción
+
+La aplicación debe funcionar como un sistema interno de gestión para Esbozo. El usuario ingresa desde una pantalla de inicio, inicia sesión y accede a un dashboard principal donde puede ver métricas generales, proyectos activos, facturas recientes, resumen de clientes y notificaciones.
+Desde el menú lateral puede entrar a clientes, proyectos, facturación, cuentas, reportes, configuración y notificaciones. Cada módulo debe permitir consultar, crear, editar y eliminar información según el rol del usuario.
+Los proyectos deben tener un sistema de hitos o checklist. Cada hito completado actualiza automáticamente la barra de progreso del proyecto. El estado del proyecto depende del porcentaje de avance y de la fecha de entrega.
+La facturación debe permitir crear, editar, descargar y eliminar o anular facturas. Los clientes deben tener estados según actividad y deuda. Las cuentas deben permitir crear usuarios o administradores. Las notificaciones deben alertar sobre pagos pendientes, proyectos atrasados, entregas próximas, cambios solicitados y otros eventos importantes.
+Toda acción de eliminación debe mostrar un modal de confirmación. Se recomienda no borrar información de forma definitiva, sino usar eliminación lógica para conservar la trazabilidad del sistema.
+2. Flujo
+Página de inicio
+   ↓
+Login
+   ├── Recuperar contraseña
+   ↓
+Dashboard / Vista General
+   ├── Clientes
+   │      ├── Crear nuevo cliente
+   │      ├── Editar cliente
+   │      └── Eliminar cliente
+   │             └── Modal confirmar eliminación
+   │
+   ├── Proyectos
+   │      ├── Crear nuevo proyecto
+   │      │      └── Crear nuevo cliente si no existe
+   │      ├── Editar proyecto
+   │      ├── Ver información del proyecto
+   │      │      └── Gestionar hitos del proyecto
+   │      └── Eliminar proyecto
+   │             └── Modal confirmar eliminación
+   │
+   ├── Facturación
+   │      ├── Crear nueva factura
+   │      ├── Editar factura
+   │      ├── Descargar factura
+   │      └── Eliminar factura
+   │             └── Modal confirmar eliminación
+   │
+   ├── Cuentas
+   │      ├── Crear cuenta admin o usuario
+   │      ├── Editar cuenta
+   │      └── Eliminar cuenta
+   │             └── Modal confirmar eliminación
+   │
+   ├── Notificaciones
+   │      ├── Ver notificaciones rápidas
+   │      └── Ver todas las notificaciones
+   │
+   └── Configuración
+          ├── Actualizar imagen de perfil
+          ├── Cambiar nombre de usuario
+          ├── Cambiar correo
+          ├── Cambiar contraseña
+          └── Configurar notificaciones
+
+3. Pantalla de inicio
+Objetivo
+Presentar la aplicación y permitir que el usuario pueda iniciar sesión o contactar con soporte por WhatsApp.
+Elementos visibles
+	•	Logo de Esbozo. 
+	•	Botón superior derecho: Contactar en WhatsApp. 
+	•	Etiqueta central: Esbozo Web. 
+	•	Título principal: Esbozo web APP. 
+	•	Texto descriptivo: 
+Bienvenido a Idesbozo. Accede a tu app donde podrás administrar la empresa y llevarla a la vanguardia empresarial.
+	•	Botón principal: Iniciar Sesión. 
+	•	Footer con enlaces: 
+	•	Derechos reservados. 
+	•	Políticas de privacidad. 
+	•	Términos de servicio. 
+	•	Cookies. 
+Acciones funcionales
+	•	Al hacer clic en Iniciar Sesión, redirigir a la pantalla de login. 
+	•	Al hacer clic en Contactar en WhatsApp, abrir un enlace externo a WhatsApp. 
+	•	Los enlaces del footer deben redirigir a sus respectivas páginas informativas. 
+
+4. Login
+Objetivo
+Permitir que un usuario registrado pueda acceder al sistema.
+Elementos visibles
+	•	Logo de Esbozo. 
+	•	Título: Bienvenido a Esbozo. 
+	•	Texto introductorio: 
+Gestiona tus clientes y proyectos de forma eficiente.
+Campos del formulario
+	•	Nombre de usuario. 
+	•	Correo electrónico. 
+	•	Contraseña. 
+Acciones
+	•	Botón: Iniciar Sesión. 
+	•	Enlace: Recuperar contraseña. 
+	•	Enlace: Registrarse. 
+	•	Ícono de ojo para mostrar u ocultar contraseña. 
+Reglas funcionales
+	•	Validar que los campos obligatorios estén completos. 
+	•	Validar formato correcto del correo electrónico. 
+	•	Validar credenciales del usuario. 
+	•	Si los datos son correctos, redirigir al Dashboard / Vista General. 
+	•	Si los datos son incorrectos, mostrar mensaje de error. 
+	•	La contraseña debe poder mostrarse u ocultarse desde el ícono de ojo. 
+
+5. Recuperar contraseña
+Objetivo
+Permitir que el usuario recupere el acceso a su cuenta mediante su correo electrónico.
+Elementos visibles
+	•	Logo de Esbozo. 
+	•	Título: Recupera tu contraseña. 
+	•	Texto de apoyo: 
+Llena este formulario para recuperar tu cuenta.
+Campo del formulario
+	•	Correo electrónico. 
+Acciones
+	•	Botón: Recupera tu contraseña. 
+	•	Enlace: Iniciar sesión. 
+Reglas funcionales
+	•	Validar que el correo esté completo. 
+	•	Validar que el correo tenga formato correcto. 
+	•	Verificar si el correo existe en la base de datos. 
+	•	Si existe, enviar correo con instrucciones para recuperar o restablecer la contraseña. 
+	•	Si no existe, mostrar mensaje indicando que el correo no está registrado. 
+	•	Al hacer clic en Iniciar sesión, volver a la pantalla de login. 
+
+6. Dashboard / Vista General
+Objetivo
+Mostrar un resumen general del estado de la empresa, incluyendo clientes, proyectos, pagos, ingresos y facturas recientes.
+Estructura de la pantalla
+La pantalla contiene:
+	•	Menú lateral izquierdo. 
+	•	Header superior. 
+	•	Buscador. 
+	•	Ícono de notificaciones. 
+	•	Botones de acción rápida. 
+	•	Tarjetas de métricas. 
+	•	Tabla de proyectos activos. 
+	•	Listado de facturas recientes. 
+	•	Resumen de clientes. 
+	•	Meta semanal. 
+
+6.1 Menú lateral
+Opciones visibles
+	•	Tablero. 
+	•	Clientes. 
+	•	Proyectos. 
+	•	Facturas. 
+	•	Reportes. 
+	•	Usuarios / Cuentas. 
+	•	Configuración. 
+	•	Perfil del usuario activo. 
+	•	Botón de cerrar sesión. 
+Regla visual
+La opción activa debe resaltarse en color rojo.
+
+6.2 Header superior
+Elementos visibles
+	•	Título: Vista General. 
+	•	Subtítulo: 
+Bienvenido de nuevo, vamos a diseñar algo increíble hoy.
+	•	Buscador: Buscar proyectos... 
+	•	Ícono de notificaciones. 
+	•	Botón: Añadir Nuevo cliente. 
+	•	Botón: Añadir Nuevo proyecto. 
+Acciones
+	•	El buscador debe permitir buscar proyectos por nombre. 
+	•	El botón de notificaciones debe abrir el panel de notificaciones rápidas. 
+	•	Añadir Nuevo cliente debe abrir el modal de creación de cliente. 
+	•	Añadir Nuevo proyecto debe abrir el modal de creación de proyecto. 
+
+6.3 Tarjetas de métricas
+Métricas visibles
+Total clientes
+Muestra el total de clientes registrados.
+Proyectos activos
+Muestra el total de proyectos activos o en progreso.
+Pagos pendientes
+Muestra el monto total pendiente por cobrar.
+Ingresos mensuales
+Muestra el total de ingresos del mes actual.
+Reglas funcionales
+	•	Los valores deben actualizarse automáticamente desde la base de datos. 
+	•	Total clientes se obtiene desde el módulo de clientes. 
+	•	Proyectos activos se obtiene desde el módulo de proyectos. 
+	•	Pagos pendientes se obtiene desde facturas pendientes o vencidas. 
+	•	Ingresos mensuales se obtiene desde facturas pagadas del mes. 
+
+6.4 Tabla de proyectos activos
+Campos visibles
+	•	Proyecto. 
+	•	Cliente. 
+	•	Progreso. 
+	•	Estado. 
+Estados visibles
+	•	En progreso. 
+	•	Revisión. 
+	•	Completado. 
+Reglas funcionales
+	•	Mostrar solo proyectos activos, en revisión o en progreso. 
+	•	El progreso debe mostrarse como una barra visual. 
+	•	El estado debe mostrarse con una etiqueta de color. 
+	•	El botón Ver Todos debe redirigir al módulo de proyectos. 
+
+6.5 Facturas recientes
+Campos visibles
+	•	Código de factura. 
+	•	Cliente. 
+	•	Monto. 
+	•	Estado. 
+Estados visibles
+	•	Pagado. 
+	•	Pendiente. 
+	•	Vencido. 
+Acciones
+	•	Botón: Crear Nueva Factura. 
+Reglas funcionales
+	•	Mostrar las facturas más recientes. 
+	•	Ordenar por fecha de creación o emisión. 
+	•	Los estados deben calcularse según el pago y la fecha de vencimiento. 
+	•	Al hacer clic en Crear Nueva Factura, abrir el modal de nueva factura. 
+
+6.6 Resumen de clientes
+Elementos visibles
+	•	Filtros rápidos: 
+	•	Todos. 
+	•	VIP. 
+	•	Nuevos. 
+Información visible
+	•	Nombre del cliente. 
+	•	Cantidad de proyectos. 
+	•	Año desde el que es cliente. 
+Acción
+	•	Al hacer clic en un cliente, abrir su detalle o ficha de cliente, si se implementa esa vista. 
+
+7. Módulo de clientes
+Objetivo
+Gestionar todos los clientes registrados en la plataforma.
+Elementos visibles
+	•	Menú lateral. 
+	•	Header superior. 
+	•	Buscador. 
+	•	Botón Añadir Nuevo cliente. 
+	•	Filtros por estado. 
+	•	Tabla de clientes. 
+	•	Paginación. 
+
+7.1 Filtros de clientes
+Filtros visibles
+	•	Todos. 
+	•	Activo. 
+	•	Con deuda. 
+	•	Inactivo. 
+Regla funcional
+Al seleccionar un filtro, la tabla debe actualizarse mostrando únicamente los clientes que correspondan a ese estado.
+
+7.2 Tabla de clientes
+Campos visibles
+	•	Cliente. 
+	•	Número de teléfono. 
+	•	Proyectos. 
+	•	Estado. 
+	•	Total facturado. 
+	•	Acciones. 
+Estados del cliente
+	•	Activo. 
+	•	Con deuda. 
+	•	Inactivo. 
+Acciones por cliente
+	•	Editar. 
+	•	Eliminar. 
+Reglas funcionales
+	•	El estado Activo indica que el cliente tiene relación vigente o proyectos activos. 
+	•	El estado Con deuda indica que tiene facturas pendientes o vencidas. 
+	•	El estado Inactivo indica que no tiene actividad vigente. 
+	•	El total facturado debe calcularse a partir de las facturas asociadas al cliente. 
+	•	El número de proyectos debe calcularse a partir de los proyectos asociados al cliente. 
+
+8. Crear nuevo cliente
+Tipo de pantalla
+Modal sobre fondo desenfocado.
+Objetivo
+Permitir crear un cliente nuevo desde el módulo de clientes o desde el flujo de creación de proyecto cuando el cliente no existe.
+Campos visibles
+	•	Nombre completo. 
+	•	Correo electrónico. 
+	•	Teléfono. 
+	•	País. 
+	•	Estado del cliente. 
+	•	Tipo de cliente. 
+	•	Proyectos asociados. 
+	•	Descripción / notas del cliente. 
+	•	Fecha de creación automática. 
+Acciones
+	•	Cerrar modal con la X. 
+	•	Buscar o asociar proyectos existentes. 
+	•	Crear nuevo cliente. 
+Reglas funcionales
+	•	Nombre completo obligatorio. 
+	•	Correo electrónico obligatorio y con formato válido. 
+	•	Teléfono obligatorio o configurable. 
+	•	País seleccionable desde un dropdown. 
+	•	Estado del cliente puede ser: 
+	•	Activo. 
+	•	Con deuda. 
+	•	Inactivo. 
+	•	Tipo de cliente puede ser: 
+	•	Corporativo. 
+	•	Particular. 
+	•	Otro. 
+	•	La fecha de creación debe asignarse automáticamente. 
+	•	Si este modal se abre desde Crear proyecto, al guardar el cliente debe volver al modal de proyecto y dejar el cliente recién creado seleccionado. 
+
+9. Módulo de proyectos
+Objetivo
+Gestionar los proyectos de la empresa, controlar sus estados, avances y fechas de entrega.
+Elementos visibles
+	•	Menú lateral. 
+	•	Header superior. 
+	•	Buscador. 
+	•	Botón Añadir Nuevo proyecto. 
+	•	Filtros. 
+	•	Tabla de proyectos. 
+	•	Acciones. 
+	•	Paginación. 
+
+9.1 Filtros de proyectos
+Filtros visibles
+	•	Tipo de servicio. 
+	•	Estado. 
+	•	Cliente. 
+	•	Fecha de entrega. 
+	•	Limpiar filtros. 
+Reglas funcionales
+	•	Tipo de servicio debe permitir filtrar por servicios como branding, web, redes sociales, app, ecommerce u otros. 
+	•	Estado debe permitir filtrar por progreso del proyecto. 
+	•	Cliente debe listar los clientes existentes. 
+	•	Fecha de entrega debe permitir buscar por rango o fecha específica. 
+	•	Limpiar filtros debe restaurar la tabla completa. 
+
+9.2 Tabla de proyectos
+Campos visibles
+	•	Proyecto. 
+	•	Cliente. 
+	•	Progreso. 
+	•	Estado. 
+	•	Entrega. 
+	•	Acciones. 
+Estados visibles
+	•	En progreso. 
+	•	Completado. 
+	•	Revisión. 
+	•	Atrasado. 
+Acciones visibles
+	•	Ver detalle / hitos. 
+	•	Editar. 
+	•	Eliminar. 
+Reglas funcionales
+	•	Si la fecha de entrega está vencida y el proyecto no está completado, debe marcarse como Atrasado o mostrarse la fecha en rojo. 
+	•	El progreso debe mostrarse con barra visual. 
+	•	El estado debe mostrarse con etiqueta de color. 
+
+10. Crear nuevo proyecto
+Tipo de pantalla
+Modal sobre fondo desenfocado.
+Objetivo
+Registrar un nuevo proyecto asociado a un cliente existente.
+Campos visibles
+	•	Nombre del proyecto. 
+	•	Cliente. 
+	•	Opción: Crear Nuevo Cliente. 
+	•	Costo estimado. 
+	•	Servicio. 
+	•	Fecha de pedido. 
+	•	Entrega estimada. 
+	•	Descripción del proyecto. 
+Acciones
+	•	Cerrar modal con la X. 
+	•	Seleccionar cliente existente. 
+	•	Crear nuevo cliente si no existe. 
+	•	Crear nuevo proyecto. 
+Reglas funcionales
+	•	Nombre del proyecto obligatorio. 
+	•	Cliente obligatorio. 
+	•	Costo estimado debe aceptar valores numéricos. 
+	•	Servicio debe venir de un selector. 
+	•	Fecha de pedido obligatoria. 
+	•	Entrega estimada obligatoria. 
+	•	La entrega estimada no debe ser anterior a la fecha de pedido. 
+	•	Al crear el proyecto, se debe generar con estado inicial Pendiente o En progreso, según se defina. 
+	•	Al crear el proyecto, se debe notificar automáticamente al equipo asignado. 
+
+11. Editar proyecto
+Tipo de pantalla
+Modal sobre fondo desenfocado.
+Objetivo
+Actualizar la información general de un proyecto existente.
+Campos visibles
+	•	Nombre del proyecto. 
+	•	Cliente. 
+	•	Opción: Crear Nuevo Cliente. 
+	•	Costo estimado. 
+	•	Servicio. 
+	•	Fecha de pedido. 
+	•	Entrega estimada. 
+	•	Descripción del proyecto. 
+Acciones
+	•	Cerrar modal. 
+	•	Actualizar proyecto. 
+Reglas funcionales
+	•	El formulario debe cargar la información actual del proyecto. 
+	•	Al guardar, debe actualizar los datos sin duplicar el proyecto. 
+	•	Si se cambia la fecha de entrega, se debe recalcular si el proyecto está a tiempo o atrasado. 
+	•	Si se cambia el cliente, el proyecto debe quedar asociado al nuevo cliente seleccionado. 
+	•	Se recomienda registrar la fecha de última actualización. 
+
+12. Información del proyecto / hitos del proyecto
+Objetivo
+Mostrar la ficha detallada del proyecto y permitir gestionar sus hitos o tareas internas.
+Secciones visibles
+	•	Información general. 
+	•	Hitos del proyecto. 
+	•	Checklist del proyecto. 
+	•	Barra de progreso. 
+	•	Campo para añadir nuevo hito. 
+Información general visible
+	•	Nombre del proyecto. 
+	•	Cliente. 
+	•	Servicio. 
+	•	Costo del proyecto. 
+	•	Fecha de pedido. 
+	•	Entrega estimada. 
+	•	Estado de entrega, por ejemplo: A tiempo. 
+	•	Descripción. 
+Acciones
+	•	Editar información general del proyecto desde el ícono de lápiz. 
+	•	Marcar hitos como completados. 
+	•	Desmarcar hitos. 
+	•	Eliminar hitos. 
+	•	Añadir nuevo hito. 
+Reglas funcionales
+El progreso total debe calcularse automáticamente según los hitos completados.
+Progreso = hitos completados / total de hitos * 100
+Ejemplo:
+Si hay 20 hitos y 13 están completados, el progreso es 65%.
+Estados automáticos del proyecto
+	•	Si el progreso es 0%, estado Pendiente. 
+	•	Si el progreso está entre 1% y 99%, estado En progreso. 
+	•	Si el progreso es 100%, estado Completado. 
+	•	Si la fecha de entrega ya pasó y el progreso es menor a 100%, estado Atrasado. 
+	•	Si el proyecto requiere validación, puede marcarse como Revisión. 
+
+13. Módulo de facturación y finanzas
+Objetivo
+Gestionar ingresos, egresos y facturas generadas a clientes.
+Elementos visibles
+	•	Menú lateral. 
+	•	Header superior. 
+	•	Buscador. 
+	•	Botón Añadir nueva factura. 
+	•	Tarjetas de ingresos y egresos. 
+	•	Filtros. 
+	•	Tabla de facturas. 
+	•	Acciones por factura. 
+	•	Paginación. 
+
+13.1 Tarjetas superiores
+Ingresos totales
+Muestra el total de ingresos registrados.
+Ejemplo:
+$125,400.00 Actualizado hace 24 minutos
+Egresos totales
+Muestra el total de egresos o proyección de salida.
+Ejemplo:
+$45,200.00 Proyectado para fin de mes
+Reglas funcionales
+	•	Los ingresos deben calcularse desde facturas pagadas. 
+	•	Los egresos pueden calcularse desde registros manuales o desde un módulo financiero futuro. 
+	•	El sistema debe indicar cuándo fue la última actualización. 
+
+13.2 Filtros de facturación
+Filtros visibles
+	•	Estado. 
+	•	Cliente. 
+	•	Fecha. 
+	•	Limpiar filtros. 
+Reglas funcionales
+	•	El filtro de estado debe permitir ver facturas por estado. 
+	•	El filtro de cliente debe mostrar clientes registrados. 
+	•	El filtro de fecha debe permitir filtrar por fecha de emisión o vencimiento. 
+	•	El botón Limpiar filtros debe reiniciar la tabla. 
+
+13.3 Tabla de facturas
+Campos visibles
+	•	Factura ID. 
+	•	Cliente. 
+	•	Fecha. 
+	•	Estado. 
+	•	Monto. 
+	•	Acciones. 
+Acciones visibles
+	•	Descargar factura. 
+	•	Editar factura. 
+	•	Eliminar factura. 
+Estados sugeridos
+	•	Pagada. 
+	•	Pendiente. 
+	•	Vencida. 
+	•	En progreso. 
+	•	Anulada. 
+Reglas funcionales
+	•	El monto debe mostrarse con formato monetario. 
+	•	El estado debe mostrarse con etiqueta visual. 
+	•	La descarga debe generar o descargar un PDF de factura. 
+	•	La edición debe abrir el modal de factura. 
+	•	La eliminación debe pedir confirmación. 
+
+14. Crear nueva factura
+Tipo de pantalla
+Modal sobre fondo desenfocado.
+Objetivo
+Crear una nueva factura o comprobante fiscal para un cliente.
+Secciones visibles
+	•	Datos del cliente. 
+	•	Detalles de facturación. 
+	•	Servicio a facturar. 
+Campos de datos del cliente
+	•	Nombre completo / razón social. 
+	•	Número de identificación. 
+	•	Dirección. 
+	•	Ciudad. 
+	•	Teléfono. 
+	•	Correo electrónico. 
+	•	País. 
+Campos de facturación
+	•	Fecha de pedido. 
+	•	Formato de pago. 
+	•	Tipo de moneda. 
+Campos del servicio
+	•	Descripción del servicio. 
+	•	Cantidad. 
+	•	Valor unitario. 
+	•	Valor total. 
+Acciones
+	•	Cancelar. 
+	•	Crear nueva factura. 
+Reglas funcionales
+	•	Nombre o razón social obligatorio. 
+	•	Número de identificación obligatorio. 
+	•	Correo electrónico con formato válido. 
+	•	País seleccionable. 
+	•	Formato de pago seleccionable. 
+	•	Tipo de moneda seleccionable. 
+	•	Valor total debe calcularse automáticamente: 
+Valor total = cantidad * valor unitario
+	•	El botón actualmente aparece como Crear Nuevo Proyecto, pero debe corregirse a: 
+Crear nueva factura
+
+15. Editar factura
+Tipo de pantalla
+Modal sobre fondo desenfocado.
+Objetivo
+Modificar los datos de una factura existente.
+Campos
+Los mismos campos de la pantalla Crear nueva factura.
+Acciones
+	•	Cancelar. 
+	•	Actualizar factura. 
+Reglas funcionales
+	•	El formulario debe cargar los datos actuales de la factura. 
+	•	Al actualizar, no se debe crear una factura nueva. 
+	•	Debe recalcularse el valor total si cambia la cantidad o el valor unitario. 
+	•	Se recomienda guardar fecha de última modificación. 
+
+16. Módulo de cuentas
+Objetivo
+Administrar las cuentas de usuarios que tienen acceso a la plataforma.
+Elementos visibles
+	•	Menú lateral. 
+	•	Header superior. 
+	•	Buscador. 
+	•	Botón Crear nueva cuenta. 
+	•	Tabla de usuarios. 
+	•	Acciones. 
+	•	Paginación. 
+
+16.1 Tabla de cuentas
+Campos visibles
+	•	Nombre de usuario. 
+	•	Correo electrónico. 
+	•	Contraseña. 
+	•	Roles. 
+	•	Acciones. 
+Roles visibles
+	•	Usuario. 
+	•	Administrador. 
+Acciones visibles
+	•	Editar cuenta. 
+	•	Eliminar cuenta. 
+Reglas funcionales
+	•	La contraseña no debe mostrarse en texto real; debe visualizarse oculta con puntos. 
+	•	Solo un administrador debe poder crear, editar o eliminar cuentas. 
+	•	Los usuarios deben poder tener un estado: 
+	•	Activo. 
+	•	Inactivo. 
+	•	Suspendido. 
+
+17. Crear cuenta admin o usuario
+Objetivo
+Permitir crear una cuenta de acceso para un usuario o administrador.
+Campos visibles
+	•	Nombre de usuario. 
+	•	Correo electrónico. 
+	•	Contraseña. 
+	•	Rol. 
+Acciones
+	•	Crear cuenta. 
+	•	Mostrar/ocultar contraseña con ícono de ojo. 
+	•	Seleccionar rol desde dropdown. 
+Roles
+	•	Usuario. 
+	•	Administrador. 
+Reglas funcionales
+	•	Nombre obligatorio. 
+	•	Correo obligatorio y único. 
+	•	Contraseña obligatoria. 
+	•	Rol obligatorio. 
+	•	Solo un administrador debería poder crear cuentas nuevas. 
+	•	Al crear la cuenta, el usuario debe aparecer en el módulo Cuentas. 
+
+18. Notificaciones rápidas
+Tipo de pantalla
+Dropdown desplegable desde el ícono de campana.
+Objetivo
+Mostrar las notificaciones recientes sin salir del dashboard.
+Elementos visibles
+	•	Título: Notificaciones. 
+	•	Enlace: Ver todas las notificaciones. 
+	•	Lista de notificaciones recientes. 
+Acciones
+	•	Clic en campana: abrir/cerrar dropdown. 
+	•	Clic en Ver todas las notificaciones: ir a pantalla de resumen de alertas. 
+	•	Clic en una notificación: redirigir al módulo relacionado, si aplica. 
+Ejemplos de notificación
+	•	Pago pendiente. 
+	•	Proyecto retrasado. 
+	•	Nueva solicitud de cliente. 
+	•	Entrega próxima. 
+
+19. Todas las notificaciones / Resumen de alertas
+Objetivo
+Mostrar el historial completo de tareas, alertas y notificaciones del sistema.
+Elementos visibles
+	•	Título: Resumen de alertas. 
+	•	Subtítulo: Tienes nuevas notificaciones. 
+	•	Lista de tareas y alertas. 
+Tipos de alertas visibles
+	•	Pago pendiente. 
+	•	Proyecto retrasado. 
+	•	Nueva solicitud de cliente. 
+	•	Entrega próxima. 
+	•	Feedback recibido. 
+	•	Pago recibido. 
+	•	Cambios solicitados. 
+	•	Nuevo cliente registrado. 
+	•	Proyecto aprobado. 
+Reglas funcionales
+Cada notificación debe tener:
+	•	Título. 
+	•	Descripción. 
+	•	Tipo. 
+	•	Fecha de creación. 
+	•	Estado: leída o no leída. 
+	•	Módulo relacionado. 
+	•	ID del elemento relacionado. 
+Ejemplos:
+Pago pendiente → relacionado con factura. Proyecto retrasado → relacionado con proyecto. Nuevo cliente registrado → relacionado con cliente.
+
+20. Configuración
+Objetivo
+Permitir que el usuario gestione su perfil, acceso y preferencias de notificación.
+Secciones visibles
+	•	Perfil de usuario. 
+	•	Nombre de usuario. 
+	•	Correo electrónico. 
+	•	Cambiar contraseña. 
+	•	Preferencias de notificación. 
+
+
