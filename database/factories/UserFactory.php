@@ -42,4 +42,24 @@ class UserFactory extends Factory
             'email_verified_at' => null,
         ]);
     }
+
+    /**
+     * Usuario con rol admin.
+     */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'admin',
+        ]);
+    }
+
+    /**
+     * Usuario suspendido (no puede iniciar sesión — bloqueo real en Fase 2).
+     */
+    public function suspendido(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => 'suspendido',
+        ]);
+    }
 }
