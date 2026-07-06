@@ -76,7 +76,12 @@ class ProfileTest extends TestCase
             ->assertRedirect('/');
 
         $this->assertGuest();
-        $this->assertNull($user->fresh());
+
+        // Fase 1: `users` ahora usa softDeletes (eliminación lógica y
+        // trazabilidad, según la spec), así que la cuenta ya no desaparece
+        // físicamente de la base de datos: solo queda marcada como borrada.
+        $this->assertNotNull($user->fresh());
+        $this->assertTrue($user->fresh()->trashed());
     }
 
     public function test_correct_password_must_be_provided_to_delete_account(): void
