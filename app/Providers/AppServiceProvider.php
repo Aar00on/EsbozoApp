@@ -2,6 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\Invoice;
+use App\Models\InvoiceItem;
+use App\Models\Milestone;
+use App\Observers\InvoiceItemObserver;
+use App\Observers\InvoiceObserver;
+use App\Observers\MilestoneObserver;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +25,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Milestone::observe(MilestoneObserver::class);
+        Invoice::observe(InvoiceObserver::class);
+        InvoiceItem::observe(InvoiceItemObserver::class);
     }
 }
