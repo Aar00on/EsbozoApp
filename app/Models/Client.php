@@ -63,6 +63,35 @@ class Client extends Model
     }
 
     /**
+     * Fija el estado manual (activo/inactivo) del cliente, sincronizando
+     * SIEMPRE `manual_status` (columna sombra) y `status` (columna visible)
+     * en la misma operación.
+     *
+     * Footgun de Fase 4: el modal de crear/editar cliente NUNCA debe escribir
+     * `status` directamente cuando el usuario elige el estado manual — debe
+     * pasar por este setter. Escribir solo `status` deja `manual_status`
+     * desactualizado, y la próxima vez que `recalculateStatus()` corra (p.
+     * ej. al cambiar una factura), revertiría silenciosamente al valor
+     * manual viejo.
+     *
+     * No llama a `save()`: el caller decide cuándo persistir (junto con el
+     * resto de los campos del formulario).
+     */
+    public function setManualStatus(string $manualStatus): void
+    {
+        $this->manual_status = $manualStatus;
+
+        // La deuda manda incluso al fijar el estado manual: si el cliente
+        // tiene facturas pendiente/vencida en este momento, `status` debe
+        // seguir reflejando `con_deuda` aunque el admin haya elegido
+        // activo/inactivo en el modal — la misma regla que
+        // `recalculateStatus()` aplica ante cambios de factura.
+        $hasDebt = $this->exists && $this->invoices()->whereIn('status', ['pendiente', 'vencida'])->exists();
+
+        $this->status = $hasDebt ? 'con_deuda' : $manualStatus;
+    }
+
+    /**
      * Recalcula `status` a partir de las facturas del cliente.
      *
      * Si tiene facturas `pendiente` o `vencida`, fuerza `con_deuda`. Si no,
