@@ -1,30 +1,47 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="es">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+        <title>{{ config('app.name', 'Esbozo App') }}</title>
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans antialiased">
-        <div class="min-h-screen bg-gray-100">
-            @include('layouts.navigation')
+    <body class="font-sans antialiased bg-surface" x-data="{ sidebarOpen: false }">
+        <div class="min-h-screen lg:pl-64">
+            {{-- Barra superior solo en móvil: el sidebar fijo es la navegación principal en desktop --}}
+            <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-white lg:hidden">
+                <x-esbozo-logo size="sm" />
+                <button type="button" @click="sidebarOpen = true" class="p-2 text-gray-500 hover:text-gray-700" aria-label="Abrir menú">
+                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
 
-            <!-- Page Heading -->
-            @isset($header)
-                <header class="bg-white shadow">
-                    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-                        {{ $header }}
-                    </div>
-                </header>
-            @endisset
+            <div x-show="sidebarOpen" x-cloak class="fixed inset-0 z-40 bg-black/30 lg:hidden" @click="sidebarOpen = false"></div>
 
-            <!-- Page Content -->
-            <main>
+            <livewire:sidebar />
+
+            @if (isset($title))
+                <x-app-header :title="$title" :subtitle="$subtitle ?? null">
+                    @isset($search)
+                        <x-slot name="search">{{ $search }}</x-slot>
+                    @endisset
+                    @isset($actions)
+                        <x-slot name="actions">{{ $actions }}</x-slot>
+                    @endisset
+                </x-app-header>
+            @elseif (isset($header))
+                <div class="px-6 sm:px-8 pt-8 pb-2 bg-surface">
+                    <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $header }}</h1>
+                </div>
+            @endif
+
+            <main class="px-6 sm:px-8 pb-12">
                 {{ $slot }}
             </main>
         </div>

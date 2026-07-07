@@ -1,0 +1,57 @@
+<?php
+
+namespace Tests\Feature\Livewire;
+
+use App\Livewire\NotificationsDropdown;
+use App\Models\Alert;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class NotificationsDropdownTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_it_lists_the_authenticated_users_alerts_and_global_alerts(): void
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $mine = Alert::factory()->for($user)->create(['title' => 'Alerta propia']);
+        $global = Alert::factory()->global()->create(['title' => 'Alerta global']);
+        $ajena = Alert::factory()->for($otherUser)->create(['title' => 'Alerta ajena']);
+
+        Livewire::actingAs($user)
+            ->test(NotificationsDropdown::class)
+            ->call('toggle')
+            ->assertSet('open', true)
+            ->assertSee($mine->body)
+            ->assertSee($global->body)
+            ->assertDontSee($ajena->body);
+    }
+
+    public function test_toggle_opens_and_closes_the_dropdown(): void
+    {
+        $user = User::factory()->create();
+
+        $component = Livewire::actingAs($user)->test(NotificationsDropdown::class)
+            ->assertSet('open', false);
+
+        $component->call('toggle')->assertSet('open', true);
+        $component->call('toggle')->assertSet('open', false);
+    }
+
+    public function test_unread_badge_reflects_only_unread_alerts_for_the_user(): void
+    {
+        $user = User::factory()->create();
+
+        Alert::factory()->for($user)->leida()->create();
+        Alert::factory()->for($user)->create();
+        Alert::factory()->for($user)->create();
+
+        Livewire::actingAs($user)
+            ->test(NotificationsDropdown::class)
+            ->assertViewHas('unreadCount', 2);
+    }
+}

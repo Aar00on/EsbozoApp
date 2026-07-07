@@ -1,0 +1,49 @@
+@props(['name'])
+
+<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {{ $attributes->merge(['class' => 'h-5 w-5']) }}>
+    @switch($name)
+        @case('grid')
+            <path d="M4 4h7v7H4V4zM13 4h7v7h-7V4zM4 13h7v7H4v-7zM13 13h7v7h-7v-7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            @break
+        @case('users')
+            <path d="M16 11a4 4 0 10-8 0" stroke="currentColor" stroke-width="1.6" />
+            <path d="M6 20a6 6 0 0112 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            @break
+        @case('folder')
+            <path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            @break
+        @case('invoice')
+            <path d="M6 3h9l3 3v15H6V3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M9 9h6M9 13h6M9 17h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            @break
+        @case('chart')
+            <path d="M4 20V10M11 20V4M18 20v-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            @break
+        @case('user-group')
+            <path d="M9 11a3 3 0 100-6 3 3 0 000 6zM17 11a3 3 0 100-6 3 3 0 000 6z" stroke="currentColor" stroke-width="1.6" />
+            <path d="M3 20a5 5 0 0110 0M14 20a5 5 0 017-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            @break
+        @case('gear')
+            <path d="M12 15a3 3 0 100-6 3 3 0 000 6z" stroke="currentColor" stroke-width="1.6" />
+            <path d="M19 12a7 7 0 00-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 00-2-1.2L14 3h-4l-.4 2.4a7 7 0 00-2 1.2l-2.3-.9-2 3.4 2 1.5A7 7 0 005 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-.9c.6.5 1.3.9 2 1.2L10 21h4l.4-2.4c.7-.3 1.4-.7 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+            @break
+        @case('bell')
+            <path d="M15 17H5l1.4-1.4A2 2 0 007 14.2V11a5 5 0 0110 0v3.2c0 .5.2 1 .6 1.4L19 17h-4zM9 17a3 3 0 006 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            @break
+        @case('search')
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.6" />
+            <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            @break
+        @case('logout')
+            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            @break
+        @case('whatsapp')
+            <path d="M20 12a8 8 0 11-11.6-7.1L3 6l1.2-4.4L12 3.2A8 8 0 0120 12z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+            <path d="M8.5 8.8c.3 2.6 2.6 4.9 5.2 5.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            @break
+        @case('info')
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" />
+            <path d="M12 11v5M12 8v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            @break
+    @endswitch
+</svg>
