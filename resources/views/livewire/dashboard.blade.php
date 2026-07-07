@@ -43,7 +43,7 @@
                 :variacion="$clientesVariacion"
             />
             <x-metric-card
-                icon="folder"
+                icon="compass"
                 icon-class="bg-blue-50 text-blue-500"
                 label="Proyectos Activos"
                 :value="number_format($proyectosActivosCount)"
@@ -125,9 +125,9 @@
                             $avatarPalette = [
                                 'bg-orange-100 text-orange-700',
                                 'bg-blue-100 text-blue-700',
-                                'bg-emerald-100 text-emerald-700',
                                 'bg-purple-100 text-purple-700',
-                                'bg-pink-100 text-pink-700',
+                                'bg-gray-200 text-gray-700',
+                                'bg-emerald-100 text-emerald-700',
                                 'bg-amber-100 text-amber-700',
                             ];
                         @endphp
