@@ -36,8 +36,9 @@ class Badge extends Component
         'completado' => ['label' => 'Completado', 'classes' => 'bg-emerald-50 text-emerald-600'],
         'atrasado' => ['label' => 'Atrasado', 'classes' => 'bg-red-50 text-red-600'],
 
-        // Clientes (Client::status, columna enum cruda).
-        'activo' => ['label' => 'Activo', 'classes' => 'bg-emerald-50 text-emerald-600'],
+        // Clientes (Client::status, columna enum cruda). Azul muestreado del
+        // mockup Modulo de clientes/Clientes.png ("Activo" no es verde ahí).
+        'activo' => ['label' => 'Activo', 'classes' => 'bg-blue-50 text-blue-600'],
         'con_deuda' => ['label' => 'Con Deuda', 'classes' => 'bg-red-50 text-red-600'],
         'inactivo' => ['label' => 'Inactivo', 'classes' => 'bg-gray-100 text-gray-500'],
 

@@ -99,7 +99,9 @@
                 </button>
                 <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-primary-500 px-6 py-3 text-sm font-semibold text-white hover:bg-primary-600">
                     {{ $userId ? 'Actualizar cuenta' : 'Crear cuenta' }}
-                    <x-icon name="{{ $userId ? 'chevron-right' : 'plus' }}" class="h-4 w-4" />
+                    @if ($userId)
+                        <x-icon name="refresh" class="h-4 w-4" />
+                    @endif
                 </button>
             </div>
         </form>

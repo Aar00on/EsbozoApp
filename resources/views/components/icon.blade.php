@@ -55,6 +55,21 @@
         @case('chevron-right')
             <path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
             @break
+        @case('arrow-right')
+            {{-- Flecha recta de "Crear Nuevo Proyecto"/"Crear nueva factura" en los mockups (distinta del chevron de navegación) --}}
+            <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            @break
+        @case('refresh')
+            {{-- Ícono de "actualizar" en los botones de edición (Editar cliente/proyecto/factura) --}}
+            <path d="M4 12a8 8 0 0113.66-5.66M20 12a8 8 0 01-13.66 5.66" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            <path d="M17 3v4h-4M7 21v-4h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            @break
+        @case('user-plus')
+            {{-- Persona + "+" del botón "Crear nuevo cliente" del mockup --}}
+            <circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.6" />
+            <path d="M3.5 19a5.5 5.5 0 0111 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M17.5 6.5v6M14.5 9.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            @break
         @case('arrow-up')
             <path d="M12 19V5M6 11l6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             @break

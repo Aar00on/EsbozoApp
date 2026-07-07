@@ -130,7 +130,7 @@
                     </button>
                     <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-primary-500 px-6 py-3 text-sm font-semibold text-white hover:bg-primary-600">
                         {{ $projectId ? 'Actualizar proyecto' : 'Crear Nuevo Proyecto' }}
-                        <x-icon name="{{ $projectId ? 'chevron-right' : 'plus' }}" class="h-4 w-4" />
+                        <x-icon name="{{ $projectId ? 'refresh' : 'arrow-right' }}" class="h-4 w-4" />
                     </button>
                 </div>
             </div>

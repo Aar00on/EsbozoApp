@@ -63,9 +63,12 @@
             @endforeach
 
             @if (in_array($filtro, ['vip', 'nuevos'], true))
-                <span class="inline-flex items-center gap-2 rounded-full bg-gray-900 px-4 py-2 text-sm font-semibold text-white">
+                {{-- Mismo lenguaje visual que los chips de arriba (pill), pero en
+                     tono primary para distinguirlo como un filtro activo derivado
+                     (viene de los accesos VIP/Nuevos del Dashboard), no un chip más. --}}
+                <span class="inline-flex items-center gap-2 rounded-full border border-primary-200 bg-primary-50 px-4 py-2 text-sm font-semibold text-primary-700">
                     Filtrando por: {{ $filtro === 'vip' ? 'VIP' : 'Nuevos' }}
-                    <button type="button" wire:click="limpiarFiltroEspecial" class="text-white/70 hover:text-white" aria-label="Quitar filtro">
+                    <button type="button" wire:click="limpiarFiltroEspecial" class="text-primary-400 hover:text-primary-600" aria-label="Quitar filtro">
                         <x-icon name="x" class="h-3.5 w-3.5" />
                     </button>
                 </span>
