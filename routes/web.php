@@ -3,8 +3,10 @@
 use App\Http\Controllers\InvoicePdfController;
 use App\Http\Controllers\ProfileController;
 use App\Livewire\Clientes\Index as ClientesIndex;
+use App\Livewire\Cuentas\Index as CuentasIndex;
 use App\Livewire\Dashboard;
 use App\Livewire\Facturas\Index as FacturasIndex;
+use App\Livewire\Notificaciones\Index as NotificacionesIndex;
 use App\Livewire\Proyectos\Ficha as ProyectosFicha;
 use App\Livewire\Proyectos\Index as ProyectosIndex;
 use Illuminate\Support\Facades\Route;
@@ -41,12 +43,13 @@ Route::middleware('auth')->group(function () {
         ]);
     })->name('reportes.index');
 
-    Route::get('/usuarios', function () {
-        return view('modulos.proximamente', [
-            'title' => 'Usuarios',
-            'subtitle' => 'Cuentas del equipo de Esbozo.',
-        ]);
-    })->middleware('admin')->name('usuarios.index');
+    // Fase 6a: CRUD real de Cuentas (reemplaza el placeholder de Fase 2). El
+    // middleware `admin` y el 403 real ya estaban listos desde entonces, no
+    // se tocan aquí.
+    Route::get('/usuarios', CuentasIndex::class)->middleware('admin')->name('usuarios.index');
+
+    // Fase 6a: página completa "Resumen de alertas".
+    Route::get('/notificaciones', NotificacionesIndex::class)->name('notificaciones.index');
 });
 
 // Páginas de footer estáticas (borrador para revisión de Will — ver
