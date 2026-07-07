@@ -159,14 +159,15 @@ class Dashboard extends Component
 
     /**
      * Últimas 4 facturas por fecha de emisión (desempate por id, más
-     * reciente primero) con su cliente precargado.
+     * reciente primero). La vista usa el snapshot `client_name` (no la
+     * relación `client`), así que no se precarga: eager-load innecesario
+     * detectado en QA final (Fase 3 lo dejó anotado como minor pendiente).
      *
      * @return Collection<int, Invoice>
      */
     private function facturasRecientes(): Collection
     {
-        return Invoice::with('client')
-            ->orderByDesc('issue_date')
+        return Invoice::orderByDesc('issue_date')
             ->orderByDesc('id')
             ->take(4)
             ->get();

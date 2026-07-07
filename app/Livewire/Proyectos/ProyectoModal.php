@@ -56,13 +56,11 @@ class ProyectoModal extends Component
      */
     public int $clienteModalNonce = 0;
 
-    public function mount(?int $projectId = null, ?int $preselectedClientId = null): void
+    public function mount(?int $projectId = null): void
     {
         $this->projectId = $projectId;
 
         if ($projectId === null) {
-            $this->clientId = $preselectedClientId;
-
             return;
         }
 
