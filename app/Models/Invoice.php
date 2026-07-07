@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 #[Fillable([
@@ -21,6 +23,15 @@ class Invoice extends Model
 {
     /** @use HasFactory<InvoiceFactory> */
     use HasFactory, SoftDeletes;
+
+    /**
+     * Clave del lock atómico (cache) que serializa la generación de `code`
+     * (ver `crearFacturaConItems()` / footgun de concurrencia debajo). Vive
+     * en la tabla `cache` (CACHE_STORE=database), así que funciona igual en
+     * SQLite (tests) y MySQL (producción) sin depender de un driver
+     * específico.
+     */
+    private const CODE_LOCK_KEY = 'invoice-code-generation-lock';
 
     /**
      * @return array<string, string>
@@ -54,6 +65,15 @@ class Invoice extends Model
      * Siguiente código secuencial para el año de `$issueDate`, con formato
      * FAC-{YYYY}-{NNN}. Se apoya en `withTrashed()` para no reutilizar el
      * número de una factura eliminada lógicamente.
+     *
+     * ⚠️ Footgun heredado de Fase 0/3 (ver .superpowers/sdd/progress.md): este
+     * SELECT MAX no es, por sí solo, seguro ante concurrencia — dos requests
+     * que lo ejecuten a la vez pueden calcular el mismo `$lastNumber` y
+     * generar el mismo `code`. `lockForUpdate()` aquí solo tiene efecto real
+     * dentro de una transacción abierta por el caller (ver
+     * `crearFacturaConItems()`), y solo si ya existen filas del año que
+     * bloquear — por eso NO se usa como único mecanismo, sino como defensa
+     * adicional barata además del lock atómico de `crearFacturaConItems()`.
      */
     public static function nextCodeFor(Carbon $issueDate): string
     {
@@ -61,11 +81,53 @@ class Invoice extends Model
 
         $lastNumber = static::withTrashed()
             ->where('code', 'like', "FAC-{$year}-%")
+            ->lockForUpdate()
             ->pluck('code')
             ->map(fn (string $code): int => (int) Str::afterLast($code, '-'))
             ->max() ?? 0;
 
         return sprintf('FAC-%s-%03d', $year, $lastNumber + 1);
+    }
+
+    /**
+     * Punto único de creación de una factura NUEVA (con su `code`
+     * autogenerado por `InvoiceObserver::creating()`) junto con sus items.
+     *
+     * Resuelve el footgun de concurrencia de `nextCodeFor()`: el `SELECT MAX`
+     * de arriba, por sí solo, no previene que dos requests concurrentes (dos
+     * usuarios creando factura al mismo tiempo) calculen el mismo
+     * `$lastNumber` y colisionen en `code` — `lockForUpdate()` no alcanza
+     * cuando todavía no existe ninguna fila del año que bloquear (primera
+     * factura del año), que es exactamente el caso más peligroso porque
+     * ambas transacciones concurrentes partirían de `$lastNumber = 0`.
+     *
+     * Por eso el mecanismo real de exclusión mutua es un lock atómico de
+     * aplicación (`Cache::lock`, respaldado por la tabla `cache` — funciona
+     * igual en SQLite/tests que en MySQL/producción vía CACHE_STORE=database)
+     * que envuelve TODA la sección crítica (leer MAX + insertar) dentro de
+     * `DB::transaction()`. El lock se libera solo después de que la
+     * transacción hace commit (el callback de `Cache::lock()->block()` no
+     * retorna hasta que `DB::transaction()` termina), así que un segundo
+     * request que esperaba el lock siempre ve ya escrito el `code` recién
+     * generado por el primero al calcular el suyo.
+     *
+     * @param  array<string, mixed>  $attributes  Atributos de Invoice (sin `code`: lo genera el observer).
+     * @param  array<int, array<string, mixed>>  $items  Cada uno con description/quantity/unit_price.
+     */
+    public static function crearFacturaConItems(array $attributes, array $items, int $blockSeconds = 5): self
+    {
+        return Cache::lock(self::CODE_LOCK_KEY, 10)->block($blockSeconds, function () use ($attributes, $items) {
+            return DB::transaction(function () use ($attributes, $items) {
+                /** @var self $invoice */
+                $invoice = static::create($attributes);
+
+                foreach ($items as $item) {
+                    $invoice->items()->create($item);
+                }
+
+                return $invoice->fresh('items');
+            });
+        });
     }
 
     /**
