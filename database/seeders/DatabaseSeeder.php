@@ -119,6 +119,7 @@ class DatabaseSeeder extends Seeder
         $enRevision = Project::factory()->enRevision()->create([
             'client_id' => $clients[array_rand($clients)]->id,
             'name' => 'Landing page — en revisión de cliente',
+            'due_date' => now()->addMonth(),
         ]);
         $this->seedMilestones($enRevision, completed: 3, total: 5);
 
