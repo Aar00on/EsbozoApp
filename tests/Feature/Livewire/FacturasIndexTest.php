@@ -1,0 +1,229 @@
+<?php
+
+namespace Tests\Feature\Livewire;
+
+use App\Livewire\Facturas\Index;
+use App\Models\Alert;
+use App\Models\Client;
+use App\Models\Expense;
+use App\Models\Invoice;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class FacturasIndexTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_guests_are_redirected_to_login(): void
+    {
+        $this->get(route('facturas.index'))->assertRedirect(route('login'));
+    }
+
+    public function test_lists_all_invoices_by_default(): void
+    {
+        $user = User::factory()->create();
+        Invoice::factory()->count(3)->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->assertViewHas('invoices', fn ($invoices) => $invoices->total() === 3);
+    }
+
+    public function test_filters_by_estado(): void
+    {
+        $user = User::factory()->create();
+        Invoice::factory()->pagada()->create();
+        Invoice::factory()->pendiente()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->set('estado', 'pagada')
+            ->assertViewHas('invoices', fn ($invoices) => $invoices->total() === 1);
+    }
+
+    public function test_filters_by_cliente(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+        Invoice::factory()->create(['client_id' => $client->id]);
+        Invoice::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->set('clienteId', (string) $client->id)
+            ->assertViewHas('invoices', fn ($invoices) => $invoices->total() === 1);
+    }
+
+    public function test_limpiar_filtros_resets_all_filters(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->set('estado', 'pagada')
+            ->set('search', 'algo')
+            ->call('limpiarFiltros')
+            ->assertSet('estado', '')
+            ->assertSet('search', '');
+    }
+
+    public function test_eliminar_hace_soft_delete_real(): void
+    {
+        $user = User::factory()->create();
+        $invoice = Invoice::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('confirmarEliminar', $invoice->id)
+            ->call('eliminar');
+
+        $this->assertSoftDeleted('invoices', ['id' => $invoice->id]);
+    }
+
+    public function test_anular_cambia_el_status_sin_borrar_el_registro(): void
+    {
+        $user = User::factory()->create();
+        $invoice = Invoice::factory()->pendiente()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('anular', $invoice->id);
+
+        $fresh = $invoice->fresh();
+        $this->assertSame('anulada', $fresh->status);
+        $this->assertNull($fresh->deleted_at);
+    }
+
+    /**
+     * Criterio EXACTO del brief Fase 5: marcar pagada debe quitar la deuda
+     * del cliente si no tiene otras facturas pendiente/vencida — verificado
+     * a través de la UI real (componente Livewire), no llamando al modelo
+     * directamente.
+     */
+    public function test_marcar_pagada_quita_la_deuda_del_cliente_sin_otras_facturas_pendientes(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['manual_status' => 'activo']);
+        $invoice = Invoice::factory()->pendiente()->create(['client_id' => $client->id]);
+
+        $this->assertSame('con_deuda', $client->fresh()->status);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('marcarPagada', $invoice->id);
+
+        $this->assertSame('pagada', $invoice->fresh()->status);
+        $this->assertSame('activo', $client->fresh()->status);
+    }
+
+    public function test_marcar_pagada_mantiene_la_deuda_si_quedan_otras_facturas_pendientes(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['manual_status' => 'activo']);
+        $invoiceA = Invoice::factory()->pendiente()->create(['client_id' => $client->id]);
+        Invoice::factory()->vencida()->create(['client_id' => $client->id]);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('marcarPagada', $invoiceA->id);
+
+        $this->assertSame('con_deuda', $client->fresh()->status);
+    }
+
+    public function test_marcar_pagada_genera_una_alert_tipo_pago_recibido(): void
+    {
+        $user = User::factory()->create();
+        $invoice = Invoice::factory()->pendiente()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('marcarPagada', $invoice->id);
+
+        $this->assertDatabaseHas('alerts', [
+            'type' => 'pago_recibido',
+            'related_type' => Invoice::class,
+            'related_id' => $invoice->id,
+        ]);
+
+        $alert = Alert::where('related_id', $invoice->id)->firstOrFail();
+        $this->assertStringContainsString($invoice->code, $alert->body);
+    }
+
+    public function test_marcar_pagada_no_hace_nada_si_ya_estaba_pagada(): void
+    {
+        $user = User::factory()->create();
+        $invoice = Invoice::factory()->pagada()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('marcarPagada', $invoice->id);
+
+        $this->assertDatabaseMissing('alerts', ['related_id' => $invoice->id, 'type' => 'pago_recibido']);
+    }
+
+    public function test_la_tarjeta_de_ingresos_suma_solo_facturas_pagadas(): void
+    {
+        $user = User::factory()->create();
+        $invoice = Invoice::factory()->pagada()->create();
+        $invoice->items()->create(['description' => 'x', 'quantity' => 1, 'unit_price' => 500]);
+        Invoice::factory()->pendiente()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->assertViewHas('ingresosTotales', 500.0);
+    }
+
+    public function test_la_tarjeta_de_egresos_suma_solo_el_mes_actual(): void
+    {
+        $user = User::factory()->create();
+        Expense::factory()->create(['amount' => 100, 'date' => now()]);
+        Expense::factory()->create(['amount' => 999, 'date' => now()->subMonths(2)]);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->assertViewHas('egresosDelMes', 100.0);
+    }
+
+    public function test_egreso_mini_crud_crear_editar_eliminar(): void
+    {
+        $user = User::factory()->create();
+
+        $component = Livewire::actingAs($user)->test(Index::class);
+
+        $component->call('crearEgreso')->assertSet('showExpenseModal', true);
+        $component->call('cerrarModalEgreso')->assertSet('showExpenseModal', false);
+
+        $expense = Expense::factory()->create();
+        $component->call('confirmarEliminarEgreso', $expense->id)->assertSet('showExpenseDeleteModal', true);
+        $component->call('eliminarEgreso');
+
+        $this->assertSoftDeleted('expenses', ['id' => $expense->id]);
+    }
+
+    public function test_abrir_y_cerrar_el_modal_de_factura(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('crear')
+            ->assertSet('showFormModal', true)
+            ->call('cerrarModalFactura')
+            ->assertSet('showFormModal', false);
+    }
+
+    public function test_descargar_pdf_devuelve_un_pdf_valido(): void
+    {
+        $user = User::factory()->create();
+        $invoice = Invoice::factory()->create();
+        $invoice->items()->create(['description' => 'Servicio', 'quantity' => 1, 'unit_price' => 100]);
+
+        $response = $this->actingAs($user)->get(route('facturas.pdf', $invoice));
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+    }
+}

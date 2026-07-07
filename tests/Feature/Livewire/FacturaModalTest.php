@@ -1,0 +1,167 @@
+<?php
+
+namespace Tests\Feature\Livewire;
+
+use App\Livewire\Facturas\FacturaModal;
+use App\Models\Client;
+use App\Models\Invoice;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class FacturaModalTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * Criterio de aceptación EXACTO del brief Fase 5: 1 item de cantidad 3 ×
+     * $100 debe mostrar total $300 — ejercitando el cálculo EN VIVO del
+     * formulario (Livewire::test), no solo InvoiceItem::line_total en el
+     * modelo (ya cubierto en tests/Feature/InvoiceTotalTest.php).
+     */
+    public function test_el_total_en_vivo_muestra_300_para_cantidad_3_por_100(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(FacturaModal::class)
+            ->set('clientId', $client->id)
+            ->set('items.0.quantity', '3')
+            ->set('items.0.unit_price', '100')
+            ->assertSee('$300.00');
+    }
+
+    public function test_agregar_y_quitar_filas_de_items_cambia_la_cantidad_de_filas(): void
+    {
+        $user = User::factory()->create();
+
+        $component = Livewire::actingAs($user)->test(FacturaModal::class);
+
+        $component->assertCount('items', 1);
+
+        $component->call('agregarItem')->assertCount('items', 2);
+        $component->call('agregarItem')->assertCount('items', 3);
+
+        $component->call('quitarItem', 1)->assertCount('items', 2);
+    }
+
+    public function test_no_se_puede_quitar_la_ultima_fila_de_items(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(FacturaModal::class)
+            ->call('quitarItem', 0)
+            ->assertCount('items', 1);
+    }
+
+    public function test_seleccionar_un_cliente_existente_precarga_los_campos_snapshot_editables(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create([
+            'name' => 'Estudio Horizonte',
+            'phone' => '555-0199',
+            'email' => 'contacto@horizonte.com',
+            'country' => 'Chile',
+        ]);
+
+        Livewire::actingAs($user)
+            ->test(FacturaModal::class)
+            ->set('clientId', $client->id)
+            ->assertSet('clientName', 'Estudio Horizonte')
+            ->assertSet('clientPhone', '555-0199')
+            ->assertSet('clientEmail', 'contacto@horizonte.com')
+            ->assertSet('clientCountry', 'Chile');
+    }
+
+    public function test_crea_una_factura_con_items_y_dispara_el_evento_de_guardado(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(FacturaModal::class)
+            ->set('clientId', $client->id)
+            ->set('clientName', 'Cliente de Prueba')
+            ->set('clientTaxId', 'TAX-999')
+            ->set('clientAddress', 'Av. Siempre Viva 123')
+            ->set('clientCity', 'Springfield')
+            ->set('clientPhone', '555-0000')
+            ->set('clientEmail', 'cliente@prueba.com')
+            ->set('clientCountry', 'México')
+            ->set('issueDate', '2026-06-01')
+            ->set('items.0.description', 'Diseño de identidad')
+            ->set('items.0.quantity', '2')
+            ->set('items.0.unit_price', '500')
+            ->call('agregarItem')
+            ->set('items.1.description', 'Sesión de fotos')
+            ->set('items.1.quantity', '1')
+            ->set('items.1.unit_price', '300')
+            ->call('guardar')
+            ->assertDispatched('factura-guardada', wasCreated: true);
+
+        $invoice = Invoice::where('client_name', 'Cliente de Prueba')->firstOrFail();
+
+        $this->assertSame('pendiente', $invoice->status);
+        $this->assertMatchesRegularExpression('/^FAC-\d{4}-\d{3}$/', $invoice->code);
+        $this->assertCount(2, $invoice->items);
+        $this->assertSame(1300.0, (float) $invoice->fresh()->total);
+    }
+
+    public function test_requiere_los_campos_obligatorios(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(FacturaModal::class)
+            ->set('clientId', null)
+            ->set('clientName', '')
+            ->set('items.0.description', '')
+            ->call('guardar')
+            ->assertHasErrors(['clientId', 'clientName', 'items.0.description']);
+    }
+
+    public function test_editar_precarga_la_factura_existente_y_sus_items(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+        $invoice = Invoice::factory()->create(['client_id' => $client->id]);
+        $invoice->items()->create(['description' => 'Servicio A', 'quantity' => 2, 'unit_price' => 150]);
+
+        Livewire::actingAs($user)
+            ->test(FacturaModal::class, ['invoiceId' => $invoice->id])
+            ->assertSet('clientId', $client->id)
+            ->assertSet('clientName', $invoice->client_name)
+            ->assertSet('items.0.description', 'Servicio A');
+    }
+
+    public function test_editar_una_factura_actualiza_sus_items_y_recalcula_el_total(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+        $invoice = Invoice::factory()->create(['client_id' => $client->id]);
+        $invoice->items()->create(['description' => 'Servicio A', 'quantity' => 1, 'unit_price' => 100]);
+
+        Livewire::actingAs($user)
+            ->test(FacturaModal::class, ['invoiceId' => $invoice->id])
+            ->set('items.0.quantity', '3')
+            ->set('items.0.unit_price', '100')
+            ->call('guardar')
+            ->assertDispatched('factura-guardada', wasCreated: false);
+
+        $this->assertSame(300.0, (float) $invoice->fresh()->total);
+        $this->assertCount(1, $invoice->fresh()->items);
+    }
+
+    public function test_cerrar_dispatches_the_close_event(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(FacturaModal::class)
+            ->call('cerrar')
+            ->assertDispatched('cerrar-modal-factura');
+    }
+}
