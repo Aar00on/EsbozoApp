@@ -14,6 +14,25 @@ export default {
             fontFamily: {
                 sans: ['Inter', ...defaultTheme.fontFamily.sans],
             },
+            colors: {
+                // Rojo coral de marca Esbozo, muestreado de docs/referencia/*.png.
+                primary: {
+                    50: '#FEF2F1',
+                    100: '#FDE3E0',
+                    200: '#FBCAC5',
+                    300: '#F7A79E',
+                    400: '#F97F70',
+                    500: '#F44B3B', // base
+                    600: '#E23324',
+                    700: '#BE2418',
+                    800: '#962019',
+                    900: '#7A1E19',
+                },
+                surface: '#F7F8FA',
+            },
+            borderRadius: {
+                '2xl': '1rem',
+            },
         },
     },
 
