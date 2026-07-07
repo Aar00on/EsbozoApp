@@ -45,5 +45,21 @@
             <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" />
             <path d="M12 11v5M12 8v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
             @break
+        @case('wallet')
+            <path d="M3 7a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M15 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            @break
+        @case('plus')
+            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            @break
+        @case('chevron-right')
+            <path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            @break
+        @case('arrow-up')
+            <path d="M12 19V5M6 11l6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            @break
+        @case('arrow-down')
+            <path d="M12 5v14M18 13l-6 6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            @break
     @endswitch
 </svg>
