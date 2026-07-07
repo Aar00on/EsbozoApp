@@ -12,7 +12,7 @@
 <div class="space-y-6">
     <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-gray-100">
-            <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500">Tareas y alertas</h2>
+            <h2 class="text-base font-bold text-gray-900">Tareas y alertas</h2>
         </div>
 
         <div class="divide-y divide-gray-50">
