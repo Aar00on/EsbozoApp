@@ -89,5 +89,17 @@
         @case('check')
             <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             @break
+        @case('mail')
+            <path d="M4 6h16v12H4V6z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M4 7l8 6 8-6" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            @break
+        @case('lock')
+            <rect x="5" y="10" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.6" />
+            <path d="M8 10V7a4 4 0 118 0v3" stroke="currentColor" stroke-width="1.6" />
+            @break
+        @case('camera')
+            <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            <circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.6" />
+            @break
     @endswitch
 </svg>

@@ -1,14 +1,15 @@
 <?php
 
 use App\Http\Controllers\InvoicePdfController;
-use App\Http\Controllers\ProfileController;
 use App\Livewire\Clientes\Index as ClientesIndex;
+use App\Livewire\Configuracion\Index as ConfiguracionIndex;
 use App\Livewire\Cuentas\Index as CuentasIndex;
 use App\Livewire\Dashboard;
 use App\Livewire\Facturas\Index as FacturasIndex;
 use App\Livewire\Notificaciones\Index as NotificacionesIndex;
 use App\Livewire\Proyectos\Ficha as ProyectosFicha;
 use App\Livewire\Proyectos\Index as ProyectosIndex;
+use App\Livewire\Reportes\Index as ReportesIndex;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -20,10 +21,6 @@ Route::get('/dashboard', Dashboard::class)
     ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-
     // Rutas placeholder de los módulos del sidebar — el CRUD real de cada
     // uno llega en fases posteriores (Fase 4: Clientes/Proyectos, Fase 5:
     // Facturas, Fase 6: Reportes/Usuarios). Existen desde ya para que el
@@ -36,12 +33,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/facturas', FacturasIndex::class)->name('facturas.index');
     Route::get('/facturas/{invoice}/pdf', InvoicePdfController::class)->name('facturas.pdf');
 
-    Route::get('/reportes', function () {
-        return view('modulos.proximamente', [
-            'title' => 'Reportes',
-            'subtitle' => 'Reportes y métricas del negocio.',
-        ]);
-    })->name('reportes.index');
+    Route::get('/reportes', ReportesIndex::class)->name('reportes.index');
+
+    // Fase 6b: reemplaza el flujo estándar de Breeze (`/profile`, en inglés)
+    // — ver decisión de spec en `.superpowers/sdd/phase-6b-report.md`. La
+    // autoeliminación de cuenta ya estaba bloqueada server-side desde Fase 6a
+    // (Cuentas), así que el flujo de "Eliminar cuenta" de Breeze (que sí la
+    // permitía) tampoco se re-expone aquí: sería inconsistente con esa regla.
+    Route::get('/configuracion', ConfiguracionIndex::class)->name('configuracion.index');
 
     // Fase 6a: CRUD real de Cuentas (reemplaza el placeholder de Fase 2). El
     // middleware `admin` y el 403 real ya estaban listos desde entonces, no

@@ -25,8 +25,8 @@
     </nav>
 
     <div class="px-4 pb-6 pt-4 border-t border-gray-100 space-y-3 shrink-0">
-        <a href="#"
-           class="flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium text-gray-600 hover:bg-gray-50">
+        <a href="{{ route('configuracion.index') }}"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium transition {{ request()->routeIs('configuracion.index') ? 'bg-primary-500 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50' }}">
             <x-icon name="gear" class="h-5 w-5 shrink-0" />
             <span>Configuración</span>
         </a>
