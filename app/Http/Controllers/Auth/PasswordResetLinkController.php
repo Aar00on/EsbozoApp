@@ -12,6 +12,21 @@ use Illuminate\View\View;
 class PasswordResetLinkController extends Controller
 {
     /**
+     * Mensajes en español para los códigos de estado que devuelve el password
+     * broker de Laravel (Password::RESET_LINK_SENT, etc.). Se traduce aquí
+     * en vez de publicar lang/es/passwords.php porque APP_LOCALE se mantiene
+     * en "en" a propósito (ver footgun de Fase 5 sobre Carbon::locale('es'))
+     * y el resto de la app tampoco usa archivos de idioma: todo el texto es
+     * español literal directamente en el código (mismo patrón que
+     * LoginRequest::CREDENCIALES_INVALIDAS).
+     */
+    private const MENSAJES = [
+        Password::RESET_LINK_SENT => 'Te hemos enviado por correo el enlace para restablecer tu contraseña.',
+        Password::INVALID_USER => 'No encontramos ningún usuario con ese correo electrónico.',
+        Password::RESET_THROTTLED => 'Espera un momento antes de volver a intentarlo.',
+    ];
+
+    /**
      * Display the password reset link request view.
      */
     public function create(): View
@@ -37,9 +52,11 @@ class PasswordResetLinkController extends Controller
             $request->only('email')
         );
 
+        $mensaje = self::MENSAJES[$status] ?? __($status);
+
         return $status == Password::RESET_LINK_SENT
-                    ? back()->with('status', __($status))
+                    ? back()->with('status', $mensaje)
                     : back()->withInput($request->only('email'))
-                        ->withErrors(['email' => __($status)]);
+                        ->withErrors(['email' => $mensaje]);
     }
 }

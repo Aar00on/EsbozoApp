@@ -43,6 +43,26 @@ class LoginRequest extends FormRequest
     }
 
     /**
+     * Mensajes en español para las reglas de formato de rules() de arriba.
+     * Sin esto, Laravel cae en sus mensajes por defecto en inglés (vendor
+     * lang/en/validation.php) porque APP_LOCALE se mantiene en "en" a
+     * propósito (ver footgun de Fase 5 sobre Carbon::locale('es')) y la app
+     * no publica lang/es/*. Detectado en QA: un correo con formato inválido
+     * (ej. "usuario@dominio", sin TLD, que el atributo HTML type="email" del
+     * navegador no bloquea) mostraba "The email field must be a valid email
+     * address." en inglés.
+     */
+    public function messages(): array
+    {
+        return [
+            'username.required' => 'El nombre de usuario es obligatorio.',
+            'email.required' => 'El correo electrónico es obligatorio.',
+            'email.email' => 'Ingresa un correo electrónico válido.',
+            'password.required' => 'La contraseña es obligatoria.',
+        ];
+    }
+
+    /**
      * Attempt to authenticate the request's credentials.
      *
      * El formulario visual tiene 3 campos (usuario, correo, contraseña) por

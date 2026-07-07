@@ -17,6 +17,17 @@ use Illuminate\View\View;
 class NewPasswordController extends Controller
 {
     /**
+     * Mensajes en español para los códigos de estado del password broker de
+     * Laravel — ver nota extensa en PasswordResetLinkController::MENSAJES
+     * sobre por qué se traduce aquí en vez de vía lang/es/*.
+     */
+    private const MENSAJES = [
+        Password::PASSWORD_RESET => 'Tu contraseña ha sido restablecida.',
+        Password::INVALID_USER => 'No encontramos ningún usuario con ese correo electrónico.',
+        Password::INVALID_TOKEN => 'Este enlace de restablecimiento de contraseña no es válido.',
+    ];
+
+    /**
      * Display the password reset view.
      */
     public function create(Request $request): View
@@ -55,9 +66,11 @@ class NewPasswordController extends Controller
         // If the password was successfully reset, we will redirect the user back to
         // the application's home authenticated view. If there is an error we can
         // redirect them back to where they came from with their error message.
+        $mensaje = self::MENSAJES[$status] ?? __($status);
+
         return $status == Password::PASSWORD_RESET
-                    ? redirect()->route('login')->with('status', __($status))
+                    ? redirect()->route('login')->with('status', $mensaje)
                     : back()->withInput($request->only('email'))
-                        ->withErrors(['email' => __($status)]);
+                        ->withErrors(['email' => $mensaje]);
     }
 }
