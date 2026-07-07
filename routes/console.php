@@ -12,3 +12,11 @@ Artisan::command('inspire', function () {
 // diario; Fase 7 conecta el cron real del sistema en DreamHost (aquí solo se
 // registra en el scheduler de Laravel, ver App\Console\Commands\MarkOverdueInvoices).
 Schedule::command('invoices:mark-overdue')->daily();
+
+// Fase 6a — genera alerts pago_pendiente/proyecto_retrasado/entrega_proxima
+// (con dedupe de no-leídas, ver App\Console\Commands\ScanNotifications).
+// Registrado DESPUÉS de invoices:mark-overdue a propósito: el scheduler de
+// Laravel ejecuta los comandos en el orden en que se registran (por defecto
+// no corren en background), así que las facturas quedan marcadas `vencida`
+// antes de que este scan lea ese estado — sin reimplementar esa regla aquí.
+Schedule::command('notifications:scan')->daily();
