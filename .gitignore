@@ -29,3 +29,4 @@ Thumbs.db
 # Material de referencia pesado, se queda en disco pero no en git
 /docs/EsbozoApp-original.zip
 /docs/referencia/
+.gstack/
