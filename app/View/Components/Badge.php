@@ -46,6 +46,13 @@ class Badge extends Component
         'pendiente' => ['label' => 'Pendiente', 'classes' => 'bg-amber-50 text-amber-600'],
         'vencida' => ['label' => 'Vencido', 'classes' => 'bg-red-50 text-red-600'],
         'anulada' => ['label' => 'Anulada', 'classes' => 'bg-gray-100 text-gray-500'],
+
+        // Cuentas (Fase 6a): User::role y User::status (este último
+        // reutiliza 'activo'/'inactivo' ya definidos arriba para Client —
+        // mismos colores, semántica compatible).
+        'admin' => ['label' => 'Administrador', 'classes' => 'bg-emerald-50 text-emerald-600'],
+        'user' => ['label' => 'Usuario', 'classes' => 'bg-blue-50 text-blue-600'],
+        'suspendido' => ['label' => 'Suspendido', 'classes' => 'bg-red-50 text-red-600'],
     ];
 
     public string $label;
