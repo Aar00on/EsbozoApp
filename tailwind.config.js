@@ -7,6 +7,12 @@ export default {
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
         './storage/framework/views/*.php',
         './resources/views/**/*.blade.php',
+        // Necesario desde Fase 3: `App\View\Components\Badge` arma sus clases de
+        // color (bg-*/text-*) como strings PHP dentro de app/View/Components,
+        // no en ningún .blade.php — sin este glob, Tailwind nunca las ve y las
+        // omite en silencio del CSS compilado (mismo footgun de JIT ya anotado
+        // en progress.md, pero a nivel de config, no solo de "falta build").
+        './app/View/Components/**/*.php',
     ],
 
     theme: {

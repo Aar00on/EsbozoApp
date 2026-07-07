@@ -1,0 +1,77 @@
+<?php
+
+namespace App\View\Components;
+
+use Illuminate\Support\Str;
+use Illuminate\View\Component;
+use Illuminate\View\View;
+
+/**
+ * Badge de estado (pill) reutilizable — centraliza el mapeo color↔estado que
+ * se repite entre proyectos, clientes y facturas (Fase 3 en adelante, ver
+ * brief punto 7). Acepta tanto los valores ya humanizados por los accessors
+ * de dominio (p. ej. `Project::status`: "En progreso", "Revisión", ...) como
+ * los valores crudos de columna enum (`Client::status`: "activo",
+ * "con_deuda"...; `Invoice::status`: "pagada", "en_progreso"...), así que
+ * cualquier vista puede pasar el status tal cual venga del modelo sin
+ * transformarlo antes.
+ *
+ * Nuevos estados no listados en el mapa no rompen la vista: se muestran con
+ * un color gris neutro y una etiqueta derivada del valor crudo, en vez de
+ * lanzar un error o quedar en blanco.
+ */
+class Badge extends Component
+{
+    /**
+     * Mapeo estado normalizado (lower snake_case sin acentos) => etiqueta
+     * mostrada + clases Tailwind de color. Único lugar donde deben vivir
+     * estos colores — no los hardcodees en otra vista.
+     *
+     * @var array<string, array{label: string, classes: string}>
+     */
+    private const MAP = [
+        // Proyectos (Project::status ya viene humanizado).
+        'en_progreso' => ['label' => 'En Progreso', 'classes' => 'bg-blue-50 text-blue-600'],
+        'revision' => ['label' => 'Revisión', 'classes' => 'bg-amber-50 text-amber-600'],
+        'completado' => ['label' => 'Completado', 'classes' => 'bg-emerald-50 text-emerald-600'],
+        'atrasado' => ['label' => 'Atrasado', 'classes' => 'bg-red-50 text-red-600'],
+
+        // Clientes (Client::status, columna enum cruda).
+        'activo' => ['label' => 'Activo', 'classes' => 'bg-emerald-50 text-emerald-600'],
+        'con_deuda' => ['label' => 'Con Deuda', 'classes' => 'bg-red-50 text-red-600'],
+        'inactivo' => ['label' => 'Inactivo', 'classes' => 'bg-gray-100 text-gray-500'],
+
+        // Facturas (Invoice::status, columna enum cruda).
+        'pagada' => ['label' => 'Pagado', 'classes' => 'bg-emerald-50 text-emerald-600'],
+        'pendiente' => ['label' => 'Pendiente', 'classes' => 'bg-amber-50 text-amber-600'],
+        'vencida' => ['label' => 'Vencido', 'classes' => 'bg-red-50 text-red-600'],
+        'anulada' => ['label' => 'Anulada', 'classes' => 'bg-gray-100 text-gray-500'],
+    ];
+
+    public string $label;
+
+    public string $classes;
+
+    public function __construct(public string $status)
+    {
+        $key = self::normalize($status);
+        $entry = self::MAP[$key] ?? null;
+
+        $this->label = $entry['label'] ?? Str::title(str_replace('_', ' ', $key));
+        $this->classes = $entry['classes'] ?? 'bg-gray-100 text-gray-500';
+    }
+
+    /**
+     * lower + sin acentos + espacios a "_", para poder mapear tanto "Revisión"
+     * como "en_progreso" con la misma tabla.
+     */
+    private static function normalize(string $status): string
+    {
+        return str_replace(' ', '_', Str::ascii(strtolower(trim($status))));
+    }
+
+    public function render(): View
+    {
+        return view('components.badge');
+    }
+}
