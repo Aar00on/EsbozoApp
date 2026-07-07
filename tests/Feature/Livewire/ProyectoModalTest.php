@@ -1,0 +1,201 @@
+<?php
+
+namespace Tests\Feature\Livewire;
+
+use App\Livewire\Clientes\ClienteModal;
+use App\Livewire\Proyectos\ProyectoModal;
+use App\Models\Client;
+use App\Models\Project;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class ProyectoModalTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_it_creates_a_project_with_all_fields_and_dispatches_the_saved_event(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->set('name', 'Rediseño Web 2.0')
+            ->set('clientId', $client->id)
+            ->set('estimatedCost', '1500.50')
+            ->set('service', 'web')
+            ->set('orderDate', '2026-07-01')
+            ->set('dueDate', '2026-08-01')
+            ->set('description', 'Rediseño completo del sitio.')
+            ->call('guardar')
+            ->assertDispatched('proyecto-guardado', wasCreated: true);
+
+        $project = Project::where('name', 'Rediseño Web 2.0')->firstOrFail();
+
+        $this->assertSame($client->id, $project->client_id);
+        $this->assertEquals(1500.50, (float) $project->estimated_cost);
+        $this->assertSame('web', $project->service);
+        $this->assertSame('2026-08-01', $project->due_date->format('Y-m-d'));
+    }
+
+    public function test_it_requires_the_mandatory_fields(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->set('name', '')
+            ->set('clientId', null)
+            ->set('estimatedCost', '')
+            ->set('service', '')
+            ->set('orderDate', '')
+            ->set('dueDate', '')
+            ->set('description', '')
+            ->call('guardar')
+            ->assertHasErrors(['name', 'clientId', 'estimatedCost', 'service', 'orderDate', 'dueDate', 'description']);
+    }
+
+    public function test_due_date_before_order_date_is_rejected(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->set('name', 'Proyecto X')
+            ->set('clientId', $client->id)
+            ->set('estimatedCost', '100')
+            ->set('service', 'web')
+            ->set('orderDate', '2026-08-10')
+            ->set('dueDate', '2026-08-01')
+            ->set('description', 'Descripción.')
+            ->call('guardar')
+            ->assertHasErrors(['dueDate' => 'after_or_equal']);
+    }
+
+    public function test_due_date_equal_to_order_date_is_accepted(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->set('name', 'Proyecto Mismo Día')
+            ->set('clientId', $client->id)
+            ->set('estimatedCost', '100')
+            ->set('service', 'web')
+            ->set('orderDate', '2026-08-10')
+            ->set('dueDate', '2026-08-10')
+            ->set('description', 'Descripción.')
+            ->call('guardar')
+            ->assertHasNoErrors(['dueDate']);
+    }
+
+    public function test_estimated_cost_must_be_numeric_and_non_negative(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->set('name', 'Proyecto Y')
+            ->set('clientId', $client->id)
+            ->set('estimatedCost', 'no-es-numero')
+            ->set('service', 'web')
+            ->set('orderDate', '2026-08-01')
+            ->set('dueDate', '2026-08-10')
+            ->set('description', 'Descripción.')
+            ->call('guardar')
+            ->assertHasErrors(['estimatedCost' => 'numeric']);
+
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->set('name', 'Proyecto Z')
+            ->set('clientId', $client->id)
+            ->set('estimatedCost', '-5')
+            ->set('service', 'web')
+            ->set('orderDate', '2026-08-01')
+            ->set('dueDate', '2026-08-10')
+            ->set('description', 'Descripción.')
+            ->call('guardar')
+            ->assertHasErrors(['estimatedCost' => 'min']);
+    }
+
+    public function test_editing_prefills_the_form_from_the_existing_project(): void
+    {
+        $user = User::factory()->create();
+        $project = Project::factory()->create(['name' => 'Proyecto Existente']);
+
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class, ['projectId' => $project->id])
+            ->assertSet('name', 'Proyecto Existente')
+            ->assertSet('clientId', $project->client_id);
+    }
+
+    public function test_cerrar_dispatches_the_close_event(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->call('cerrar')
+            ->assertDispatched('cerrar-modal-proyecto');
+    }
+
+    /**
+     * Regla explícita de la spec (sección 8) / footgun crítico del brief: el
+     * botón "Crear Nuevo Cliente" abre ClienteModal ANIDADO. Al guardar el
+     * cliente nuevo, ProyectoModal (no su padre) recibe el evento
+     * 'cliente-guardado', preselecciona el cliente recién creado y CONSERVA
+     * los demás campos ya llenados (nombre, costo, fechas, descripción).
+     */
+    public function test_creating_a_client_from_the_nested_modal_preselects_it_without_losing_other_fields(): void
+    {
+        $user = User::factory()->create();
+
+        $component = Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->set('name', 'Proyecto Con Cliente Nuevo')
+            ->set('estimatedCost', '2500')
+            ->set('service', 'branding')
+            ->set('orderDate', '2026-07-01')
+            ->set('dueDate', '2026-09-01')
+            ->set('description', 'Descripción persistente.')
+            ->call('crearNuevoCliente')
+            ->assertSet('showClienteModal', true);
+
+        // Simula el guardado del ClienteModal anidado: en el navegador real
+        // dispara el evento 'cliente-guardado' que ProyectoModal escucha
+        // directamente (no su componente padre) — ver footgun del brief.
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class)
+            ->set('name', 'Cliente Nuevo Desde Proyecto')
+            ->set('email', 'nuevo@example.com')
+            ->set('phone', '555-1111')
+            ->set('country', 'México')
+            ->set('type', 'corporativo')
+            ->set('estado', 'activo')
+            ->call('guardar')
+            ->assertDispatched('cliente-guardado', wasCreated: true);
+
+        $newClient = Client::where('email', 'nuevo@example.com')->firstOrFail();
+
+        $component
+            ->call('onClienteGuardado', $newClient->id, true)
+            ->assertSet('showClienteModal', false)
+            ->assertSet('clientId', $newClient->id)
+            // Los campos ya llenados antes de abrir el modal de cliente
+            // siguen intactos: es la misma instancia de ProyectoModal.
+            ->assertSet('name', 'Proyecto Con Cliente Nuevo')
+            ->assertSet('estimatedCost', '2500')
+            ->assertSet('service', 'branding')
+            ->assertSet('description', 'Descripción persistente.');
+
+        $component->call('guardar')->assertDispatched('proyecto-guardado', wasCreated: true);
+
+        $project = Project::where('name', 'Proyecto Con Cliente Nuevo')->firstOrFail();
+        $this->assertSame($newClient->id, $project->client_id);
+    }
+}

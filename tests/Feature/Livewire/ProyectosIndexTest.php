@@ -1,0 +1,160 @@
+<?php
+
+namespace Tests\Feature\Livewire;
+
+use App\Livewire\Proyectos\Index;
+use App\Models\Client;
+use App\Models\Project;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class ProyectosIndexTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_guests_are_redirected_to_login(): void
+    {
+        $this->get(route('proyectos.index'))->assertRedirect(route('login'));
+    }
+
+    public function test_lists_all_projects_by_default(): void
+    {
+        $user = User::factory()->create();
+        Project::factory()->count(3)->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->assertViewHas('projects', fn ($projects) => $projects->total() === 3);
+    }
+
+    public function test_dashboard_q_query_param_preapplies_the_search_term(): void
+    {
+        $user = User::factory()->create();
+        $match = Project::factory()->create(['name' => 'Rediseño Web 2.0']);
+        Project::factory()->create(['name' => 'Identity Branding']);
+
+        // Petición HTTP real (no simulada) al endpoint que usa el buscador
+        // del Dashboard (Fase 3): confirma que #[Url(as: 'q')] realmente
+        // hidrata $search desde la query string en el mount real, no solo
+        // cuando se pasa como prop de test.
+        $this->actingAs($user)
+            ->get(route('proyectos.index', ['q' => 'Rediseño']))
+            ->assertOk()
+            ->assertSeeLivewire(Index::class)
+            ->assertSee('Rediseño Web 2.0')
+            ->assertDontSee('Identity Branding');
+
+        Livewire::actingAs($user)
+            ->test(Index::class, ['search' => 'Rediseño'])
+            ->assertSet('search', 'Rediseño')
+            ->assertViewHas('projects', fn ($projects) => $projects->pluck('id')->all() === [$match->id]);
+    }
+
+    public function test_buscador_filters_by_name_case_insensitively(): void
+    {
+        $user = User::factory()->create();
+        $match = Project::factory()->create(['name' => 'Social Ads Pack']);
+        Project::factory()->create(['name' => 'Logo Refresh']);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->set('search', 'social ads')
+            ->assertViewHas('projects', fn ($projects) => $projects->pluck('id')->all() === [$match->id]);
+    }
+
+    public function test_filtro_servicio_only_shows_projects_with_that_service(): void
+    {
+        $user = User::factory()->create();
+        $web = Project::factory()->create(['service' => 'web']);
+        Project::factory()->create(['service' => 'branding']);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->set('servicio', 'web')
+            ->assertViewHas('projects', fn ($projects) => $projects->pluck('id')->all() === [$web->id]);
+    }
+
+    public function test_filtro_cliente_only_shows_projects_of_that_client(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+        $ofClient = Project::factory()->create(['client_id' => $client->id]);
+        Project::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->set('clienteId', (string) $client->id)
+            ->assertViewHas('projects', fn ($projects) => $projects->pluck('id')->all() === [$ofClient->id]);
+    }
+
+    public function test_filtro_rango_fecha_entrega_only_shows_projects_within_range(): void
+    {
+        $user = User::factory()->create();
+        $inRange = Project::factory()->create(['due_date' => '2026-08-15']);
+        Project::factory()->create(['due_date' => '2026-01-01']);
+        Project::factory()->create(['due_date' => '2026-12-31']);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->set('fechaDesde', '2026-08-01')
+            ->set('fechaHasta', '2026-08-31')
+            ->assertViewHas('projects', fn ($projects) => $projects->pluck('id')->all() === [$inRange->id]);
+    }
+
+    public function test_filtro_estado_atrasado_uses_the_project_status_accessor(): void
+    {
+        $user = User::factory()->create();
+        $atrasado = Project::factory()->atrasado()->create();
+        $enProgreso = Project::factory()->create(['due_date' => now()->addMonth(), 'progress' => 50]);
+
+        $this->assertSame('Atrasado', $atrasado->fresh()->status);
+        $this->assertSame('En progreso', $enProgreso->fresh()->status);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->set('estado', 'Atrasado')
+            ->assertViewHas('projects', fn ($projects) => $projects->pluck('id')->all() === [$atrasado->id]);
+    }
+
+    public function test_limpiar_filtros_resets_all_filters_and_pagination(): void
+    {
+        $user = User::factory()->create();
+        Project::factory()->count(3)->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->set('search', 'algo')
+            ->set('servicio', 'web')
+            ->set('estado', 'Atrasado')
+            ->set('clienteId', '1')
+            ->set('fechaDesde', '2026-01-01')
+            ->set('fechaHasta', '2026-12-31')
+            ->call('limpiarFiltros')
+            ->assertSet('search', '')
+            ->assertSet('servicio', '')
+            ->assertSet('estado', '')
+            ->assertSet('clienteId', '')
+            ->assertSet('fechaDesde', '')
+            ->assertSet('fechaHasta', '')
+            ->assertViewHas('projects', fn ($projects) => $projects->total() === 3);
+    }
+
+    public function test_eliminar_soft_deletes_the_project_and_removes_it_from_the_listing(): void
+    {
+        $user = User::factory()->create();
+        $project = Project::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('confirmarEliminar', $project->id)
+            ->assertSet('showDeleteModal', true)
+            ->call('eliminar')
+            ->assertSet('showDeleteModal', false)
+            ->assertViewHas('projects', fn ($projects) => $projects->total() === 0);
+
+        $this->assertSoftDeleted('projects', ['id' => $project->id]);
+        $this->assertDatabaseHas('projects', ['id' => $project->id]);
+    }
+}
