@@ -101,7 +101,7 @@
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm p-6 space-y-6">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
                 <label class="block text-xs font-semibold uppercase tracking-wide text-gray-400">Estado</label>
                 <select wire:model.live="estado" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200">
@@ -130,13 +130,13 @@
                     <input type="date" wire:model.live="fechaHasta" aria-label="Fecha hasta" class="w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200">
                 </div>
             </div>
+        </div>
 
-            <div class="flex items-end">
-                <button type="button" wire:click="limpiarFiltros" class="inline-flex items-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">
-                    <x-icon name="x" class="h-4 w-4" />
-                    Limpiar filtros
-                </button>
-            </div>
+        <div>
+            <button type="button" wire:click="limpiarFiltros" class="inline-flex items-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">
+                <x-icon name="x" class="h-4 w-4" />
+                Limpiar filtros
+            </button>
         </div>
 
         <div class="-mx-6 overflow-x-auto">
