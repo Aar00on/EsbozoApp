@@ -147,7 +147,14 @@ class FacturasIndexTest extends TestCase
             'related_id' => $invoice->id,
         ]);
 
-        $alert = Alert::where('related_id', $invoice->id)->firstOrFail();
+        // Fase 6a añadió App\Observers\ClientObserver (alert `cliente_nuevo`
+        // al crear el Client de la factura vía factory): related_id por sí
+        // solo ya no identifica una única alert entre distintos
+        // related_type, hay que acotar por type/related_type también.
+        $alert = Alert::where('related_id', $invoice->id)
+            ->where('related_type', Invoice::class)
+            ->where('type', 'pago_recibido')
+            ->firstOrFail();
         $this->assertStringContainsString($invoice->code, $alert->body);
     }
 
