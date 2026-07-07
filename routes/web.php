@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Livewire\Clientes\Index as ClientesIndex;
 use App\Livewire\Dashboard;
 use Illuminate\Support\Facades\Route;
 
@@ -21,12 +22,7 @@ Route::middleware('auth')->group(function () {
     // uno llega en fases posteriores (Fase 4: Clientes/Proyectos, Fase 5:
     // Facturas, Fase 6: Reportes/Usuarios). Existen desde ya para que el
     // sidebar compartido pueda generar sus enlaces sin romper.
-    Route::get('/clientes', function () {
-        return view('modulos.proximamente', [
-            'title' => 'Clientes',
-            'subtitle' => 'Gestión de clientes de la agencia.',
-        ]);
-    })->name('clientes.index');
+    Route::get('/clientes', ClientesIndex::class)->name('clientes.index');
 
     Route::get('/proyectos', function () {
         return view('modulos.proximamente', [

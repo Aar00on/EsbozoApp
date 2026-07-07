@@ -1,0 +1,134 @@
+<?php
+
+namespace Tests\Feature\Livewire;
+
+use App\Livewire\Clientes\ClienteModal;
+use App\Models\Client;
+use App\Models\Invoice;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class ClienteModalTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_it_creates_a_client_with_all_fields_and_dispatches_the_saved_event(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class)
+            ->set('name', 'Estudio Paisajismo')
+            ->set('email', 'contacto@estudio.com')
+            ->set('phone', '555-0100')
+            ->set('country', 'México')
+            ->set('type', 'corporativo')
+            ->set('estado', 'activo')
+            ->set('isVip', true)
+            ->set('notes', 'Cliente referido por Nova Labs.')
+            ->call('guardar')
+            ->assertDispatched('cliente-guardado', wasCreated: true);
+
+        $client = Client::where('email', 'contacto@estudio.com')->firstOrFail();
+
+        $this->assertSame('Estudio Paisajismo', $client->name);
+        $this->assertSame('555-0100', $client->phone);
+        $this->assertSame('México', $client->country);
+        $this->assertSame('corporativo', $client->type);
+        $this->assertSame('activo', $client->status);
+        $this->assertSame('activo', $client->manual_status);
+        $this->assertTrue($client->is_vip);
+        $this->assertSame('Cliente referido por Nova Labs.', $client->notes);
+    }
+
+    public function test_it_requires_the_mandatory_fields(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class)
+            ->set('name', '')
+            ->set('email', '')
+            ->set('phone', '')
+            ->set('country', '')
+            ->call('guardar')
+            ->assertHasErrors(['name', 'email', 'phone', 'country']);
+    }
+
+    public function test_it_rejects_a_duplicate_email_on_create(): void
+    {
+        $user = User::factory()->create();
+        Client::factory()->create(['email' => 'duplicado@example.com']);
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class)
+            ->set('name', 'Otro Cliente')
+            ->set('email', 'duplicado@example.com')
+            ->set('phone', '123')
+            ->set('country', 'España')
+            ->call('guardar')
+            ->assertHasErrors(['email']);
+    }
+
+    public function test_editing_prefills_the_form_from_the_manual_status_not_the_forced_status(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create([
+            'status' => 'con_deuda',
+            'manual_status' => 'activo',
+        ]);
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class, ['clientId' => $client->id])
+            ->assertSet('name', $client->name)
+            ->assertSet('estado', 'activo');
+    }
+
+    public function test_editing_a_client_without_debt_syncs_status_and_manual_status_to_the_chosen_value(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['status' => 'activo', 'manual_status' => 'activo']);
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class, ['clientId' => $client->id])
+            ->set('estado', 'inactivo')
+            ->call('guardar')
+            ->assertDispatched('cliente-guardado', wasCreated: false);
+
+        $fresh = $client->fresh();
+        $this->assertSame('inactivo', $fresh->status);
+        $this->assertSame('inactivo', $fresh->manual_status);
+    }
+
+    public function test_editing_a_client_with_active_debt_keeps_status_con_deuda_but_still_saves_the_manual_choice(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create(['status' => 'activo', 'manual_status' => 'activo']);
+        Invoice::factory()->pendiente()->create(['client_id' => $client->id]);
+        $this->assertSame('con_deuda', $client->fresh()->status);
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class, ['clientId' => $client->id])
+            ->set('estado', 'inactivo')
+            ->call('guardar');
+
+        $fresh = $client->fresh();
+        // La deuda manda: el status visible sigue con_deuda...
+        $this->assertSame('con_deuda', $fresh->status);
+        // ...pero manual_status quedó guardado con la nueva elección, lista
+        // para cuando la deuda se resuelva (footgun de Fase 1).
+        $this->assertSame('inactivo', $fresh->manual_status);
+    }
+
+    public function test_cerrar_dispatches_the_close_event(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class)
+            ->call('cerrar')
+            ->assertDispatched('cerrar-modal-cliente');
+    }
+}
