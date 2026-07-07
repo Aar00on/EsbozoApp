@@ -52,6 +52,36 @@ class Project extends Model
     }
 
     /**
+     * Mapeo valor crudo de columna `service` (enum) => etiqueta en español.
+     * Único lugar donde debe vivir este mapeo — lo reutilizan el dropdown de
+     * filtro/formulario de Proyectos y la ficha de proyecto (Fase 4b).
+     *
+     * @return array<string, string>
+     */
+    public static function serviceLabels(): array
+    {
+        return [
+            'branding' => 'Branding',
+            'web' => 'Desarrollo Web',
+            'redes_sociales' => 'Redes Sociales',
+            'app' => 'Aplicación',
+            'ecommerce' => 'E-commerce',
+            'otro' => 'Otro',
+        ];
+    }
+
+    /**
+     * Etiqueta en español del servicio de este proyecto (derivado, no es
+     * columna).
+     */
+    protected function serviceLabel(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => self::serviceLabels()[$this->service] ?? $this->service,
+        );
+    }
+
+    /**
      * Status calculado (no es columna), con precedencia exacta de 5 niveles:
      *   1. due_date pasada y progreso < 100 => Atrasado
      *   2. in_review => Revisión
