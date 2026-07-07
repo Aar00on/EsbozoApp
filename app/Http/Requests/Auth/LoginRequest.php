@@ -13,6 +13,14 @@ use Illuminate\Validation\ValidationException;
 class LoginRequest extends FormRequest
 {
     /**
+     * Mensaje genérico de credenciales inválidas. Se reutiliza deliberadamente
+     * para el mismo caso "contraseña incorrecta" Y para "el nombre de usuario
+     * no coincide con el dueño del email" — así no revelamos si un email
+     * existe en el sistema por el valor tecleado en el campo visual "usuario".
+     */
+    private const CREDENCIALES_INVALIDAS = 'Estas credenciales no coinciden con nuestros registros.';
+
+    /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
@@ -28,6 +36,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'username' => ['required', 'string'],
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
         ];
@@ -35,6 +44,14 @@ class LoginRequest extends FormRequest
 
     /**
      * Attempt to authenticate the request's credentials.
+     *
+     * El formulario visual tiene 3 campos (usuario, correo, contraseña) por
+     * fidelidad al mockup, pero la autenticación real solo depende de
+     * email+password (lo único que Laravel valida contra la base de datos).
+     * El campo "usuario" se revisa DESPUÉS de un Auth::attempt() exitoso: si
+     * no coincide con el name real del dueño del email, se deshace el login y
+     * se muestra el mismo error genérico de "credenciales inválidas" (nunca
+     * un mensaje distinto que delate que el email sí existe).
      *
      * @throws ValidationException
      */
@@ -46,7 +63,31 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'email' => self::CREDENCIALES_INVALIDAS,
+            ]);
+        }
+
+        $user = Auth::user();
+
+        if ($user->status !== 'activo') {
+            Auth::logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => match ($user->status) {
+                    'inactivo' => 'Tu cuenta está inactiva. Contacta a un administrador de Esbozo para reactivarla.',
+                    'suspendido' => 'Tu cuenta ha sido suspendida. Contacta a un administrador de Esbozo para más información.',
+                    default => self::CREDENCIALES_INVALIDAS,
+                },
+            ]);
+        }
+
+        if (Str::lower(trim($user->name)) !== Str::lower(trim($this->string('username')))) {
+            Auth::logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => self::CREDENCIALES_INVALIDAS,
             ]);
         }
 
@@ -67,12 +108,10 @@ class LoginRequest extends FormRequest
         event(new Lockout($this));
 
         $seconds = RateLimiter::availableIn($this->throttleKey());
+        $minutos = (int) ceil($seconds / 60);
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'email' => "Demasiados intentos de acceso. Intenta de nuevo en {$seconds} segundos ({$minutos} min).",
         ]);
     }
 
