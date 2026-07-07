@@ -3,6 +3,8 @@
 use App\Http\Controllers\ProfileController;
 use App\Livewire\Clientes\Index as ClientesIndex;
 use App\Livewire\Dashboard;
+use App\Livewire\Proyectos\Ficha as ProyectosFicha;
+use App\Livewire\Proyectos\Index as ProyectosIndex;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -24,12 +26,8 @@ Route::middleware('auth')->group(function () {
     // sidebar compartido pueda generar sus enlaces sin romper.
     Route::get('/clientes', ClientesIndex::class)->name('clientes.index');
 
-    Route::get('/proyectos', function () {
-        return view('modulos.proximamente', [
-            'title' => 'Proyectos',
-            'subtitle' => 'Seguimiento de proyectos y entregables.',
-        ]);
-    })->name('proyectos.index');
+    Route::get('/proyectos', ProyectosIndex::class)->name('proyectos.index');
+    Route::get('/proyectos/{project}', ProyectosFicha::class)->name('proyectos.show');
 
     Route::get('/facturas', function () {
         return view('modulos.proximamente', [

@@ -1,0 +1,143 @@
+{{--
+    Modal Livewire anidado (hijo de App\Livewire\Proyectos\Index o
+    App\Livewire\Proyectos\Ficha). Sigue el sistema de diseño de los mockups
+    "Crear nuevo proyecto.jpg" / "Editar proyecto.jpg".
+
+    ⚠️ Footgun CRÍTICO (ver docblock de App\Livewire\Proyectos\ProyectoModal):
+    el bloque @if ($showClienteModal) <livewire:clientes.cliente-modal ... />
+    de más abajo DEBE quedar anidado DENTRO del <div class="fixed inset-0 ...">
+    que es la raíz que ESTE componente retorna (y por lo tanto el elemento que
+    Livewire rastrea con su propio wire:id). Si se moviera fuera de ese <div>
+    (como hermano después de su cierre), el morph de Livewire nunca lo
+    aplicaría al DOM vivo — el mismo bug, invisible a Livewire::test(...), que
+    ya se documentó para Clientes\Index en Fase 4a. Ambos overlays usan
+    `fixed inset-0`, así que no importa la profundidad del DOM para que el
+    modal de cliente se vea encima: solo importa que su tag <livewire:.../>
+    esté dentro del <div> raíz de este componente.
+--}}
+<div
+    x-data
+    x-on:keydown.escape.window="$wire.cerrar()"
+    wire:click.self="cerrar"
+    class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-gray-900/40 backdrop-blur-sm px-4 py-10"
+>
+    <div class="w-full max-w-2xl rounded-3xl bg-white p-8 shadow-xl">
+        <div class="flex items-center justify-between">
+            <h2 class="text-2xl font-bold text-gray-900">
+                {{ $projectId ? 'Editar proyecto' : 'Crear Nuevo Proyecto' }}
+            </h2>
+            <button type="button" wire:click="cerrar" class="text-primary-500 hover:text-primary-600" aria-label="Cerrar">
+                <x-icon name="x" class="h-6 w-6" />
+            </button>
+        </div>
+
+        <form wire:submit.prevent="guardar" class="mt-6 space-y-5">
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Nombre del proyecto</label>
+                <input
+                    type="text"
+                    wire:model="name"
+                    placeholder="Nombre del proyecto"
+                    class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200"
+                >
+                @error('name') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
+                <div class="flex items-center justify-between">
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Cliente</label>
+                    <button type="button" wire:click="crearNuevoCliente" class="inline-flex items-center gap-1 text-xs font-semibold text-primary-500 hover:text-primary-600">
+                        <x-icon name="plus" class="h-3.5 w-3.5" />
+                        Crear Nuevo Cliente
+                    </button>
+                </div>
+                <select wire:model="clientId" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200">
+                    <option value="">Seleccionar Cliente Existente</option>
+                    @foreach ($clientes as $cliente)
+                        <option value="{{ $cliente->id }}">{{ $cliente->name }}</option>
+                    @endforeach
+                </select>
+                @error('clientId') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Costo estimado</label>
+                    <div class="relative mt-1.5">
+                        <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">$</span>
+                        <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            wire:model="estimatedCost"
+                            placeholder="0.00"
+                            class="w-full rounded-xl border-gray-200 pl-7 text-sm focus:border-primary-400 focus:ring-primary-200"
+                        >
+                    </div>
+                    @error('estimatedCost') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Servicio</label>
+                    <select wire:model="service" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200">
+                        <option value="">Selecciona un servicio</option>
+                        @foreach ($servicios as $value => $label)
+                            <option value="{{ $value }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    @error('service') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 rounded-2xl bg-gray-50 p-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Fecha de pedido</label>
+                    <input
+                        type="date"
+                        wire:model="orderDate"
+                        class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200"
+                    >
+                    @error('orderDate') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Entrega estimada</label>
+                    <input
+                        type="date"
+                        wire:model="dueDate"
+                        class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200"
+                    >
+                    @error('dueDate') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Descripción del proyecto</label>
+                <textarea
+                    wire:model="description"
+                    rows="3"
+                    placeholder="Define el alcance, materiales y visión editorial del proyecto..."
+                    class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200"
+                ></textarea>
+                @error('description') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="flex items-center justify-between pt-2">
+                <p class="text-xs italic text-gray-400 max-w-xs">Al crear este proyecto, se notificará automáticamente al equipo asignado.</p>
+                <div class="flex items-center gap-3">
+                    <button type="button" wire:click="cerrar" class="rounded-full px-5 py-3 text-sm font-semibold text-gray-500 hover:bg-gray-100">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-primary-500 px-6 py-3 text-sm font-semibold text-white hover:bg-primary-600">
+                        {{ $projectId ? 'Actualizar proyecto' : 'Crear Nuevo Proyecto' }}
+                        <x-icon name="{{ $projectId ? 'chevron-right' : 'plus' }}" class="h-4 w-4" />
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    @if ($showClienteModal)
+        <livewire:clientes.cliente-modal :key="'cliente-modal-en-proyecto-'.$clienteModalNonce" />
+    @endif
+</div>

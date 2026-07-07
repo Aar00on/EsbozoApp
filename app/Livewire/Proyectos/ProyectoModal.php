@@ -1,0 +1,203 @@
+<?php
+
+namespace App\Livewire\Proyectos;
+
+use App\Models\Client;
+use App\Models\Project;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\On;
+use Livewire\Component;
+
+/**
+ * Modal Livewire (hijo de `App\Livewire\Proyectos\Index` o
+ * `App\Livewire\Proyectos\Ficha`) para crear/editar un proyecto.
+ *
+ * ⚠️ Footgun CRÍTICO del brief Fase 4b: el botón "Crear Nuevo Cliente" abre
+ * `App\Livewire\Clientes\ClienteModal` ANIDADO dentro de este mismo
+ * componente (ver `$showClienteModal` / `$clienteModalNonce` abajo y el
+ * comentario extenso en
+ * `resources/views/livewire/proyectos/proyecto-modal.blade.php`). El bloque
+ * `@if ($showClienteModal) <livewire:clientes.cliente-modal ... />` DEBE
+ * vivir dentro del único `<div>` raíz que esta vista retorna (el propio
+ * overlay del modal de Proyecto) — si se coloca como hermano después de su
+ * `</div>` de cierre, el morph nunca lo aplica al DOM vivo aunque
+ * `Livewire::test(...)->html()` lo incluya (footgun heredado de Fase 4a,
+ * invisible a Pest).
+ *
+ * Al guardar el cliente nuevo (evento `cliente-guardado` recibido aquí, NO en
+ * el componente padre), este modal solo actualiza `$clientId` y cierra el
+ * modal de cliente — el resto de los campos ya llenados (nombre, costo,
+ * fechas, descripción) permanecen intactos porque es la MISMA instancia PHP
+ * del componente, no un remount.
+ */
+class ProyectoModal extends Component
+{
+    public ?int $projectId = null;
+
+    public string $name = '';
+
+    public ?int $clientId = null;
+
+    public string $estimatedCost = '';
+
+    public string $service = '';
+
+    public string $orderDate = '';
+
+    public string $dueDate = '';
+
+    public string $description = '';
+
+    public bool $showClienteModal = false;
+
+    /**
+     * Se incrementa cada vez que se abre el modal de cliente anidado para
+     * forzar un `wire:key` fresco (mismo patrón que `Clientes\Index::$formNonce`).
+     */
+    public int $clienteModalNonce = 0;
+
+    public function mount(?int $projectId = null, ?int $preselectedClientId = null): void
+    {
+        $this->projectId = $projectId;
+
+        if ($projectId === null) {
+            $this->clientId = $preselectedClientId;
+
+            return;
+        }
+
+        $project = Project::findOrFail($projectId);
+
+        $this->name = $project->name;
+        $this->clientId = $project->client_id;
+        $this->estimatedCost = (string) $project->estimated_cost;
+        $this->service = $project->service;
+        $this->orderDate = $project->order_date->format('Y-m-d');
+        $this->dueDate = $project->due_date->format('Y-m-d');
+        $this->description = (string) $project->description;
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, Client>
+     */
+    public function clientesDisponibles(): \Illuminate\Support\Collection
+    {
+        return Client::query()->orderBy('name')->get(['id', 'name']);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function serviciosDisponibles(): array
+    {
+        return Project::serviceLabels();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'clientId' => ['required', Rule::exists('clients', 'id')],
+            'estimatedCost' => ['required', 'numeric', 'min:0'],
+            'service' => ['required', Rule::in(array_keys(Project::serviceLabels()))],
+            'orderDate' => ['required', 'date'],
+            'dueDate' => ['required', 'date', 'after_or_equal:orderDate'],
+            'description' => ['required', 'string'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            'name.required' => 'El nombre del proyecto es obligatorio.',
+            'clientId.required' => 'Selecciona un cliente.',
+            'clientId.exists' => 'El cliente seleccionado no es válido.',
+            'estimatedCost.required' => 'El costo estimado es obligatorio.',
+            'estimatedCost.numeric' => 'El costo estimado debe ser un número.',
+            'estimatedCost.min' => 'El costo estimado no puede ser negativo.',
+            'service.required' => 'Selecciona el tipo de servicio.',
+            'orderDate.required' => 'La fecha de pedido es obligatoria.',
+            'orderDate.date' => 'Ingresa una fecha de pedido válida.',
+            'dueDate.required' => 'La fecha de entrega es obligatoria.',
+            'dueDate.date' => 'Ingresa una fecha de entrega válida.',
+            'dueDate.after_or_equal' => 'La fecha de entrega no puede ser anterior a la fecha de pedido.',
+            'description.required' => 'La descripción del proyecto es obligatoria.',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        return [
+            'name' => 'nombre del proyecto',
+            'clientId' => 'cliente',
+            'estimatedCost' => 'costo estimado',
+            'service' => 'servicio',
+            'orderDate' => 'fecha de pedido',
+            'dueDate' => 'fecha de entrega',
+            'description' => 'descripción',
+        ];
+    }
+
+    public function crearNuevoCliente(): void
+    {
+        $this->clienteModalNonce++;
+        $this->showClienteModal = true;
+    }
+
+    #[On('cliente-guardado')]
+    public function onClienteGuardado(int $clientId, bool $wasCreated): void
+    {
+        $this->clientId = $clientId;
+        $this->showClienteModal = false;
+    }
+
+    #[On('cerrar-modal-cliente')]
+    public function cerrarClienteModal(): void
+    {
+        $this->showClienteModal = false;
+    }
+
+    public function guardar(): void
+    {
+        $this->validate();
+
+        $wasCreated = $this->projectId === null;
+        $project = $wasCreated ? new Project() : Project::findOrFail($this->projectId);
+
+        $project->fill([
+            'name' => $this->name,
+            'client_id' => $this->clientId,
+            'estimated_cost' => $this->estimatedCost,
+            'service' => $this->service,
+            'order_date' => $this->orderDate,
+            'due_date' => $this->dueDate,
+            'description' => $this->description,
+        ]);
+
+        $project->save();
+
+        $this->dispatch('proyecto-guardado', projectId: $project->id, wasCreated: $wasCreated);
+    }
+
+    public function cerrar(): void
+    {
+        $this->dispatch('cerrar-modal-proyecto');
+    }
+
+    public function render()
+    {
+        return view('livewire.proyectos.proyecto-modal', [
+            'clientes' => $this->clientesDisponibles(),
+            'servicios' => $this->serviciosDisponibles(),
+        ]);
+    }
+}
