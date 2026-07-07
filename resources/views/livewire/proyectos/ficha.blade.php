@@ -12,6 +12,27 @@
 <x-slot name="title">Información del proyecto</x-slot>
 <x-slot name="subtitle">Bienvenido de nuevo, información del proyecto.</x-slot>
 
+{{--
+    El mockup ("Mitos y caracteristicas de un proyecto.png") muestra el mismo
+    buscador del header que el Dashboard (contenido estático, sin
+    wire:model — igual que en Dashboard, seguro dentro de una <x-slot>).
+    Los botones "Añadir Nuevo cliente"/"Añadir Nuevo proyecto" del mockup NO
+    se reproducen aquí: abrirlos requeriría nueva funcionalidad en
+    App\Livewire\Proyectos\Ficha (no la tiene hoy) — ver pregunta en el
+    reporte de fidelidad en vez de inventarla.
+--}}
+<x-slot name="search">
+    <form action="{{ route('proyectos.index') }}" method="GET" class="relative">
+        <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+        <input
+            type="search"
+            name="q"
+            placeholder="Buscar proyectos..."
+            class="w-52 sm:w-72 rounded-full border border-gray-200 bg-gray-50 py-2 pl-9 pr-4 text-sm text-gray-700 placeholder:text-gray-400 focus:border-primary-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-100"
+        >
+    </form>
+</x-slot>
+
 <div class="space-y-6">
     <div class="flex items-center justify-between">
         <a href="{{ route('proyectos.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-gray-500 hover:text-gray-700">
@@ -94,7 +115,8 @@
             </div>
 
             <div class="mt-4 h-2 w-full rounded-full bg-gray-100">
-                <div class="h-2 rounded-full bg-red-500 transition-all" style="width: {{ $project->progress }}%"></div>
+                {{-- Fill oscuro/negro, no rojo: color muestreado del mockup (deviation conocida #1) --}}
+                <div class="h-2 rounded-full bg-gray-900 transition-all" style="width: {{ $project->progress }}%"></div>
             </div>
 
             <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-1">
