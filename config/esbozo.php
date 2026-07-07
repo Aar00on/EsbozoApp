@@ -17,4 +17,19 @@ return [
 
     'whatsapp_number' => env('ESBOZO_WHATSAPP_NUMBER', '5215500000000'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Meta semanal de ingresos
+    |--------------------------------------------------------------------------
+    |
+    | Usada por el widget "Meta Semanal" del dashboard: compara los ingresos
+    | (facturas pagadas) de la semana actual contra esta meta configurable.
+    | Sin spec de datos para este valor (ver Fase 3 — Decisión #6): es un
+    | PLACEHOLDER razonable, no una cifra provista por Will. Ajustar
+    | ESBOZO_WEEKLY_GOAL en .env cuando exista una meta real de negocio.
+    |
+    */
+
+    'weekly_goal' => (float) env('ESBOZO_WEEKLY_GOAL', 8000),
+
 ];
