@@ -25,13 +25,7 @@
             display: inline-block;
             width: 34px;
             height: 34px;
-            background-color: #f0653e;
-            border-radius: 8px;
-            color: #ffffff;
-            text-align: center;
-            line-height: 34px;
-            font-weight: bold;
-            font-size: 16px;
+            vertical-align: middle;
         }
         .header .brand .wordmark {
             font-size: 18px;
@@ -138,7 +132,7 @@
 <body>
     <div class="header">
         <div class="brand">
-            <span class="box">E</span>
+            <img class="box" src="{{ public_path('images/logo-icon.png') }}" alt="Esbozo">
             <span class="wordmark">ESBOZO</span>
         </div>
         <div class="meta">

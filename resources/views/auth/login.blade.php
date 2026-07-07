@@ -17,8 +17,9 @@
             <div class="mt-1.5 relative">
                 <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400">
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M12 12a4 4 0 100-8 4 4 0 000 8z" stroke="currentColor" stroke-width="1.6" />
-                        <path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                        <circle cx="9" cy="7.5" r="2.5" stroke="currentColor" stroke-width="1.6" />
+                        <path d="M4 19c0-2.8 2.2-5 5-5 1 0 1.9.3 2.7.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                        <path d="M15.2 14.3l4-4 1.5 1.5-4 4-2 .5.5-2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
                     </svg>
                 </span>
                 <input id="username" name="username" type="text" value="{{ old('username') }}" required autofocus

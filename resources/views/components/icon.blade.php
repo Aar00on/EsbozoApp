@@ -101,5 +101,14 @@
             <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
             <circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.6" />
             @break
+        @case('compass')
+            {{-- Compás de dibujo/diseño, glifo de la pill "Esbozo Web" del mockup de landing --}}
+            <path d="M12 4.2v2.1M9.3 19.8L12 8.4l2.7 11.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="12" cy="6.3" r="1.1" fill="currentColor" stroke="none" />
+            @break
+        @case('login')
+            <path d="M15 4h3a1 1 0 011 1v14a1 1 0 01-1 1h-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M3 12h12M11 8l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            @break
     @endswitch
 </svg>
