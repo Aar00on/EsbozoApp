@@ -22,8 +22,7 @@ class NotificationsDropdown extends Component
 
     /**
      * Alertas relevantes para el usuario autenticado: las suyas + las
-     * globales (user_id null). La generación real de alertas es de Fase 6;
-     * aquí solo se listan las que ya existan.
+     * globales (user_id null).
      */
     protected function alertsQuery()
     {
@@ -35,10 +34,36 @@ class NotificationsDropdown extends Component
             });
     }
 
+    /**
+     * Marca la alert como leída y navega al recurso relacionado (Fase 6a) —
+     * misma lógica que la página completa "Resumen de alertas", ver
+     * `Alert::marcarLeidaYObtenerUrl()` (único punto de esta regla, evita
+     * duplicarla entre el dropdown y la página completa).
+     */
+    public function abrir(int $alertId)
+    {
+        $alert = $this->alertsQuery()->find($alertId);
+
+        if (! $alert) {
+            return null;
+        }
+
+        $url = $alert->marcarLeidaYObtenerUrl();
+
+        if ($url) {
+            $this->open = false;
+
+            return $this->redirect($url);
+        }
+
+        return null;
+    }
+
     public function render()
     {
         /** @var Collection<int, Alert> $alerts */
-        $alerts = $this->alertsQuery()->latest()->limit(6)->get();
+        // Últimas 5 (brief Fase 6a: "mostrar solo las últimas 5").
+        $alerts = $this->alertsQuery()->latest()->limit(5)->get();
         $unreadCount = (clone $this->alertsQuery())->whereNull('read_at')->count();
 
         return view('livewire.notifications-dropdown', [
