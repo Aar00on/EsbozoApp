@@ -82,6 +82,18 @@ class Index extends Component
         'anulada' => 'Anulada',
     ];
 
+    /**
+     * Memoización de {@see topClientesOrdenados()} — `resumen()` y
+     * `topClientes()` la necesitan en el mismo `render()` (hallazgo de
+     * revisión Fase 6b: sin esto, el barrido completo de clientes + N
+     * queries de suma por cliente se repetía dos veces por request). No es
+     * una propiedad pública de Livewire: solo vive dentro del ciclo de vida
+     * de un mismo request/instancia, nunca se hidrata entre requests.
+     *
+     * @var Collection<int, Client>|null
+     */
+    private ?Collection $topClientesOrdenadosCache = null;
+
     public function render()
     {
         return view('livewire.reportes.index', [
@@ -223,7 +235,7 @@ class Index extends Component
      */
     private function topClientesOrdenados(): Collection
     {
-        return Client::all()
+        return $this->topClientesOrdenadosCache ??= Client::all()
             ->sortByDesc(fn (Client $client): float => (float) $client->total_facturado)
             ->values();
     }
