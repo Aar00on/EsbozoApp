@@ -54,6 +54,10 @@ class Index extends Component
 
     public ?int $deletingInvoiceId = null;
 
+    public bool $showAnularModal = false;
+
+    public ?int $anulandoInvoiceId = null;
+
     public bool $showExpenseModal = false;
 
     public ?int $editingExpenseId = null;
@@ -179,21 +183,40 @@ class Index extends Component
     }
 
     /**
+     * Confirmación con modal de marca (mismo patrón que "Eliminar"), no
+     * `wire:confirm` nativo del navegador — deviation conocida #2 del brief
+     * de fidelidad de diseño. El texto dentro del modal deja explícito que
+     * anula, no elimina.
+     */
+    public function confirmarAnular(int $invoiceId): void
+    {
+        $this->anulandoInvoiceId = $invoiceId;
+        $this->showAnularModal = true;
+    }
+
+    public function cancelarAnular(): void
+    {
+        $this->showAnularModal = false;
+        $this->anulandoInvoiceId = null;
+    }
+
+    /**
      * Acción de negocio distinta a eliminar: cambia `status` a `anulada` sin
      * borrar el registro (brief Fase 5, punto 4).
      */
-    public function anular(int $invoiceId): void
+    public function anular(): void
     {
-        $invoice = Invoice::find($invoiceId);
+        $invoice = $this->anulandoInvoiceId ? Invoice::find($this->anulandoInvoiceId) : null;
 
-        if (! $invoice || $invoice->status === 'anulada') {
-            return;
+        if ($invoice && $invoice->status !== 'anulada') {
+            $invoice->status = 'anulada';
+            $invoice->save();
+
+            $this->flashMessage = 'Factura anulada correctamente.';
         }
 
-        $invoice->status = 'anulada';
-        $invoice->save();
-
-        $this->flashMessage = 'Factura anulada correctamente.';
+        $this->showAnularModal = false;
+        $this->anulandoInvoiceId = null;
     }
 
     /**

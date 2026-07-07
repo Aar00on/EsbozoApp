@@ -204,8 +204,7 @@
                                     @if ($invoice->status !== 'anulada')
                                         <button
                                             type="button"
-                                            wire:click="anular({{ $invoice->id }})"
-                                            wire:confirm="¿Anular la factura #{{ $invoice->code }}? Cambiará su estado a Anulada sin borrar el registro."
+                                            wire:click="confirmarAnular({{ $invoice->id }})"
                                             class="rounded-lg p-1.5 text-gray-400 hover:bg-amber-50 hover:text-amber-600"
                                             aria-label="Anular factura"
                                         >
@@ -327,6 +326,45 @@
                     <button type="button" wire:click="eliminar" class="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-primary-500 px-4 py-3 text-sm font-semibold text-white hover:bg-primary-600">
                         Eliminar contenido
                         <x-icon name="trash" class="h-4 w-4" />
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    @if ($showAnularModal)
+        {{--
+            Deviation conocida #2 del brief de fidelidad de diseño: "Anular"
+            usaba wire:confirm nativo del navegador; ahora reutiliza el mismo
+            patrón visual del modal de confirmación de eliminación (marca
+            Esbozo), con texto que deja explícito que ANULA (cambia el
+            estado), no elimina el registro.
+        --}}
+        <div
+            x-data
+            x-on:keydown.escape.window="$wire.cancelarAnular()"
+            wire:key="anular-modal-{{ $anulandoInvoiceId }}"
+            wire:click.self="cancelarAnular"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 backdrop-blur-sm px-4"
+        >
+            <div class="w-full max-w-md rounded-3xl bg-white p-8 shadow-xl">
+                <div class="flex items-start justify-between gap-4">
+                    <h2 class="text-xl font-bold text-gray-900">¿Anular esta factura?</h2>
+                    <button type="button" wire:click="cancelarAnular" class="shrink-0 text-gray-400 hover:text-gray-600" aria-label="Cerrar">
+                        <x-icon name="x" class="h-5 w-5" />
+                    </button>
+                </div>
+                <p class="mt-2 text-sm italic text-gray-500">
+                    Al anular esta factura, su estado cambiará a "Anulada". El registro NO se elimina y sigue disponible en el historial.
+                </p>
+
+                <div class="mt-6 flex items-center gap-3">
+                    <button type="button" wire:click="cancelarAnular" class="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-gray-100 px-4 py-3 text-sm font-semibold text-primary-500 hover:bg-gray-200">
+                        Volver atrás
+                    </button>
+                    <button type="button" wire:click="anular" class="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-primary-500 px-4 py-3 text-sm font-semibold text-white hover:bg-primary-600">
+                        Anular factura
+                        <x-icon name="ban" class="h-4 w-4" />
                     </button>
                 </div>
             </div>

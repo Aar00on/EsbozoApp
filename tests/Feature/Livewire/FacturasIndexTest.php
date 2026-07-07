@@ -82,6 +82,11 @@ class FacturasIndexTest extends TestCase
         $this->assertSoftDeleted('invoices', ['id' => $invoice->id]);
     }
 
+    /**
+     * "Anular" pasó de `wire:confirm` nativo del navegador a un modal Livewire
+     * de marca (deviation conocida #2 de la pasada de fidelidad de diseño),
+     * mismo patrón confirmar→ejecutar que "Eliminar".
+     */
     public function test_anular_cambia_el_status_sin_borrar_el_registro(): void
     {
         $user = User::factory()->create();
@@ -89,7 +94,10 @@ class FacturasIndexTest extends TestCase
 
         Livewire::actingAs($user)
             ->test(Index::class)
-            ->call('anular', $invoice->id);
+            ->call('confirmarAnular', $invoice->id)
+            ->assertSet('showAnularModal', true)
+            ->call('anular')
+            ->assertSet('showAnularModal', false);
 
         $fresh = $invoice->fresh();
         $this->assertSame('anulada', $fresh->status);
