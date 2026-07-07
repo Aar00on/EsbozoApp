@@ -70,5 +70,24 @@
         @case('x')
             <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
             @break
+        @case('user')
+            <circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.6" />
+            <path d="M5 20a7 7 0 0114 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            @break
+        @case('calendar')
+            <rect x="4" y="5" width="16" height="15" rx="2" stroke="currentColor" stroke-width="1.6" />
+            <path d="M4 9.5h16M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            @break
+        @case('download')
+            <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            @break
+        @case('ban')
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" />
+            <path d="M6 6l12 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            @break
+        @case('check')
+            <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            @break
     @endswitch
 </svg>

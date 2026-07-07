@@ -1,0 +1,322 @@
+<?php
+
+namespace App\Livewire\Facturas;
+
+use App\Models\Client;
+use App\Models\Invoice;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Livewire\Component;
+
+/**
+ * Modal Livewire (hijo de `App\Livewire\Facturas\Index`) para crear/editar
+ * una factura. Sigue el mismo patrón de anidamiento de
+ * `App\Livewire\Proyectos\ProyectoModal` — ver footgun CRÍTICO en el brief
+ * Fase 5 y en `resources/views/livewire/facturas/factura-modal.blade.php`:
+ * TODO este componente (las 3 secciones + las filas dinámicas de items) vive
+ * dentro de un único `<div>` raíz.
+ *
+ * El total en vivo que se muestra mientras se edita el formulario (antes de
+ * que exista ningún `InvoiceItem` persistido) usa `lineTotal()`/`granTotal()`
+ * abajo, que replican EXACTAMENTE la fórmula de
+ * `InvoiceItemObserver::saving()` (round(quantity * unit_price, 2)) y
+ * `Invoice::recalculateTotal()` (suma de line_total) — a propósito, para que
+ * nunca diverja del total real que el modelo calcula al guardar. No se
+ * reimplementa `InvoiceItem::line_total`/`Invoice::total` como fuente de
+ * verdad: son solo un espejo de la misma fórmula mientras no hay filas
+ * persistidas todavía.
+ */
+class FacturaModal extends Component
+{
+    public ?int $invoiceId = null;
+
+    public ?int $clientId = null;
+
+    public string $clientName = '';
+
+    public string $clientTaxId = '';
+
+    public string $clientAddress = '';
+
+    public string $clientCity = '';
+
+    public string $clientPhone = '';
+
+    public string $clientEmail = '';
+
+    public string $clientCountry = '';
+
+    public string $issueDate = '';
+
+    public string $dueDate = '';
+
+    public string $paymentMethod = 'transferencia';
+
+    public string $currency = 'USD';
+
+    /**
+     * Filas dinámicas de items: cada una con description/quantity/unit_price.
+     * Se agregan/quitan con `agregarItem()`/`quitarItem()`.
+     *
+     * @var array<int, array{description: string, quantity: string, unit_price: string}>
+     */
+    public array $items = [];
+
+    public function mount(?int $invoiceId = null): void
+    {
+        $this->invoiceId = $invoiceId;
+
+        if ($invoiceId === null) {
+            $this->issueDate = now()->format('Y-m-d');
+            $this->items = [$this->itemVacio()];
+
+            return;
+        }
+
+        $invoice = Invoice::with('items')->findOrFail($invoiceId);
+
+        $this->clientId = $invoice->client_id;
+        $this->clientName = $invoice->client_name;
+        $this->clientTaxId = $invoice->client_tax_id;
+        $this->clientAddress = $invoice->client_address;
+        $this->clientCity = $invoice->client_city;
+        $this->clientPhone = $invoice->client_phone;
+        $this->clientEmail = $invoice->client_email;
+        $this->clientCountry = $invoice->client_country;
+        $this->issueDate = $invoice->issue_date->format('Y-m-d');
+        $this->dueDate = $invoice->due_date?->format('Y-m-d') ?? '';
+        $this->paymentMethod = $invoice->payment_method;
+        $this->currency = $invoice->currency;
+
+        $this->items = $invoice->items->map(fn ($item) => [
+            'description' => $item->description,
+            'quantity' => (string) $item->quantity,
+            'unit_price' => (string) $item->unit_price,
+        ])->all();
+
+        if ($this->items === []) {
+            $this->items = [$this->itemVacio()];
+        }
+    }
+
+    /**
+     * @return array{description: string, quantity: string, unit_price: string}
+     */
+    private function itemVacio(): array
+    {
+        return ['description' => '', 'quantity' => '1', 'unit_price' => '0'];
+    }
+
+    /**
+     * @return Collection<int, Client>
+     */
+    public function clientesDisponibles(): Collection
+    {
+        return Client::query()->orderBy('name')->get(['id', 'name', 'phone', 'email', 'country']);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function metodosPago(): array
+    {
+        return [
+            'transferencia' => 'Transferencia bancaria',
+            'efectivo' => 'Efectivo',
+            'tarjeta' => 'Tarjeta',
+            'otro' => 'Otro',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function monedas(): array
+    {
+        return [
+            'USD' => 'USD - Dólar estadounidense',
+            'MXN' => 'MXN - Peso mexicano',
+            'COP' => 'COP - Peso colombiano',
+            'EUR' => 'EUR - Euro',
+        ];
+    }
+
+    /**
+     * Al elegir un cliente existente, precarga sus datos disponibles en los
+     * campos snapshot (editables) — `tax_id`/`address`/`city` no existen en
+     * `Client` (solo se capturan en la factura), así que quedan intactos
+     * para que el usuario los complete a mano.
+     */
+    public function updatedClientId($value): void
+    {
+        if (blank($value)) {
+            return;
+        }
+
+        $client = Client::find($value);
+
+        if (! $client) {
+            return;
+        }
+
+        $this->clientName = $client->name;
+        $this->clientPhone = $client->phone;
+        $this->clientEmail = $client->email;
+        $this->clientCountry = $client->country;
+    }
+
+    public function agregarItem(): void
+    {
+        $this->items[] = $this->itemVacio();
+    }
+
+    public function quitarItem(int $index): void
+    {
+        if (count($this->items) <= 1) {
+            return;
+        }
+
+        unset($this->items[$index]);
+        $this->items = array_values($this->items);
+    }
+
+    /**
+     * Misma fórmula que `InvoiceItemObserver::saving()`: quantity * unit_price
+     * redondeado a 2 decimales. Ver docblock de la clase.
+     *
+     * @param  array{description?: string, quantity?: string, unit_price?: string}  $item
+     */
+    public function lineTotal(array $item): float
+    {
+        return round(((float) ($item['quantity'] ?? 0)) * ((float) ($item['unit_price'] ?? 0)), 2);
+    }
+
+    /**
+     * Misma fórmula que `Invoice::recalculateTotal()`: suma de line_total.
+     */
+    public function granTotal(): float
+    {
+        return round(collect($this->items)->sum(fn (array $item) => $this->lineTotal($item)), 2);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function rules(): array
+    {
+        return [
+            'clientId' => ['required', Rule::exists('clients', 'id')],
+            'clientName' => ['required', 'string', 'max:255'],
+            'clientTaxId' => ['required', 'string', 'max:100'],
+            'clientAddress' => ['required', 'string', 'max:255'],
+            'clientCity' => ['required', 'string', 'max:255'],
+            'clientPhone' => ['required', 'string', 'max:50'],
+            'clientEmail' => ['required', 'email', 'max:255'],
+            'clientCountry' => ['required', 'string', 'max:255'],
+            'issueDate' => ['required', 'date'],
+            'dueDate' => ['nullable', 'date', 'after_or_equal:issueDate'],
+            'paymentMethod' => ['required', Rule::in(['transferencia', 'efectivo', 'tarjeta', 'otro'])],
+            'currency' => ['required', Rule::in(['USD', 'MXN', 'COP', 'EUR'])],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.description' => ['required', 'string', 'max:255'],
+            'items.*.quantity' => ['required', 'numeric', 'min:0.01'],
+            'items.*.unit_price' => ['required', 'numeric', 'min:0'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            'clientId.required' => 'Selecciona un cliente.',
+            'clientId.exists' => 'El cliente seleccionado no es válido.',
+            'clientName.required' => 'El nombre completo / razón social es obligatorio.',
+            'clientTaxId.required' => 'El número de identificación es obligatorio.',
+            'clientAddress.required' => 'La dirección es obligatoria.',
+            'clientCity.required' => 'La ciudad es obligatoria.',
+            'clientPhone.required' => 'El teléfono es obligatorio.',
+            'clientEmail.required' => 'El correo electrónico es obligatorio.',
+            'clientEmail.email' => 'Ingresa un correo electrónico válido.',
+            'clientCountry.required' => 'El país es obligatorio.',
+            'issueDate.required' => 'La fecha de pedido es obligatoria.',
+            'dueDate.after_or_equal' => 'La fecha de vencimiento no puede ser anterior a la fecha de pedido.',
+            'items.required' => 'Agrega al menos un servicio a facturar.',
+            'items.min' => 'Agrega al menos un servicio a facturar.',
+            'items.*.description.required' => 'La descripción del servicio es obligatoria.',
+            'items.*.quantity.required' => 'La cantidad es obligatoria.',
+            'items.*.quantity.min' => 'La cantidad debe ser mayor a 0.',
+            'items.*.unit_price.min' => 'El valor unitario no puede ser negativo.',
+        ];
+    }
+
+    public function guardar(): void
+    {
+        $this->validate();
+
+        $attributes = [
+            'client_id' => $this->clientId,
+            'client_name' => $this->clientName,
+            'client_tax_id' => $this->clientTaxId,
+            'client_address' => $this->clientAddress,
+            'client_city' => $this->clientCity,
+            'client_phone' => $this->clientPhone,
+            'client_email' => $this->clientEmail,
+            'client_country' => $this->clientCountry,
+            'issue_date' => $this->issueDate,
+            'due_date' => $this->dueDate !== '' ? $this->dueDate : null,
+            'payment_method' => $this->paymentMethod,
+            'currency' => $this->currency,
+        ];
+
+        $items = collect($this->items)->map(fn (array $item) => [
+            'description' => $item['description'],
+            'quantity' => $item['quantity'],
+            'unit_price' => $item['unit_price'],
+        ])->all();
+
+        if ($this->invoiceId === null) {
+            $attributes['status'] = 'pendiente';
+
+            // Ver footgun de concurrencia (App\Models\Invoice::crearFacturaConItems):
+            // el code se genera dentro de un lock atómico + transacción para
+            // que dos requests concurrentes no colisionen.
+            $invoice = Invoice::crearFacturaConItems($attributes, $items);
+            $wasCreated = true;
+        } else {
+            $invoice = Invoice::findOrFail($this->invoiceId);
+
+            DB::transaction(function () use ($invoice, $attributes, $items) {
+                $invoice->fill($attributes);
+                $invoice->save();
+
+                // Reemplaza los items existentes por los del formulario — más
+                // simple y a salvo de desincronización que intentar
+                // diffear altas/bajas/cambios fila por fila; el total
+                // cacheado se recalcula solo vía InvoiceItemObserver.
+                $invoice->items()->delete();
+                foreach ($items as $item) {
+                    $invoice->items()->create($item);
+                }
+            });
+
+            $wasCreated = false;
+        }
+
+        $this->dispatch('factura-guardada', invoiceId: $invoice->id, wasCreated: $wasCreated);
+    }
+
+    public function cerrar(): void
+    {
+        $this->dispatch('cerrar-modal-factura');
+    }
+
+    public function render()
+    {
+        return view('livewire.facturas.factura-modal', [
+            'clientes' => $this->clientesDisponibles(),
+        ]);
+    }
+}

@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\InvoicePdfController;
 use App\Http\Controllers\ProfileController;
 use App\Livewire\Clientes\Index as ClientesIndex;
 use App\Livewire\Dashboard;
+use App\Livewire\Facturas\Index as FacturasIndex;
 use App\Livewire\Proyectos\Ficha as ProyectosFicha;
 use App\Livewire\Proyectos\Index as ProyectosIndex;
 use Illuminate\Support\Facades\Route;
@@ -29,12 +31,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/proyectos', ProyectosIndex::class)->name('proyectos.index');
     Route::get('/proyectos/{project}', ProyectosFicha::class)->name('proyectos.show');
 
-    Route::get('/facturas', function () {
-        return view('modulos.proximamente', [
-            'title' => 'Facturas',
-            'subtitle' => 'Facturación y cobranza.',
-        ]);
-    })->name('facturas.index');
+    Route::get('/facturas', FacturasIndex::class)->name('facturas.index');
+    Route::get('/facturas/{invoice}/pdf', InvoicePdfController::class)->name('facturas.pdf');
 
     Route::get('/reportes', function () {
         return view('modulos.proximamente', [
