@@ -61,5 +61,14 @@
         @case('arrow-down')
             <path d="M12 5v14M18 13l-6 6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             @break
+        @case('pencil')
+            <path d="M4 20l.9-4L16.4 4.5a1.8 1.8 0 012.6 0l.5.5a1.8 1.8 0 010 2.6L8 19.1 4 20z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            @break
+        @case('trash')
+            <path d="M5 7h14M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            @break
+        @case('x')
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            @break
     @endswitch
 </svg>
