@@ -39,5 +39,5 @@ test('un status desconocido no rompe: cae a gris con una etiqueta derivada', fun
     $badge = new Badge('algo_nuevo');
 
     expect($badge->label)->toBe('Algo Nuevo')
-        ->and($badge->classes)->toBe('bg-gray-100 text-gray-500');
+        ->and($badge->classes)->toBe('bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300');
 });

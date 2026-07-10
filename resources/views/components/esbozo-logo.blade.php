@@ -17,6 +17,6 @@
 <div {{ $attributes->merge(['class' => "inline-flex items-center {$sizes['gap']}"]) }}>
     <img src="{{ asset('images/logo-icon.png') }}" alt="Esbozo" class="{{ $sizes['box'] }} {{ $sizes['radius'] }} shrink-0 object-contain">
     @if ($withText)
-        <span class="font-bold {{ $sizes['text'] }} {{ $sizes['tracking'] }} text-gray-900 whitespace-nowrap">ESBOZO</span>
+        <span class="font-bold {{ $sizes['text'] }} {{ $sizes['tracking'] }} text-gray-900 dark:text-gray-100 whitespace-nowrap">ESBOZO</span>
     @endif
 </div>

@@ -10,3 +10,9 @@
 [x-cloak] {
     display: none !important;
 }
+
+/* Sin esto, scrollbars, date pickers, selects y autofill nativos siguen
+   claros aunque toda la UI esté en dark. */
+html.dark {
+    color-scheme: dark;
+}

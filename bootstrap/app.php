@@ -16,6 +16,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
         ]);
+
+        // La cookie `theme` la lee/escribe JS plano (toggle de dark mode) y
+        // los layouts guest la leen server-side; cifrada sería ilegible en
+        // ambos lados.
+        $middleware->encryptCookies(except: ['theme']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

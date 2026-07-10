@@ -10,19 +10,19 @@
     <x-slot name="search">
         {{-- El buscador global, en el contexto del dashboard, siempre busca en Proyectos (ver brief Fase 3, punto 6). --}}
         <form action="{{ route('proyectos.index') }}" method="GET" class="relative">
-            <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
             <input
                 type="search"
                 name="q"
                 placeholder="Buscar proyectos..."
-                class="w-52 sm:w-72 rounded-full border border-gray-200 bg-gray-50 py-2 pl-9 pr-4 text-sm text-gray-700 placeholder:text-gray-400 focus:border-primary-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-100"
+                class="w-52 sm:w-72 rounded-full border border-gray-200 bg-gray-50 py-2 pl-9 pr-4 text-sm text-gray-700 placeholder:text-gray-400 focus:border-primary-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-100 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:bg-gray-900"
             >
         </form>
     </x-slot>
 
     <x-slot name="actions">
         {{-- Placeholders de navegación: el formulario completo de creación de clientes/proyectos es Fase 4. --}}
-        <a href="{{ route('clientes.index') }}" class="inline-flex items-center gap-2 rounded-full bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-gray-800 transition">
+        <a href="{{ route('clientes.index') }}" class="inline-flex items-center gap-2 rounded-full bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-gray-800 transition dark:bg-gray-700 dark:hover:bg-gray-600">
             <x-icon name="plus" class="h-4 w-4" />
             Añadir Nuevo cliente
         </a>
@@ -37,26 +37,26 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             <x-metric-card
                 icon="users"
-                icon-class="bg-orange-50 text-orange-500"
+                icon-class="bg-orange-50 text-orange-500 dark:bg-orange-500/15 dark:text-orange-300"
                 label="Total Clientes"
                 :value="number_format($totalClientes)"
                 :variacion="$clientesVariacion"
             />
             <x-metric-card
                 icon="compass"
-                icon-class="bg-blue-50 text-blue-500"
+                icon-class="bg-blue-50 text-blue-500 dark:bg-blue-500/15 dark:text-blue-300"
                 label="Proyectos Activos"
                 :value="number_format($proyectosActivosCount)"
             />
             <x-metric-card
                 icon="wallet"
-                icon-class="bg-purple-50 text-purple-500"
+                icon-class="bg-purple-50 text-purple-500 dark:bg-purple-500/15 dark:text-purple-300"
                 label="Pagos Pendientes"
                 :value="'$'.number_format($pagosPendientes)"
             />
             <x-metric-card
                 icon="chart"
-                icon-class="bg-emerald-50 text-emerald-500"
+                icon-class="bg-emerald-50 text-emerald-500 dark:bg-emerald-500/15 dark:text-emerald-300"
                 label="Ingresos Mensuales"
                 :value="'$'.number_format($ingresosMensuales)"
                 :variacion="$ingresosVariacion"
@@ -66,36 +66,36 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lg:col-span-2 space-y-6">
                 {{-- Proyectos Activos --}}
-                <div class="bg-white rounded-2xl shadow-sm p-6">
+                <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
                     <div class="flex items-center justify-between mb-4">
-                        <h2 class="text-lg font-bold text-gray-900">Proyectos Activos</h2>
+                        <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Proyectos Activos</h2>
                         <a href="{{ route('proyectos.index') }}" class="text-sm font-semibold text-primary-500 hover:text-primary-600">Ver Todos</a>
                     </div>
 
                     @if ($proyectosActivos->isEmpty())
-                        <p class="py-8 text-center text-sm text-gray-500">No hay proyectos activos por ahora.</p>
+                        <p class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">No hay proyectos activos por ahora.</p>
                     @else
                         <div class="-mx-6 overflow-x-auto">
                             <table class="min-w-full text-sm">
                                 <thead>
-                                    <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                    <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
                                         <th class="px-6 py-2">Proyecto</th>
                                         <th class="px-6 py-2">Cliente</th>
                                         <th class="px-6 py-2">Progreso</th>
                                         <th class="px-6 py-2">Estado</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-gray-50">
+                                <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
                                     @foreach ($proyectosActivos as $project)
                                         <tr>
-                                            <td class="px-6 py-3 font-medium text-gray-900">{{ $project->name }}</td>
-                                            <td class="px-6 py-3 text-gray-500">{{ $project->client?->name }}</td>
+                                            <td class="px-6 py-3 font-medium text-gray-900 dark:text-gray-100">{{ $project->name }}</td>
+                                            <td class="px-6 py-3 text-gray-500 dark:text-gray-400">{{ $project->client?->name }}</td>
                                             <td class="px-6 py-3">
                                                 <div class="flex w-40 items-center gap-2">
-                                                    <div class="h-1.5 flex-1 rounded-full bg-gray-100">
+                                                    <div class="h-1.5 flex-1 rounded-full bg-gray-100 dark:bg-gray-700">
                                                         <div class="h-1.5 rounded-full bg-primary-500" style="width: {{ $project->progress }}%"></div>
                                                     </div>
-                                                    <span class="w-8 text-right text-xs text-gray-500">{{ $project->progress }}%</span>
+                                                    <span class="w-8 text-right text-xs text-gray-500 dark:text-gray-400">{{ $project->progress }}%</span>
                                                 </div>
                                             </td>
                                             <td class="px-6 py-3"><x-badge :status="$project->status" /></td>
@@ -108,27 +108,27 @@
                 </div>
 
                 {{-- Resumen de Clientes --}}
-                <div class="bg-white rounded-2xl shadow-sm p-6">
+                <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
                     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                        <h2 class="text-lg font-bold text-gray-900">Resumen de Clientes</h2>
+                        <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Resumen de Clientes</h2>
                         <div class="flex items-center gap-2">
                             <a href="{{ route('clientes.index') }}" class="rounded-full bg-gray-900 px-4 py-1.5 text-sm font-semibold text-white">Todos</a>
-                            <a href="{{ route('clientes.index', ['filtro' => 'vip']) }}" class="rounded-full bg-gray-100 px-4 py-1.5 text-sm font-semibold text-gray-600 hover:bg-gray-200">VIP</a>
-                            <a href="{{ route('clientes.index', ['filtro' => 'nuevos']) }}" class="rounded-full bg-gray-100 px-4 py-1.5 text-sm font-semibold text-gray-600 hover:bg-gray-200">Nuevos</a>
+                            <a href="{{ route('clientes.index', ['filtro' => 'vip']) }}" class="rounded-full bg-gray-100 px-4 py-1.5 text-sm font-semibold text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600">VIP</a>
+                            <a href="{{ route('clientes.index', ['filtro' => 'nuevos']) }}" class="rounded-full bg-gray-100 px-4 py-1.5 text-sm font-semibold text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600">Nuevos</a>
                         </div>
                     </div>
 
                     @if ($clientesResumen->isEmpty())
-                        <p class="py-6 text-center text-sm text-gray-500">Aún no hay clientes registrados.</p>
+                        <p class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Aún no hay clientes registrados.</p>
                     @else
                         @php
                             $avatarPalette = [
-                                'bg-orange-100 text-orange-700',
-                                'bg-blue-100 text-blue-700',
-                                'bg-purple-100 text-purple-700',
-                                'bg-gray-200 text-gray-700',
-                                'bg-emerald-100 text-emerald-700',
-                                'bg-amber-100 text-amber-700',
+                                'bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300',
+                                'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300',
+                                'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300',
+                                'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200',
+                                'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+                                'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
                             ];
                         @endphp
                         <div class="grid gap-4 sm:grid-cols-2">
@@ -141,15 +141,15 @@
                                         ->implode('');
                                     $avatarColor = $avatarPalette[$client->id % count($avatarPalette)];
                                 @endphp
-                                <div class="flex items-center justify-between rounded-2xl border border-gray-100 px-4 py-3">
+                                <div class="flex items-center justify-between rounded-2xl border border-gray-100 px-4 py-3 dark:border-gray-700">
                                     <div class="flex min-w-0 items-center gap-3">
                                         <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold {{ $avatarColor }}">{{ $initials }}</span>
                                         <div class="min-w-0">
-                                            <p class="truncate text-sm font-semibold text-gray-900">{{ $client->name }}</p>
-                                            <p class="text-xs text-gray-500">{{ $client->projects_count }} Proyectos &bull; Desde {{ $client->created_at->format('Y') }}</p>
+                                            <p class="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{{ $client->name }}</p>
+                                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ $client->projects_count }} Proyectos &bull; Desde {{ $client->created_at->format('Y') }}</p>
                                         </div>
                                     </div>
-                                    <x-icon name="chevron-right" class="h-4 w-4 shrink-0 text-gray-300" />
+                                    <x-icon name="chevron-right" class="h-4 w-4 shrink-0 text-gray-300 dark:text-gray-600" />
                                 </div>
                             @endforeach
                         </div>
@@ -159,23 +159,23 @@
 
             <div class="space-y-6">
                 {{-- Facturas Recientes --}}
-                <div class="bg-white rounded-2xl shadow-sm p-6">
-                    <h2 class="mb-4 text-lg font-bold text-gray-900">Facturas Recientes</h2>
+                <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
+                    <h2 class="mb-4 text-lg font-bold text-gray-900 dark:text-gray-100">Facturas Recientes</h2>
 
-                    <div class="divide-y divide-gray-50">
+                    <div class="divide-y divide-gray-50 dark:divide-gray-700">
                         @forelse ($facturasRecientes as $invoice)
                             <div class="flex items-center justify-between py-3">
                                 <div class="min-w-0">
-                                    <p class="text-sm font-medium text-gray-900">{{ $invoice->code }}</p>
-                                    <p class="truncate text-xs text-gray-500">Enviada a {{ $invoice->client_name }}</p>
+                                    <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ $invoice->code }}</p>
+                                    <p class="truncate text-xs text-gray-500 dark:text-gray-400">Enviada a {{ $invoice->client_name }}</p>
                                 </div>
                                 <div class="shrink-0 text-right">
-                                    <p class="text-sm font-semibold text-gray-900">${{ number_format((float) $invoice->total, 2) }}</p>
+                                    <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">${{ number_format((float) $invoice->total, 2) }}</p>
                                     <div class="mt-0.5"><x-badge :status="$invoice->status" /></div>
                                 </div>
                             </div>
                         @empty
-                            <p class="py-8 text-center text-sm text-gray-500">Aún no hay facturas registradas.</p>
+                            <p class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">Aún no hay facturas registradas.</p>
                         @endforelse
                     </div>
 
@@ -235,6 +235,7 @@
                             },
                         }"
                         x-init="init()"
+                        @theme-changed.window="init()"
                     >
                         <canvas x-ref="canvas"></canvas>
                     </div>

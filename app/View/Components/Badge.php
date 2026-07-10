@@ -30,30 +30,34 @@ class Badge extends Component
      * @var array<string, array{label: string, classes: string}>
      */
     private const MAP = [
+        // Las clases dark: van como literales completos en cada string — el
+        // JIT de Tailwind purga en silencio cualquier clase que no aparezca
+        // literal en los archivos del glob `content` (ver tailwind.config.js).
+
         // Proyectos (Project::status ya viene humanizado).
-        'en_progreso' => ['label' => 'En Progreso', 'classes' => 'bg-blue-50 text-blue-600'],
-        'revision' => ['label' => 'Revisión', 'classes' => 'bg-amber-50 text-amber-600'],
-        'completado' => ['label' => 'Completado', 'classes' => 'bg-emerald-50 text-emerald-600'],
-        'atrasado' => ['label' => 'Atrasado', 'classes' => 'bg-red-50 text-red-600'],
+        'en_progreso' => ['label' => 'En Progreso', 'classes' => 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300'],
+        'revision' => ['label' => 'Revisión', 'classes' => 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300'],
+        'completado' => ['label' => 'Completado', 'classes' => 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300'],
+        'atrasado' => ['label' => 'Atrasado', 'classes' => 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300'],
 
         // Clientes (Client::status, columna enum cruda). Azul muestreado del
         // mockup Modulo de clientes/Clientes.png ("Activo" no es verde ahí).
-        'activo' => ['label' => 'Activo', 'classes' => 'bg-blue-50 text-blue-600'],
-        'con_deuda' => ['label' => 'Con Deuda', 'classes' => 'bg-red-50 text-red-600'],
-        'inactivo' => ['label' => 'Inactivo', 'classes' => 'bg-gray-100 text-gray-500'],
+        'activo' => ['label' => 'Activo', 'classes' => 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300'],
+        'con_deuda' => ['label' => 'Con Deuda', 'classes' => 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300'],
+        'inactivo' => ['label' => 'Inactivo', 'classes' => 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300'],
 
         // Facturas (Invoice::status, columna enum cruda).
-        'pagada' => ['label' => 'Pagado', 'classes' => 'bg-emerald-50 text-emerald-600'],
-        'pendiente' => ['label' => 'Pendiente', 'classes' => 'bg-amber-50 text-amber-600'],
-        'vencida' => ['label' => 'Vencido', 'classes' => 'bg-red-50 text-red-600'],
-        'anulada' => ['label' => 'Anulada', 'classes' => 'bg-gray-100 text-gray-500'],
+        'pagada' => ['label' => 'Pagado', 'classes' => 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300'],
+        'pendiente' => ['label' => 'Pendiente', 'classes' => 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300'],
+        'vencida' => ['label' => 'Vencido', 'classes' => 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300'],
+        'anulada' => ['label' => 'Anulada', 'classes' => 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300'],
 
         // Cuentas (Fase 6a): User::role y User::status (este último
         // reutiliza 'activo'/'inactivo' ya definidos arriba para Client —
         // mismos colores, semántica compatible).
-        'admin' => ['label' => 'Administrador', 'classes' => 'bg-emerald-50 text-emerald-600'],
-        'user' => ['label' => 'Usuario', 'classes' => 'bg-blue-50 text-blue-600'],
-        'suspendido' => ['label' => 'Suspendido', 'classes' => 'bg-red-50 text-red-600'],
+        'admin' => ['label' => 'Administrador', 'classes' => 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300'],
+        'user' => ['label' => 'Usuario', 'classes' => 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300'],
+        'suspendido' => ['label' => 'Suspendido', 'classes' => 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300'],
     ];
 
     public string $label;
@@ -66,7 +70,7 @@ class Badge extends Component
         $entry = self::MAP[$key] ?? null;
 
         $this->label = $entry['label'] ?? Str::title(str_replace('_', ' ', $key));
-        $this->classes = $entry['classes'] ?? 'bg-gray-100 text-gray-500';
+        $this->classes = $entry['classes'] ?? 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300';
     }
 
     /**

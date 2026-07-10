@@ -21,111 +21,111 @@
     wire:click.self="cerrar"
     class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-gray-900/40 backdrop-blur-sm px-4 py-10"
 >
-    <div class="w-full max-w-2xl rounded-3xl bg-white p-8 shadow-xl">
+    <div class="w-full max-w-2xl rounded-3xl bg-white p-8 shadow-xl dark:bg-gray-800 dark:ring-1 dark:ring-white/10">
         <div class="flex items-center justify-between">
-            <h2 class="text-2xl font-bold text-gray-900">
+            <h2 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
                 {{ $projectId ? 'Editar proyecto' : 'Crear Nuevo Proyecto' }}
             </h2>
-            <button type="button" wire:click="cerrar" class="text-primary-500 hover:text-primary-600" aria-label="Cerrar">
+            <button type="button" wire:click="cerrar" class="text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300" aria-label="Cerrar">
                 <x-icon name="x" class="h-6 w-6" />
             </button>
         </div>
 
         <form wire:submit.prevent="guardar" class="mt-6 space-y-5">
             <div>
-                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Nombre del proyecto</label>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Nombre del proyecto</label>
                 <input
                     type="text"
                     wire:model="name"
                     placeholder="Nombre del proyecto"
-                    class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200"
+                    class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                 >
-                @error('name') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                @error('name') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
             </div>
 
             <div>
                 <div class="flex items-center justify-between">
-                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Cliente</label>
-                    <button type="button" wire:click="crearNuevoCliente" class="inline-flex items-center gap-1 text-xs font-semibold text-primary-500 hover:text-primary-600">
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Cliente</label>
+                    <button type="button" wire:click="crearNuevoCliente" class="inline-flex items-center gap-1 text-xs font-semibold text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300">
                         <x-icon name="plus" class="h-3.5 w-3.5" />
                         Crear Nuevo Cliente
                     </button>
                 </div>
-                <select wire:model="clientId" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200">
+                <select wire:model="clientId" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
                     <option value="">Seleccionar Cliente Existente</option>
                     @foreach ($clientes as $cliente)
                         <option value="{{ $cliente->id }}">{{ $cliente->name }}</option>
                     @endforeach
                 </select>
-                @error('clientId') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                @error('clientId') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Costo estimado</label>
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Costo estimado</label>
                     <div class="relative mt-1.5">
-                        <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">$</span>
+                        <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">$</span>
                         <input
                             type="number"
                             step="0.01"
                             min="0"
                             wire:model="estimatedCost"
                             placeholder="0.00"
-                            class="w-full rounded-xl border-gray-200 pl-7 text-sm focus:border-primary-400 focus:ring-primary-200"
+                            class="w-full rounded-xl border-gray-200 pl-7 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                         >
                     </div>
-                    @error('estimatedCost') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    @error('estimatedCost') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Servicio</label>
-                    <select wire:model="service" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200">
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Servicio</label>
+                    <select wire:model="service" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
                         <option value="">Selecciona un servicio</option>
                         @foreach ($servicios as $value => $label)
                             <option value="{{ $value }}">{{ $label }}</option>
                         @endforeach
                     </select>
-                    @error('service') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    @error('service') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 rounded-2xl bg-gray-50 p-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/40">
                 <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Fecha de pedido</label>
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Fecha de pedido</label>
                     <input
                         type="date"
                         wire:model="orderDate"
-                        class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200"
+                        class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                     >
-                    @error('orderDate') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    @error('orderDate') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Entrega estimada</label>
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Entrega estimada</label>
                     <input
                         type="date"
                         wire:model="dueDate"
-                        class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200"
+                        class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                     >
-                    @error('dueDate') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    @error('dueDate') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                 </div>
             </div>
 
             <div>
-                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Descripción del proyecto</label>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Descripción del proyecto</label>
                 <textarea
                     wire:model="description"
                     rows="3"
                     placeholder="Define el alcance, materiales y visión editorial del proyecto..."
-                    class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200"
+                    class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                 ></textarea>
-                @error('description') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                @error('description') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
             </div>
 
             <div class="flex items-center justify-between pt-2">
                 <p class="text-xs italic text-gray-400 max-w-xs">Al crear este proyecto, se notificará automáticamente al equipo asignado.</p>
                 <div class="flex items-center gap-3">
-                    <button type="button" wire:click="cerrar" class="rounded-full px-5 py-3 text-sm font-semibold text-gray-500 hover:bg-gray-100">
+                    <button type="button" wire:click="cerrar" class="rounded-full px-5 py-3 text-sm font-semibold text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700">
                         Cancelar
                     </button>
                     <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-primary-500 px-6 py-3 text-sm font-semibold text-white hover:bg-primary-600">

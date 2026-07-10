@@ -25,12 +25,12 @@
 <div class="space-y-6">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div class="relative">
-            <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
             <input
                 type="search"
                 wire:model.live.debounce.400ms="search"
                 placeholder="Buscar cliente..."
-                class="w-full sm:w-72 rounded-full border border-gray-200 bg-gray-50 py-2 pl-9 pr-4 text-sm text-gray-700 placeholder:text-gray-400 focus:border-primary-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-100"
+                class="w-full sm:w-72 rounded-full border border-gray-200 bg-gray-50 py-2 pl-9 pr-4 text-sm text-gray-700 placeholder:text-gray-400 focus:border-primary-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-100 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:bg-gray-900 dark:focus:ring-primary-500"
             >
         </div>
 
@@ -44,19 +44,19 @@
         <div
             x-data
             x-init="setTimeout(() => $wire.set('flashMessage', null), 4000)"
-            class="rounded-2xl bg-emerald-50 px-5 py-3 text-sm font-semibold text-emerald-700"
+            class="rounded-2xl bg-emerald-50 px-5 py-3 text-sm font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
         >
             {{ $flashMessage }}
         </div>
     @endif
 
-    <div class="bg-white rounded-2xl shadow-sm p-6 space-y-6">
+    <div class="bg-white rounded-2xl shadow-sm p-6 space-y-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
         <div class="flex flex-wrap items-center gap-2">
             @foreach ($this->chips() as $chip)
                 <button
                     type="button"
                     wire:click="$set('filtro', '{{ $chip['value'] }}')"
-                    class="rounded-full px-4 py-2 text-sm font-semibold transition {{ $filtro === $chip['value'] ? 'bg-primary-500 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50' }}"
+                    class="rounded-full px-4 py-2 text-sm font-semibold transition {{ $filtro === $chip['value'] ? 'bg-primary-500 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700 dark:hover:bg-gray-700/50' }}"
                 >
                     {{ $chip['label'] }}
                 </button>
@@ -66,9 +66,9 @@
                 {{-- Mismo lenguaje visual que los chips de arriba (pill), pero en
                      tono primary para distinguirlo como un filtro activo derivado
                      (viene de los accesos VIP/Nuevos del Dashboard), no un chip más. --}}
-                <span class="inline-flex items-center gap-2 rounded-full border border-primary-200 bg-primary-50 px-4 py-2 text-sm font-semibold text-primary-700">
+                <span class="inline-flex items-center gap-2 rounded-full border border-primary-200 bg-primary-50 px-4 py-2 text-sm font-semibold text-primary-700 dark:border-primary-500/30 dark:bg-primary-500/10 dark:text-primary-300">
                     Filtrando por: {{ $filtro === 'vip' ? 'VIP' : 'Nuevos' }}
-                    <button type="button" wire:click="limpiarFiltroEspecial" class="text-primary-400 hover:text-primary-600" aria-label="Quitar filtro">
+                    <button type="button" wire:click="limpiarFiltroEspecial" class="text-primary-400 hover:text-primary-600 dark:hover:text-primary-300" aria-label="Quitar filtro">
                         <x-icon name="x" class="h-3.5 w-3.5" />
                     </button>
                 </span>
@@ -78,7 +78,7 @@
         <div class="-mx-6 overflow-x-auto">
             <table class="min-w-full text-sm">
                 <thead>
-                    <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-400 border-b border-gray-100">
+                    <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-400 border-b border-gray-100 dark:text-gray-500 dark:border-gray-700">
                         <th class="px-6 py-3">Cliente</th>
                         <th class="px-6 py-3">Nro de Teléfono</th>
                         <th class="px-6 py-3">Proyectos</th>
@@ -87,15 +87,15 @@
                         <th class="px-6 py-3 text-right">Acciones</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-50">
+                <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
                     @php
                         $avatarPalette = [
-                            'bg-orange-100 text-orange-700',
-                            'bg-blue-100 text-blue-700',
-                            'bg-purple-100 text-purple-700',
-                            'bg-gray-200 text-gray-700',
-                            'bg-emerald-100 text-emerald-700',
-                            'bg-amber-100 text-amber-700',
+                            'bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300',
+                            'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300',
+                            'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300',
+                            'bg-gray-200 text-gray-700 dark:bg-gray-500/20 dark:text-gray-300',
+                            'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+                            'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
                         ];
                     @endphp
                     @forelse ($clients as $client)
@@ -112,25 +112,25 @@
                                 <div class="flex items-center gap-3">
                                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold {{ $avatarColor }}">{{ $initials }}</span>
                                     <div class="min-w-0">
-                                        <p class="truncate font-semibold text-gray-900">{{ $client->name }}</p>
+                                        <p class="truncate font-semibold text-gray-900 dark:text-gray-100">{{ $client->name }}</p>
                                         @if ($client->is_vip)
-                                            <span class="text-xs font-semibold text-primary-500">VIP</span>
+                                            <span class="text-xs font-semibold text-primary-500 dark:text-primary-400">VIP</span>
                                         @endif
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 text-gray-500">{{ $client->phone }}</td>
-                            <td class="px-6 py-4 font-semibold text-gray-900">{{ $client->projects_count }}</td>
+                            <td class="px-6 py-4 text-gray-500 dark:text-gray-400">{{ $client->phone }}</td>
+                            <td class="px-6 py-4 font-semibold text-gray-900 dark:text-gray-100">{{ $client->projects_count }}</td>
                             <td class="px-6 py-4"><x-badge :status="$client->status" /></td>
-                            <td class="px-6 py-4 font-semibold {{ $client->status === 'con_deuda' ? 'text-red-600' : 'text-gray-900' }}">
+                            <td class="px-6 py-4 font-semibold {{ $client->status === 'con_deuda' ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-100' }}">
                                 ${{ number_format($client->total_facturado, 2) }}
                             </td>
                             <td class="px-6 py-4">
                                 <div class="flex items-center justify-end gap-1">
-                                    <button type="button" wire:click="editar({{ $client->id }})" class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-50 hover:text-gray-700" aria-label="Editar cliente">
+                                    <button type="button" wire:click="editar({{ $client->id }})" class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-50 hover:text-gray-700 dark:hover:bg-gray-700/50 dark:hover:text-gray-200" aria-label="Editar cliente">
                                         <x-icon name="pencil" class="h-4 w-4" />
                                     </button>
-                                    <button type="button" wire:click="confirmarEliminar({{ $client->id }})" class="rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600" aria-label="Eliminar cliente">
+                                    <button type="button" wire:click="confirmarEliminar({{ $client->id }})" class="rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/15 dark:hover:text-red-400" aria-label="Eliminar cliente">
                                         <x-icon name="trash" class="h-4 w-4" />
                                     </button>
                                 </div>
@@ -138,7 +138,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-10 text-center text-sm text-gray-500">
+                            <td colspan="6" class="px-6 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
                                 No se encontraron clientes con estos filtros.
                             </td>
                         </tr>
@@ -153,45 +153,45 @@
                 $last = $clients->lastPage();
                 $window = collect(range(max(1, $current - 2), min($last, $current + 2)));
             @endphp
-            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-gray-100 pt-4">
-                <p class="text-sm text-gray-500">Mostrando {{ $clients->count() }} de {{ $clients->total() }} clientes</p>
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-gray-100 pt-4 dark:border-gray-700">
+                <p class="text-sm text-gray-500 dark:text-gray-400">Mostrando {{ $clients->count() }} de {{ $clients->total() }} clientes</p>
 
                 <div class="flex items-center gap-1">
                     <button
                         type="button"
                         wire:click="previousPage"
                         @if ($clients->onFirstPage()) disabled @endif
-                        class="rounded-full p-2 text-gray-400 hover:bg-gray-50 disabled:opacity-40 disabled:hover:bg-transparent"
+                        class="rounded-full p-2 text-gray-400 hover:bg-gray-50 disabled:opacity-40 disabled:hover:bg-transparent dark:hover:bg-gray-700/50 dark:disabled:hover:bg-transparent"
                         aria-label="Página anterior"
                     >
                         <x-icon name="chevron-right" class="h-4 w-4 rotate-180" />
                     </button>
 
                     @if ($window->first() > 1)
-                        <button type="button" wire:click="gotoPage(1)" class="h-8 w-8 rounded-full text-sm font-semibold text-gray-500 hover:bg-gray-50">1</button>
-                        <span class="px-1 text-gray-300">&hellip;</span>
+                        <button type="button" wire:click="gotoPage(1)" class="h-8 w-8 rounded-full text-sm font-semibold text-gray-500 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-700/50">1</button>
+                        <span class="px-1 text-gray-300 dark:text-gray-600">&hellip;</span>
                     @endif
 
                     @foreach ($window as $page)
                         <button
                             type="button"
                             wire:click="gotoPage({{ $page }})"
-                            class="h-8 w-8 rounded-full text-sm font-semibold {{ $current === $page ? 'bg-primary-500 text-white' : 'text-gray-500 hover:bg-gray-50' }}"
+                            class="h-8 w-8 rounded-full text-sm font-semibold {{ $current === $page ? 'bg-primary-500 text-white' : 'text-gray-500 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-700/50' }}"
                         >
                             {{ $page }}
                         </button>
                     @endforeach
 
                     @if ($window->last() < $last)
-                        <span class="px-1 text-gray-300">&hellip;</span>
-                        <button type="button" wire:click="gotoPage({{ $last }})" class="h-8 w-8 rounded-full text-sm font-semibold text-gray-500 hover:bg-gray-50">{{ $last }}</button>
+                        <span class="px-1 text-gray-300 dark:text-gray-600">&hellip;</span>
+                        <button type="button" wire:click="gotoPage({{ $last }})" class="h-8 w-8 rounded-full text-sm font-semibold text-gray-500 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-700/50">{{ $last }}</button>
                     @endif
 
                     <button
                         type="button"
                         wire:click="nextPage"
                         @if (! $clients->hasMorePages()) disabled @endif
-                        class="rounded-full p-2 text-gray-400 hover:bg-gray-50 disabled:opacity-40 disabled:hover:bg-transparent"
+                        class="rounded-full p-2 text-gray-400 hover:bg-gray-50 disabled:opacity-40 disabled:hover:bg-transparent dark:hover:bg-gray-700/50 dark:disabled:hover:bg-transparent"
                         aria-label="Página siguiente"
                     >
                         <x-icon name="chevron-right" class="h-4 w-4" />
@@ -226,19 +226,19 @@
             wire:click.self="cancelarEliminar"
             class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 backdrop-blur-sm px-4"
         >
-            <div class="w-full max-w-md rounded-3xl bg-white p-8 shadow-xl">
+            <div class="w-full max-w-md rounded-3xl bg-white p-8 shadow-xl dark:bg-gray-800 dark:ring-1 dark:ring-white/10">
                 <div class="flex items-start justify-between gap-4">
-                    <h2 class="text-xl font-bold text-gray-900">¿Estás seguro de eliminar este contenido?</h2>
-                    <button type="button" wire:click="cancelarEliminar" class="shrink-0 text-gray-400 hover:text-gray-600" aria-label="Cerrar">
+                    <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100">¿Estás seguro de eliminar este contenido?</h2>
+                    <button type="button" wire:click="cancelarEliminar" class="shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" aria-label="Cerrar">
                         <x-icon name="x" class="h-5 w-5" />
                     </button>
                 </div>
-                <p class="mt-2 text-sm italic text-gray-500">
+                <p class="mt-2 text-sm italic text-gray-500 dark:text-gray-400">
                     Al eliminar este contenido se borrará todo registro de esta información en la app.
                 </p>
 
                 <div class="mt-6 flex items-center gap-3">
-                    <button type="button" wire:click="cancelarEliminar" class="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-gray-100 px-4 py-3 text-sm font-semibold text-primary-500 hover:bg-gray-200">
+                    <button type="button" wire:click="cancelarEliminar" class="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-gray-100 px-4 py-3 text-sm font-semibold text-primary-500 hover:bg-gray-200 dark:bg-gray-700 dark:text-primary-400 dark:hover:bg-gray-600">
                         Volver atrás
                     </button>
                     <button type="button" wire:click="eliminar" class="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-primary-500 px-4 py-3 text-sm font-semibold text-white hover:bg-primary-600">

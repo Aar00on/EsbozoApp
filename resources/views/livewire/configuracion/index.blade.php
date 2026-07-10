@@ -16,7 +16,7 @@
         <div
             x-data
             x-init="setTimeout(() => $wire.set('flashMessage', null), 4000)"
-            class="rounded-2xl bg-emerald-50 px-5 py-3 text-sm font-semibold text-emerald-700"
+            class="rounded-2xl bg-emerald-50 px-5 py-3 text-sm font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
         >
             {{ $flashMessage }}
         </div>
@@ -25,10 +25,10 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="space-y-6">
             {{-- Perfil de usuario + avatar --}}
-            <div class="bg-white rounded-2xl shadow-sm p-6">
+            <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-6">
                 <div class="flex items-center gap-5">
                     <div class="relative shrink-0">
-                        <div class="h-20 w-20 overflow-hidden rounded-full bg-primary-100 text-primary-700 flex items-center justify-center text-2xl font-semibold">
+                        <div class="h-20 w-20 overflow-hidden rounded-full bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-300 flex items-center justify-center text-2xl font-semibold">
                             @if ($avatar && $avatar->isPreviewable())
                                 <img src="{{ $avatar->temporaryUrl() }}" alt="Vista previa" class="h-full w-full object-cover">
                             @elseif ($user->avatar_path)
@@ -50,39 +50,39 @@
 
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-wide text-primary-500">Perfil de usuario</p>
-                        <h2 class="text-xl font-bold text-gray-900">Configuración de Usuario</h2>
-                        <p class="mt-1 text-sm text-gray-500">Gestiona tu identidad editorial y seguridad de cuenta.</p>
+                        <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100">Configuración de Usuario</h2>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Gestiona tu identidad editorial y seguridad de cuenta.</p>
                     </div>
                 </div>
 
                 <div wire:loading wire:target="avatar" class="mt-3 text-xs font-semibold text-primary-500">Subiendo avatar...</div>
-                @error('avatar') <p class="mt-3 text-xs text-red-600">{{ $message }}</p> @enderror
+                @error('avatar') <p class="mt-3 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
             </div>
 
             {{-- Nombre de usuario --}}
-            <div class="bg-white rounded-2xl shadow-sm p-6">
+            <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-6">
                 <div class="flex items-center gap-3">
-                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-500">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
                         <x-icon name="user" class="h-4 w-4" />
                     </span>
-                    <h2 class="text-lg font-bold text-gray-900">Nombre de Usuario</h2>
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Nombre de Usuario</h2>
                 </div>
 
                 <form wire:submit.prevent="actualizarNombre" class="mt-5 space-y-4">
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Nombre actual</label>
-                        <input type="text" value="{{ $user->name }}" disabled class="mt-1.5 w-full rounded-xl border-gray-200 bg-gray-50 text-sm text-gray-500">
+                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Nombre actual</label>
+                        <input type="text" value="{{ $user->name }}" disabled class="mt-1.5 w-full rounded-xl border-gray-200 bg-gray-50 text-sm text-gray-500 dark:border-gray-600 dark:bg-gray-900/40 dark:text-gray-400">
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Nuevo nombre de usuario</label>
+                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Nuevo nombre de usuario</label>
                         <input
                             type="text"
                             wire:model="nuevoNombre"
                             placeholder="Ej: Nuevo Nombre"
-                            class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200"
+                            class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                         >
-                        @error('nuevoNombre') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                        @error('nuevoNombre') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                     </div>
 
                     <button type="submit" class="w-full rounded-full bg-primary-500 py-3 text-sm font-semibold text-white hover:bg-primary-600 transition">
@@ -92,29 +92,29 @@
             </div>
 
             {{-- Correo electrónico --}}
-            <div class="bg-white rounded-2xl shadow-sm p-6">
+            <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-6">
                 <div class="flex items-center gap-3">
-                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-500">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
                         <x-icon name="mail" class="h-4 w-4" />
                     </span>
-                    <h2 class="text-lg font-bold text-gray-900">Correo Electrónico</h2>
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Correo Electrónico</h2>
                 </div>
 
                 <form wire:submit.prevent="actualizarCorreo" class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Correo actual</label>
-                        <input type="email" value="{{ $user->email }}" disabled class="mt-1.5 w-full rounded-xl border-gray-200 bg-gray-50 text-sm text-gray-500">
+                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Correo actual</label>
+                        <input type="email" value="{{ $user->email }}" disabled class="mt-1.5 w-full rounded-xl border-gray-200 bg-gray-50 text-sm text-gray-500 dark:border-gray-600 dark:bg-gray-900/40 dark:text-gray-400">
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Nuevo correo electrónico</label>
+                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Nuevo correo electrónico</label>
                         <input
                             type="email"
                             wire:model="nuevoCorreo"
                             placeholder="nuevo@idesbozo.com"
-                            class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200"
+                            class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                         >
-                        @error('nuevoCorreo') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                        @error('nuevoCorreo') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                     </div>
 
                     <button type="submit" class="sm:col-span-2 w-full rounded-full bg-primary-500 py-3 text-sm font-semibold text-white hover:bg-primary-600 transition">
@@ -126,51 +126,51 @@
 
         <div class="space-y-6">
             {{-- Cambiar contraseña --}}
-            <div class="bg-white rounded-2xl shadow-sm p-6" x-data="{ visible: false }">
+            <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-6" x-data="{ visible: false }">
                 <div class="flex items-center gap-3">
-                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-red-50 text-red-500">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-500/15 dark:text-red-400">
                         <x-icon name="lock" class="h-4 w-4" />
                     </span>
-                    <h2 class="text-lg font-bold text-gray-900">Cambiar Contraseña</h2>
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Cambiar Contraseña</h2>
                 </div>
 
                 <form wire:submit.prevent="actualizarContrasena" class="mt-5 space-y-4">
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Contraseña actual</label>
+                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Contraseña actual</label>
                         <input
                             :type="visible ? 'text' : 'password'"
                             wire:model="passwordActual"
                             autocomplete="current-password"
-                            class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200"
+                            class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                         >
-                        @error('passwordActual') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                        @error('passwordActual') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Nueva contraseña</label>
+                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Nueva contraseña</label>
                         <input
                             :type="visible ? 'text' : 'password'"
                             wire:model="passwordNueva"
                             placeholder="Mínimo 8 caracteres"
                             autocomplete="new-password"
-                            class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200"
+                            class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                         >
-                        @error('passwordNueva') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                        @error('passwordNueva') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Confirmar nueva contraseña</label>
+                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Confirmar nueva contraseña</label>
                         <input
                             :type="visible ? 'text' : 'password'"
                             wire:model="passwordConfirmacion"
                             autocomplete="new-password"
-                            class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200"
+                            class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                         >
-                        @error('passwordConfirmacion') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                        @error('passwordConfirmacion') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                     </div>
 
-                    <label class="flex items-center gap-2 text-xs text-gray-500">
-                        <input type="checkbox" x-model="visible" class="rounded border-gray-300 text-primary-500 focus:ring-primary-300">
+                    <label class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                        <input type="checkbox" x-model="visible" class="rounded border-gray-300 text-primary-500 focus:ring-primary-300 dark:border-gray-600 dark:bg-gray-900 dark:focus:ring-offset-gray-800">
                         Mostrar contraseñas
                     </label>
 
@@ -181,19 +181,19 @@
             </div>
 
             {{-- Preferencias de notificación --}}
-            <div class="bg-white rounded-2xl shadow-sm p-6">
+            <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-6">
                 <div class="flex items-center gap-3">
-                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-500">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
                         <x-icon name="bell" class="h-4 w-4" />
                     </span>
-                    <h2 class="text-lg font-bold text-gray-900">Preferencias de Notificación</h2>
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Preferencias de Notificación</h2>
                 </div>
 
                 <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div class="flex items-start justify-between gap-3">
                         <div>
-                            <p class="text-sm font-semibold text-gray-900">Notificaciones por Correo Electrónico</p>
-                            <p class="text-xs text-gray-500">Alertas sobre pagos de clientes y cambios de estado.</p>
+                            <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">Notificaciones por Correo Electrónico</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Alertas sobre pagos de clientes y cambios de estado.</p>
                         </div>
                         <button
                             type="button"
@@ -201,7 +201,7 @@
                             role="switch"
                             aria-checked="{{ $notifyEmail ? 'true' : 'false' }}"
                             aria-label="Notificaciones por correo electrónico"
-                            class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition {{ $notifyEmail ? 'bg-primary-500' : 'bg-gray-200' }}"
+                            class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition {{ $notifyEmail ? 'bg-primary-500' : 'bg-gray-200 dark:bg-gray-700' }}"
                         >
                             <span class="inline-block h-4 w-4 transform rounded-full bg-white transition {{ $notifyEmail ? 'translate-x-6' : 'translate-x-1' }}"></span>
                         </button>
@@ -209,8 +209,8 @@
 
                     <div class="flex items-start justify-between gap-3">
                         <div>
-                            <p class="text-sm font-semibold text-gray-900">Notificaciones en la App</p>
-                            <p class="text-xs text-gray-500">Recordatorios sobre plazos y gestiones pendientes.</p>
+                            <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">Notificaciones en la App</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Recordatorios sobre plazos y gestiones pendientes.</p>
                         </div>
                         <button
                             type="button"
@@ -218,7 +218,7 @@
                             role="switch"
                             aria-checked="{{ $notifyApp ? 'true' : 'false' }}"
                             aria-label="Notificaciones en la app"
-                            class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition {{ $notifyApp ? 'bg-primary-500' : 'bg-gray-200' }}"
+                            class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition {{ $notifyApp ? 'bg-primary-500' : 'bg-gray-200 dark:bg-gray-700' }}"
                         >
                             <span class="inline-block h-4 w-4 transform rounded-full bg-white transition {{ $notifyApp ? 'translate-x-6' : 'translate-x-1' }}"></span>
                         </button>

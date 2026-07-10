@@ -17,25 +17,25 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <x-metric-card
             icon="wallet"
-            icon-class="bg-emerald-50 text-emerald-500"
+            icon-class="bg-emerald-50 text-emerald-500 dark:bg-emerald-500/15 dark:text-emerald-300"
             label="Ingresos Totales (Pagadas)"
             :value="'$'.number_format($resumen['ingresosTotales'], 2)"
         />
         <x-metric-card
             icon="chart"
-            icon-class="bg-blue-50 text-blue-500"
+            icon-class="bg-blue-50 text-blue-500 dark:bg-blue-500/15 dark:text-blue-300"
             label="Total Facturado Histórico"
             :value="'$'.number_format($resumen['totalFacturadoHistorico'], 2)"
         />
         <x-metric-card
             icon="users"
-            icon-class="bg-orange-50 text-orange-500"
+            icon-class="bg-orange-50 text-orange-500 dark:bg-orange-500/15 dark:text-orange-300"
             label="Cliente Con Mayor Facturación"
             :value="$resumen['clienteTopNombre'] ? $resumen['clienteTopNombre'].' ($'.number_format($resumen['clienteTopMonto'], 2).')' : 'Sin datos'"
         />
         <x-metric-card
             icon="folder"
-            icon-class="bg-purple-50 text-purple-500"
+            icon-class="bg-purple-50 text-purple-500 dark:bg-purple-500/15 dark:text-purple-300"
             label="Proyecto Más Rentable"
             :value="$resumen['proyectoTopNombre'] ? $resumen['proyectoTopNombre'].' ($'.number_format($resumen['proyectoTopMonto'], 2).')' : 'Sin datos'"
         />
@@ -43,9 +43,9 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {{-- Ingresos por mes (últimos 12 meses) --}}
-        <div class="bg-white rounded-2xl shadow-sm p-6">
-            <h2 class="text-lg font-bold text-gray-900">Ingresos por Mes</h2>
-            <p class="mt-1 text-sm text-gray-500">Últimos 12 meses, facturas pagadas.</p>
+        <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
+            <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Ingresos por Mes</h2>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Últimos 12 meses, facturas pagadas.</p>
 
             <div
                 wire:ignore
@@ -56,6 +56,8 @@
                         if (previo) {
                             previo.destroy();
                         }
+
+                        const theme = window.esbozoChartTheme();
 
                         new Chart(this.$refs.canvas, {
                             type: 'bar',
@@ -74,22 +76,24 @@
                                 maintainAspectRatio: false,
                                 plugins: { legend: { display: false } },
                                 scales: {
-                                    y: { beginAtZero: true, ticks: { callback: (v) => '$' + v } },
+                                    x: { ticks: { color: theme.ticks }, grid: { color: theme.grid } },
+                                    y: { beginAtZero: true, ticks: { callback: (v) => '$' + v, color: theme.ticks }, grid: { color: theme.grid } },
                                 },
                             },
                         });
                     },
                 }"
                 x-init="init()"
+                @theme-changed.window="init()"
             >
                 <canvas x-ref="canvas"></canvas>
             </div>
         </div>
 
         {{-- Top 5 clientes por facturación --}}
-        <div class="bg-white rounded-2xl shadow-sm p-6">
-            <h2 class="text-lg font-bold text-gray-900">Top 5 Clientes por Facturación</h2>
-            <p class="mt-1 text-sm text-gray-500">Suma de facturas no anuladas (Client::total_facturado).</p>
+        <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
+            <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Top 5 Clientes por Facturación</h2>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Suma de facturas no anuladas (Client::total_facturado).</p>
 
             <div
                 wire:ignore
@@ -100,6 +104,8 @@
                         if (previo) {
                             previo.destroy();
                         }
+
+                        const theme = window.esbozoChartTheme();
 
                         new Chart(this.$refs.canvas, {
                             type: 'bar',
@@ -119,22 +125,24 @@
                                 maintainAspectRatio: false,
                                 plugins: { legend: { display: false } },
                                 scales: {
-                                    x: { beginAtZero: true, ticks: { callback: (v) => '$' + v } },
+                                    x: { beginAtZero: true, ticks: { callback: (v) => '$' + v, color: theme.ticks }, grid: { color: theme.grid } },
+                                    y: { ticks: { color: theme.ticks }, grid: { color: theme.grid } },
                                 },
                             },
                         });
                     },
                 }"
                 x-init="init()"
+                @theme-changed.window="init()"
             >
                 <canvas x-ref="canvas"></canvas>
             </div>
         </div>
 
         {{-- Proyectos por estado --}}
-        <div class="bg-white rounded-2xl shadow-sm p-6">
-            <h2 class="text-lg font-bold text-gray-900">Proyectos por Estado</h2>
-            <p class="mt-1 text-sm text-gray-500">Distribución según Project::status.</p>
+        <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
+            <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Proyectos por Estado</h2>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Distribución según Project::status.</p>
 
             <div
                 wire:ignore
@@ -145,6 +153,8 @@
                         if (previo) {
                             previo.destroy();
                         }
+
+                        const theme = window.esbozoChartTheme();
 
                         new Chart(this.$refs.canvas, {
                             type: 'doughnut',
@@ -159,21 +169,22 @@
                             options: {
                                 responsive: true,
                                 maintainAspectRatio: false,
-                                plugins: { legend: { position: 'bottom' } },
+                                plugins: { legend: { position: 'bottom', labels: { color: theme.legend } } },
                             },
                         });
                     },
                 }"
                 x-init="init()"
+                @theme-changed.window="init()"
             >
                 <canvas x-ref="canvas"></canvas>
             </div>
         </div>
 
         {{-- Facturas por estado --}}
-        <div class="bg-white rounded-2xl shadow-sm p-6">
-            <h2 class="text-lg font-bold text-gray-900">Facturas por Estado</h2>
-            <p class="mt-1 text-sm text-gray-500">Distribución según Invoice.status.</p>
+        <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
+            <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Facturas por Estado</h2>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Distribución según Invoice.status.</p>
 
             <div
                 wire:ignore
@@ -184,6 +195,8 @@
                         if (previo) {
                             previo.destroy();
                         }
+
+                        const theme = window.esbozoChartTheme();
 
                         new Chart(this.$refs.canvas, {
                             type: 'doughnut',
@@ -198,12 +211,13 @@
                             options: {
                                 responsive: true,
                                 maintainAspectRatio: false,
-                                plugins: { legend: { position: 'bottom' } },
+                                plugins: { legend: { position: 'bottom', labels: { color: theme.legend } } },
                             },
                         });
                     },
                 }"
                 x-init="init()"
+                @theme-changed.window="init()"
             >
                 <canvas x-ref="canvas"></canvas>
             </div>

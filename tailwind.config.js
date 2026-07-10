@@ -3,6 +3,10 @@ import forms from '@tailwindcss/forms';
 
 /** @type {import('tailwindcss').Config} */
 export default {
+    // El tema lo controla la clase `dark` en <html> (renderizada server-side
+    // desde users.theme / cookie `theme`), no prefers-color-scheme.
+    darkMode: 'class',
+
     content: [
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
         './storage/framework/views/*.php',
@@ -13,6 +17,9 @@ export default {
         // omite en silencio del CSS compilado (mismo footgun de JIT ya anotado
         // en progress.md, pero a nivel de config, no solo de "falta build").
         './app/View/Components/**/*.php',
+        // Alert::typeMeta() también arma clases de color como strings PHP
+        // (chips de tipo en notificaciones y dropdown de campana).
+        './app/Models/Alert.php',
     ],
 
     theme: {
@@ -34,7 +41,12 @@ export default {
                     800: '#962019',
                     900: '#7A1E19',
                 },
-                surface: '#F7F8FA',
+                // `bg-surface` sigue siendo el fondo claro de página; la
+                // variante dark se usa como `dark:bg-surface-dark`.
+                surface: {
+                    DEFAULT: '#F7F8FA',
+                    dark: '#111827', // gray-900
+                },
             },
             borderRadius: {
                 '2xl': '1rem',

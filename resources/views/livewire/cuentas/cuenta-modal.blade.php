@@ -12,50 +12,50 @@
     wire:click.self="cerrar"
     class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-gray-900/40 backdrop-blur-sm px-4 py-10"
 >
-    <div class="w-full max-w-xl rounded-3xl bg-white p-8 shadow-xl">
+    <div class="w-full max-w-xl rounded-3xl bg-white p-8 shadow-xl dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
         <div class="flex items-center justify-between">
-            <h2 class="text-2xl font-bold text-gray-900">
+            <h2 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
                 {{ $userId ? 'Editar cuenta' : 'Crear nueva cuenta' }}
             </h2>
-            <button type="button" wire:click="cerrar" class="text-primary-500 hover:text-primary-600" aria-label="Cerrar">
+            <button type="button" wire:click="cerrar" class="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400" aria-label="Cerrar">
                 <x-icon name="x" class="h-6 w-6" />
             </button>
         </div>
 
         <form wire:submit.prevent="guardar" class="mt-6 space-y-5">
             <div>
-                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Nombre de usuario</label>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Nombre de usuario</label>
                 <input
                     type="text"
                     wire:model="name"
                     placeholder="Ej. Wilnor Miranda"
-                    class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200"
+                    class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                 >
-                @error('name') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                @error('name') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
             </div>
 
             <div>
-                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Correo electrónico</label>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Correo electrónico</label>
                 <input
                     type="email"
                     wire:model="email"
                     placeholder="tu@empresa.com"
-                    class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200"
+                    class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                 >
-                @error('email') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                @error('email') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
             </div>
 
             <div>
-                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Contraseña</label>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Contraseña</label>
                 <div class="relative mt-1.5">
                     <input
                         :type="visible ? 'text' : 'password'"
                         wire:model="password"
                         placeholder="{{ $userId ? 'Dejar en blanco para no cambiarla' : '••••••••' }}"
-                        class="w-full rounded-xl border-gray-200 text-sm pr-11 focus:border-primary-400 focus:ring-primary-200"
+                        class="w-full rounded-xl border-gray-200 text-sm pr-11 focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                     >
                     <button type="button" @click="visible = !visible"
-                        class="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600"
+                        class="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                         :aria-label="visible ? 'Ocultar contraseña' : 'Mostrar contraseña'">
                         <svg x-show="!visible" class="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.6" />
@@ -69,32 +69,32 @@
                 @if ($userId)
                     <p class="mt-1 text-xs text-gray-400">Deja este campo vacío para conservar la contraseña actual.</p>
                 @endif
-                @error('password') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                @error('password') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Rol</label>
-                    <select wire:model="role" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200">
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Rol</label>
+                    <select wire:model="role" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
                         <option value="user">Usuario</option>
                         <option value="admin">Administrador</option>
                     </select>
-                    @error('role') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    @error('role') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500">Estado</label>
-                    <select wire:model="estado" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200">
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Estado</label>
+                    <select wire:model="estado" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
                         <option value="activo">Activo</option>
                         <option value="inactivo">Inactivo</option>
                         <option value="suspendido">Suspendido</option>
                     </select>
-                    @error('estado') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    @error('estado') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                 </div>
             </div>
 
             <div class="flex justify-end gap-3 pt-2">
-                <button type="button" wire:click="cerrar" class="rounded-full px-5 py-3 text-sm font-semibold text-gray-500 hover:bg-gray-100">
+                <button type="button" wire:click="cerrar" class="rounded-full px-5 py-3 text-sm font-semibold text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700">
                     Cancelar
                 </button>
                 <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-primary-500 px-6 py-3 text-sm font-semibold text-white hover:bg-primary-600">
