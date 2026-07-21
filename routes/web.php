@@ -1,15 +1,19 @@
 <?php
 
 use App\Http\Controllers\InvoicePdfController;
+use App\Http\Controllers\PayrollPaymentPdfController;
 use App\Livewire\Clientes\Index as ClientesIndex;
 use App\Livewire\Configuracion\Index as ConfiguracionIndex;
 use App\Livewire\Cuentas\Index as CuentasIndex;
 use App\Livewire\Dashboard;
 use App\Livewire\Facturas\Index as FacturasIndex;
+use App\Livewire\Nomina\Index as NominaIndex;
+use App\Livewire\Nomina\MisPagos as NominaMisPagos;
 use App\Livewire\Notificaciones\Index as NotificacionesIndex;
 use App\Livewire\Proyectos\Ficha as ProyectosFicha;
 use App\Livewire\Proyectos\Index as ProyectosIndex;
 use App\Livewire\Reportes\Index as ReportesIndex;
+use App\Livewire\Tablero\Index as TableroIndex;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -49,6 +53,22 @@ Route::middleware('auth')->group(function () {
 
     // Fase 6a: página completa "Resumen de alertas".
     Route::get('/notificaciones', NotificacionesIndex::class)->name('notificaciones.index');
+
+    // Fase 3: apartado de Nómina dentro de Facturación y finanzas —
+    // admin-only, igual que /usuarios (datos financieros/RRHH sensibles).
+    Route::get('/nomina', NominaIndex::class)->middleware('admin')->name('nomina.index');
+
+    // "Mis pagos": cada usuario ve/descarga SOLO sus propios comprobantes de
+    // pago de nómina — sin middleware 'admin' (a propósito, es la vista
+    // personal, no la de gestión). La autorización del PDF en sí vive en
+    // PayrollPaymentPdfController (admin o dueño del pago).
+    Route::get('/mis-pagos', NominaMisPagos::class)->name('nomina.mis-pagos');
+    Route::get('/nomina/pagos/{payrollPayment}/pdf', PayrollPaymentPdfController::class)->name('nomina.pagos.pdf');
+
+    // Fase 4: tablero "Trello" personal. Sin middleware 'admin' — cada
+    // usuario ve el suyo por defecto; ver el de otro (parámetro {user})
+    // requiere ser admin, verificado dentro de Tablero\Index::mount().
+    Route::get('/tablero/{user?}', TableroIndex::class)->name('tablero.index');
 });
 
 // Páginas de footer estáticas (borrador para revisión de Will — ver

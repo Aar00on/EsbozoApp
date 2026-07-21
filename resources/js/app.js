@@ -1,8 +1,14 @@
 import { Chart, registerables } from 'chart.js';
+import Sortable from 'sortablejs';
 
 Chart.register(...registerables);
 
 window.Chart = Chart;
+
+// Tablero "Trello" (App\Livewire\Tablero\Index): drag & drop entre columnas
+// vía SortableJS, inicializado desde x-init en la vista (soporte táctil
+// incluido, a diferencia de la API nativa de drag & drop del navegador).
+window.Sortable = Sortable;
 
 // Colores de ejes/grid/leyenda de Chart.js según el tema activo. Los charts
 // viven en nodos wire:ignore, así que al togglear el tema no se re-renderizan

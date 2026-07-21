@@ -76,6 +76,16 @@
                     <p class="mt-1 font-semibold text-gray-900 dark:text-gray-100">${{ number_format((float) $project->estimated_cost, 2) }}</p>
                 </div>
                 <div>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Responsables asignados</p>
+                    <p class="mt-1 font-semibold text-gray-900 dark:text-gray-100">
+                        @if ($project->assignedUsers->isEmpty())
+                            <span class="italic text-gray-400 font-normal">Sin asignar</span>
+                        @else
+                            {{ $project->assignedUsers->pluck('name')->join(', ') }}
+                        @endif
+                    </p>
+                </div>
+                <div>
                     <p class="text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Fecha pedido</p>
                     <p class="mt-1 font-semibold text-gray-900 dark:text-gray-100">{{ $project->order_date->format('d M Y') }}</p>
                 </div>

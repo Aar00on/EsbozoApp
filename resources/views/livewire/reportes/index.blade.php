@@ -66,7 +66,7 @@
                                 datasets: [{
                                     label: 'Ingresos',
                                     data: @js($ingresosPorMes['values']),
-                                    backgroundColor: '#f97316',
+                                    backgroundColor: '#FD4F3F',
                                     borderRadius: 6,
                                     maxBarThickness: 28,
                                 }],
@@ -114,7 +114,7 @@
                                 datasets: [{
                                     label: 'Total facturado',
                                     data: @js($topClientes['values']),
-                                    backgroundColor: '#6366f1',
+                                    backgroundColor: '#AC362B',
                                     borderRadius: 6,
                                     maxBarThickness: 28,
                                 }],

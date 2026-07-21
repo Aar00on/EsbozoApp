@@ -14,6 +14,10 @@
     ->html() sí lo incluya). Verificado visualmente en /browse que
     agregar/quitar fila y el total en vivo (cantidad × valor unitario)
     reaccionan de verdad en el DOM.
+
+    Mismo footgun aplica al bloque @if ($showClienteModal) <livewire:clientes.
+    cliente-modal ... /> de más abajo (patrón calcado de ProyectoModal): DEBE
+    quedar anidado dentro de este mismo <div> raíz, nunca como hermano.
 --}}
 <div
     x-data
@@ -45,7 +49,13 @@
                 </h3>
 
                 <div class="mt-3">
-                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Cliente existente</label>
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Cliente existente</label>
+                        <button type="button" wire:click="crearNuevoCliente" class="inline-flex items-center gap-1 text-xs font-semibold text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300">
+                            <x-icon name="plus" class="h-3.5 w-3.5" />
+                            Crear nuevo cliente
+                        </button>
+                    </div>
                     <select wire:model.live="clientId" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
                         <option value="">Seleccionar cliente existente</option>
                         @foreach ($clientes as $cliente)
@@ -218,4 +228,8 @@
             </div>
         </form>
     </div>
+
+    @if ($showClienteModal)
+        <livewire:clientes.cliente-modal :key="'cliente-modal-en-factura-'.$clienteModalNonce" />
+    @endif
 </div>

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Livewire;
 
+use App\Livewire\Clientes\ClienteModal;
 use App\Livewire\Facturas\FacturaModal;
 use App\Models\Client;
 use App\Models\Invoice;
@@ -163,5 +164,50 @@ class FacturaModalTest extends TestCase
             ->test(FacturaModal::class)
             ->call('cerrar')
             ->assertDispatched('cerrar-modal-factura');
+    }
+
+    /**
+     * Mismo patrón que ProyectoModal (ver
+     * test_creating_a_client_from_the_nested_modal_preselects_it_without_losing_other_fields
+     * en ProyectoModalTest): el botón "Crear nuevo cliente" abre ClienteModal
+     * ANIDADO. Al guardar, FacturaModal recibe 'cliente-guardado', precarga
+     * los campos snapshot del cliente nuevo y conserva el resto del
+     * formulario ya llenado.
+     */
+    public function test_creating_a_client_from_the_nested_modal_preselects_it_without_losing_other_fields(): void
+    {
+        $user = User::factory()->create();
+
+        $component = Livewire::actingAs($user)
+            ->test(FacturaModal::class)
+            ->set('issueDate', '2026-07-01')
+            ->set('items.0.description', 'Diseño de logo')
+            ->call('crearNuevoCliente')
+            ->assertSet('showClienteModal', true);
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class)
+            ->set('name', 'Cliente Nuevo Desde Factura')
+            ->set('email', 'nuevo-factura@example.com')
+            ->set('phone', '555-2222')
+            ->set('country', 'México')
+            ->set('type', 'corporativo')
+            ->set('estado', 'activo')
+            ->call('guardar')
+            ->assertDispatched('cliente-guardado', wasCreated: true);
+
+        $newClient = Client::where('email', 'nuevo-factura@example.com')->firstOrFail();
+
+        $component
+            ->call('onClienteGuardado', $newClient->id, true)
+            ->assertSet('showClienteModal', false)
+            ->assertSet('clientId', $newClient->id)
+            ->assertSet('clientName', 'Cliente Nuevo Desde Factura')
+            ->assertSet('clientPhone', '555-2222')
+            ->assertSet('clientCountry', 'México')
+            // Los campos ya llenados antes de abrir el modal de cliente
+            // siguen intactos: es la misma instancia de FacturaModal.
+            ->assertSet('issueDate', '2026-07-01')
+            ->assertSet('items.0.description', 'Diseño de logo');
     }
 }

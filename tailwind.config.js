@@ -20,6 +20,9 @@ export default {
         // Alert::typeMeta() también arma clases de color como strings PHP
         // (chips de tipo en notificaciones y dropdown de campana).
         './app/Models/Alert.php',
+        // Tablero\Index::columnaMeta() (Fase 4b), mismo footgun: colores de
+        // columna armados como strings PHP, no en un .blade.php.
+        './app/Livewire/Tablero/Index.php',
     ],
 
     theme: {
@@ -28,18 +31,18 @@ export default {
                 sans: ['Inter', ...defaultTheme.fontFamily.sans],
             },
             colors: {
-                // Rojo coral de marca Esbozo, muestreado de docs/referencia/*.png.
+                // Naranja/coral oficial de marca Esbozo: #FD4F3F.
                 primary: {
-                    50: '#FEF2F1',
-                    100: '#FDE3E0',
-                    200: '#FBCAC5',
-                    300: '#F7A79E',
-                    400: '#F97F70',
-                    500: '#F44B3B', // base
-                    600: '#E23324',
-                    700: '#BE2418',
-                    800: '#962019',
-                    900: '#7A1E19',
+                    50: '#FFF6F5',
+                    100: '#FFEDEC',
+                    200: '#FFDCD9',
+                    300: '#FEC1BC',
+                    400: '#FE8D82',
+                    500: '#FD4F3F', // base
+                    600: '#D74336',
+                    700: '#AC362B',
+                    800: '#842921',
+                    900: '#601E18',
                 },
                 // `bg-surface` sigue siendo el fondo claro de página; la
                 // variante dark se usa como `dark:bg-surface-dark`.

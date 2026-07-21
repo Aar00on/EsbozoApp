@@ -5,6 +5,7 @@ namespace App\Livewire\Notificaciones;
 use App\Models\Alert;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -15,14 +16,24 @@ use Livewire\WithPagination;
  *
  * Click en una alert marca `read_at` y navega al recurso relacionado — ver
  * `Alert::marcarLeidaYObtenerUrl()`, único punto de esa lógica (también la
- * usa el dropdown de campana).
+ * usa el dropdown de campana). Por defecto solo se listan las no leídas —
+ * una vez vista (marcada leída) desaparece de esta vista por defecto; el
+ * toggle "Todas" permite ver también las ya leídas. También se pueden
+ * eliminar (soft delete) y marcar todas como leídas de una vez.
  */
 #[Layout('layouts.app')]
 class Index extends Component
 {
     use WithPagination;
 
+    #[Url(as: 'vista', except: false)]
+    public bool $mostrarTodas = false;
+
     /**
+     * Alcance de propiedad (las del usuario + globales) SIN filtrar por
+     * leída/no leída — es la única regla de seguridad para `abrir()` y
+     * `eliminar()`, independiente de qué pestaña esté activa en el listado.
+     *
      * @return Builder<Alert>
      */
     private function alertsQuery()
@@ -33,6 +44,35 @@ class Index extends Component
             ->where(function ($query) use ($userId) {
                 $query->whereNull('user_id')->orWhere('user_id', $userId);
             });
+    }
+
+    /**
+     * Alcance para el LISTADO: mismo alcance de propiedad + filtro de
+     * "no leídas" salvo que `$mostrarTodas` esté activo.
+     *
+     * @return Builder<Alert>
+     */
+    private function alertsParaListado()
+    {
+        $query = $this->alertsQuery();
+
+        if (! $this->mostrarTodas) {
+            $query->whereNull('read_at');
+        }
+
+        return $query;
+    }
+
+    public function verNoLeidas(): void
+    {
+        $this->mostrarTodas = false;
+        $this->resetPage();
+    }
+
+    public function verTodas(): void
+    {
+        $this->mostrarTodas = true;
+        $this->resetPage();
     }
 
     /**
@@ -57,9 +97,29 @@ class Index extends Component
         return null;
     }
 
+    /**
+     * Elimina (soft delete) una alert visible para este usuario, sin
+     * marcarla como leída ni navegar — acción independiente de "abrir".
+     */
+    public function eliminar(int $alertId): void
+    {
+        $alert = $this->alertsQuery()->find($alertId);
+
+        $alert?->delete();
+    }
+
+    /**
+     * Marca como leídas todas las alerts del usuario (respeta la misma
+     * regla de visibilidad que el listado, sin importar la pestaña activa).
+     */
+    public function marcarTodasLeidas(): void
+    {
+        $this->alertsQuery()->whereNull('read_at')->update(['read_at' => now()]);
+    }
+
     public function render()
     {
-        $alerts = $this->alertsQuery()->latest()->paginate(15);
+        $alerts = $this->alertsParaListado()->latest()->paginate(15);
 
         return view('livewire.notificaciones.index', [
             'alerts' => $alerts,

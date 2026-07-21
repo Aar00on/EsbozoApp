@@ -13,7 +13,7 @@
     <div class="w-full max-w-2xl rounded-3xl bg-white p-8 shadow-xl dark:bg-gray-800 dark:ring-1 dark:ring-white/10">
         <div class="flex items-center justify-between">
             <h2 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                {{ $clientId ? 'Editar cliente' : 'Crear Nuevo Cliente' }}
+                {{ $clientId ? 'Editar cliente' : 'Crear nuevo cliente' }}
             </h2>
             <button type="button" wire:click="cerrar" class="text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300" aria-label="Cerrar">
                 <x-icon name="x" class="h-6 w-6" />

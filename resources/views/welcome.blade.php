@@ -4,6 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{{ config('app.name', 'Esbozo App') }}</title>
+        <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo-icon.svg') }}">
         <script>
             (function () {
                 if (! /(?:^|;\s*)theme=/.test(document.cookie)) {

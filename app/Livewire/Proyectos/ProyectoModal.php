@@ -2,8 +2,11 @@
 
 namespace App\Livewire\Proyectos;
 
+use App\Models\Alert;
 use App\Models\Client;
+use App\Models\Milestone;
 use App\Models\Project;
+use App\Models\User;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -48,6 +51,25 @@ class ProyectoModal extends Component
 
     public string $description = '';
 
+    /**
+     * IDs de los empleados/usuarios responsables asignados (varios por
+     * proyecto — ver `Project::assignedUsers()`).
+     *
+     * @var array<int, int>
+     */
+    public array $assignedUserIds = [];
+
+    /**
+     * Hitos a crear junto con el proyecto (solo aplica al CREAR — al editar,
+     * el checklist de hitos ya existente se administra en
+     * `App\Livewire\Proyectos\Ficha`, no aquí, para no duplicar esa lógica).
+     * Cada fila es solo un título; posición y `is_completed=false` los pone
+     * `guardar()`.
+     *
+     * @var array<int, array{title: string}>
+     */
+    public array $milestones = [];
+
     public bool $showClienteModal = false;
 
     /**
@@ -61,6 +83,8 @@ class ProyectoModal extends Component
         $this->projectId = $projectId;
 
         if ($projectId === null) {
+            $this->milestones = [$this->hitoVacio()];
+
             return;
         }
 
@@ -73,6 +97,38 @@ class ProyectoModal extends Component
         $this->orderDate = $project->order_date->format('Y-m-d');
         $this->dueDate = $project->due_date->format('Y-m-d');
         $this->description = (string) $project->description;
+        $this->assignedUserIds = $project->assignedUsers()->pluck('users.id')->all();
+    }
+
+    /**
+     * @return array{title: string}
+     */
+    private function hitoVacio(): array
+    {
+        return ['title' => ''];
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, User>
+     */
+    public function usuariosAsignables(): \Illuminate\Support\Collection
+    {
+        return User::where('status', 'activo')->orderBy('name')->get(['id', 'name', 'role']);
+    }
+
+    public function agregarHitoRow(): void
+    {
+        $this->milestones[] = $this->hitoVacio();
+    }
+
+    public function quitarHitoRow(int $index): void
+    {
+        if (count($this->milestones) <= 1) {
+            return;
+        }
+
+        unset($this->milestones[$index]);
+        $this->milestones = array_values($this->milestones);
     }
 
     /**
@@ -104,6 +160,10 @@ class ProyectoModal extends Component
             'orderDate' => ['required', 'date'],
             'dueDate' => ['required', 'date', 'after_or_equal:orderDate'],
             'description' => ['required', 'string'],
+            'assignedUserIds' => ['array'],
+            'assignedUserIds.*' => [Rule::exists('users', 'id')],
+            'milestones' => ['array'],
+            'milestones.*.title' => ['nullable', 'string', 'max:255'],
         ];
     }
 
@@ -183,6 +243,44 @@ class ProyectoModal extends Component
 
         $project->save();
 
+        // sync() devuelve los ids realmente agregados ('attached') — solo a
+        // esos se les notifica, no a los que ya estaban asignados desde antes.
+        $sync = $project->assignedUsers()->sync($this->assignedUserIds);
+
+        foreach ($sync['attached'] as $userId) {
+            Alert::create([
+                'user_id' => $userId,
+                'title' => 'Proyecto asignado',
+                'body' => "Se te asignó el proyecto \"{$project->name}\".",
+                'type' => 'nueva_solicitud',
+                'related_type' => Project::class,
+                'related_id' => $project->id,
+            ]);
+        }
+
+        if ($wasCreated) {
+            $nextPosition = 1;
+
+            foreach ($this->milestones as $milestone) {
+                $title = trim($milestone['title'] ?? '');
+
+                if ($title === '') {
+                    continue;
+                }
+
+                Milestone::create([
+                    'project_id' => $project->id,
+                    'title' => $title,
+                    'is_completed' => false,
+                    'position' => $nextPosition++,
+                ]);
+            }
+
+            if ($nextPosition > 1) {
+                $project->recalculateProgress();
+            }
+        }
+
         $this->dispatch('proyecto-guardado', projectId: $project->id, wasCreated: $wasCreated);
     }
 
@@ -196,6 +294,7 @@ class ProyectoModal extends Component
         return view('livewire.proyectos.proyecto-modal', [
             'clientes' => $this->clientesDisponibles(),
             'servicios' => $this->serviciosDisponibles(),
+            'usuarios' => $this->usuariosAsignables(),
         ]);
     }
 }

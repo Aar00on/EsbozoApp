@@ -24,11 +24,11 @@
         {{-- Placeholders de navegación: el formulario completo de creación de clientes/proyectos es Fase 4. --}}
         <a href="{{ route('clientes.index') }}" class="inline-flex items-center gap-2 rounded-full bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-gray-800 transition dark:bg-gray-700 dark:hover:bg-gray-600">
             <x-icon name="plus" class="h-4 w-4" />
-            Añadir Nuevo cliente
+            Añadir nuevo cliente
         </a>
         <a href="{{ route('proyectos.index') }}" class="inline-flex items-center gap-2 rounded-full bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-600 transition">
             <x-icon name="plus" class="h-4 w-4" />
-            Añadir Nuevo proyecto
+            Añadir nuevo proyecto
         </a>
     </x-slot>
 
@@ -69,7 +69,7 @@
                 <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
                     <div class="flex items-center justify-between mb-4">
                         <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Proyectos Activos</h2>
-                        <a href="{{ route('proyectos.index') }}" class="text-sm font-semibold text-primary-500 hover:text-primary-600">Ver Todos</a>
+                        <a href="{{ route('proyectos.index') }}" class="text-sm font-semibold text-primary-500 hover:text-primary-600">Ver todos</a>
                     </div>
 
                     @if ($proyectosActivos->isEmpty())
@@ -181,7 +181,7 @@
 
                     {{-- Placeholder de navegación: el formulario completo de creación de facturas es Fase 5. --}}
                     <a href="{{ route('facturas.index') }}" class="mt-4 block rounded-full bg-primary-500 py-3 text-center text-sm font-semibold text-white transition hover:bg-primary-600">
-                        Crear Nueva Factura
+                        Crear nueva factura
                     </a>
                 </div>
 

@@ -78,6 +78,7 @@ class Alert extends Model
             Project::class => route('proyectos.show', $this->related_id),
             Client::class => route('clientes.index'),
             Invoice::class => route('facturas.index'),
+            PayrollPayment::class => route('nomina.mis-pagos'),
             default => null,
         };
     }

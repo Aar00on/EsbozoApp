@@ -29,6 +29,7 @@ rsync -avz --delete \
   --exclude '.env' \
   --exclude '.git' \
   --exclude 'vendor' \
+  --exclude 'bootstrap/cache/*.php' \
   --exclude 'storage/logs/*.log' \
   --exclude 'storage/app/public/*' \
   --exclude 'storage/framework/cache/data/*' \

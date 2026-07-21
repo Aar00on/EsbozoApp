@@ -38,7 +38,7 @@
 
         <button type="button" wire:click="crear" class="inline-flex items-center justify-center gap-2 rounded-full bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-600 transition">
             <x-icon name="plus" class="h-4 w-4" />
-            Añadir Nuevo proyecto
+            Añadir nuevo proyecto
         </button>
     </div>
 
@@ -107,6 +107,7 @@
                     <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-400 border-b border-gray-100 dark:text-gray-500 dark:border-gray-700">
                         <th class="px-6 py-3">Proyecto</th>
                         <th class="px-6 py-3">Cliente</th>
+                        <th class="px-6 py-3">Responsables</th>
                         <th class="px-6 py-3">Progreso</th>
                         <th class="px-6 py-3">Estado</th>
                         <th class="px-6 py-3">Entrega</th>
@@ -118,6 +119,16 @@
                         <tr wire:key="project-row-{{ $project->id }}">
                             <td class="px-6 py-4 font-semibold text-gray-900 dark:text-gray-100">{{ $project->name }}</td>
                             <td class="px-6 py-4 text-gray-500 dark:text-gray-400">{{ $project->client->name }}</td>
+                            <td class="px-6 py-4 text-gray-500 dark:text-gray-400">
+                                @if ($project->assignedUsers->isEmpty())
+                                    <span class="text-xs italic text-gray-400">Sin asignar</span>
+                                @else
+                                    {{ $project->assignedUsers->take(2)->pluck('name')->join(', ') }}
+                                    @if ($project->assignedUsers->count() > 2)
+                                        <span class="text-xs text-gray-400">+{{ $project->assignedUsers->count() - 2 }}</span>
+                                    @endif
+                                @endif
+                            </td>
                             <td class="px-6 py-4">
                                 <div class="flex items-center gap-2">
                                     <div class="h-1.5 w-24 rounded-full bg-gray-100 dark:bg-gray-700">

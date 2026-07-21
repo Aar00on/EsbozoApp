@@ -7,12 +7,13 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'role', 'status', 'avatar_path', 'notify_email', 'notify_app', 'theme'])]
+#[Fillable(['name', 'email', 'password', 'role', 'status', 'salary', 'avatar_path', 'notify_email', 'notify_app', 'theme'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -31,6 +32,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'notify_email' => 'boolean',
             'notify_app' => 'boolean',
+            'salary' => 'decimal:2',
         ];
     }
 
@@ -42,5 +44,26 @@ class User extends Authenticatable
     public function alerts(): HasMany
     {
         return $this->hasMany(Alert::class);
+    }
+
+    /**
+     * Proyectos donde este usuario aparece como responsable asignado — ver
+     * `Project::assignedUsers()` (misma tabla pivote `project_user`).
+     *
+     * @return BelongsToMany<Project, $this>
+     */
+    public function assignedProjects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class)->withTimestamps();
+    }
+
+    /**
+     * Historial de pagos de nómina registrados para este usuario.
+     *
+     * @return HasMany<PayrollPayment, $this>
+     */
+    public function payrollPayments(): HasMany
+    {
+        return $this->hasMany(PayrollPayment::class);
     }
 }

@@ -4,6 +4,7 @@ namespace Tests\Feature\Livewire;
 
 use App\Livewire\Clientes\ClienteModal;
 use App\Livewire\Proyectos\ProyectoModal;
+use App\Models\Alert;
 use App\Models\Client;
 use App\Models\Project;
 use App\Models\User;
@@ -197,5 +198,105 @@ class ProyectoModalTest extends TestCase
 
         $project = Project::where('name', 'Proyecto Con Cliente Nuevo')->firstOrFail();
         $this->assertSame($newClient->id, $project->client_id);
+    }
+
+    public function test_asignar_responsables_los_vincula_y_les_notifica(): void
+    {
+        $admin = User::factory()->create();
+        $empleado1 = User::factory()->create();
+        $empleado2 = User::factory()->create();
+        $client = Client::factory()->create();
+
+        Livewire::actingAs($admin)
+            ->test(ProyectoModal::class)
+            ->set('name', 'Proyecto Con Responsables')
+            ->set('clientId', $client->id)
+            ->set('estimatedCost', '1000')
+            ->set('service', 'web')
+            ->set('orderDate', '2026-07-01')
+            ->set('dueDate', '2026-08-01')
+            ->set('description', 'Descripción.')
+            ->set('assignedUserIds', [$empleado1->id, $empleado2->id])
+            ->call('guardar')
+            ->assertDispatched('proyecto-guardado', wasCreated: true);
+
+        $project = Project::where('name', 'Proyecto Con Responsables')->firstOrFail();
+
+        $this->assertEqualsCanonicalizing(
+            [$empleado1->id, $empleado2->id],
+            $project->assignedUsers()->pluck('users.id')->all(),
+        );
+
+        $this->assertDatabaseHas('alerts', [
+            'user_id' => $empleado1->id,
+            'related_type' => Project::class,
+            'related_id' => $project->id,
+        ]);
+        $this->assertDatabaseHas('alerts', [
+            'user_id' => $empleado2->id,
+            'related_type' => Project::class,
+            'related_id' => $project->id,
+        ]);
+    }
+
+    public function test_editar_y_agregar_un_responsable_solo_notifica_al_nuevo(): void
+    {
+        $admin = User::factory()->create();
+        $client = Client::factory()->create();
+        $project = Project::factory()->for($client)->create();
+        $yaAsignado = User::factory()->create();
+        $nuevo = User::factory()->create();
+
+        $project->assignedUsers()->attach($yaAsignado->id);
+
+        Livewire::actingAs($admin)
+            ->test(ProyectoModal::class, ['projectId' => $project->id])
+            ->assertSet('assignedUserIds', [$yaAsignado->id])
+            ->set('assignedUserIds', [$yaAsignado->id, $nuevo->id])
+            ->call('guardar')
+            ->assertDispatched('proyecto-guardado', wasCreated: false);
+
+        $this->assertSame(0, Alert::where('user_id', $yaAsignado->id)->count());
+        $this->assertSame(1, Alert::where('user_id', $nuevo->id)->count());
+    }
+
+    public function test_al_crear_un_proyecto_los_hitos_iniciales_se_guardan_en_orden(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->set('name', 'Proyecto Con Hitos')
+            ->set('clientId', $client->id)
+            ->set('estimatedCost', '1000')
+            ->set('service', 'branding')
+            ->set('orderDate', '2026-07-01')
+            ->set('dueDate', '2026-08-01')
+            ->set('description', 'Descripción.')
+            ->set('milestones', [
+                ['title' => 'Boceto inicial'],
+                ['title' => ''],
+                ['title' => 'Entrega final'],
+            ])
+            ->call('guardar')
+            ->assertDispatched('proyecto-guardado', wasCreated: true);
+
+        $project = Project::where('name', 'Proyecto Con Hitos')->firstOrFail();
+        $titles = $project->milestones()->pluck('title')->all();
+
+        // La fila vacía en medio se descarta silenciosamente, sin dejar hueco.
+        $this->assertSame(['Boceto inicial', 'Entrega final'], $titles);
+    }
+
+    public function test_al_editar_no_se_muestra_la_seccion_de_hitos_iniciales(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+        $project = Project::factory()->for($client)->create();
+
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class, ['projectId' => $project->id])
+            ->assertDontSee('Hitos iniciales');
     }
 }

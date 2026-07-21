@@ -23,6 +23,19 @@
 <x-slot name="subtitle">Tabla de facturación</x-slot>
 
 <div class="space-y-6">
+    {{-- Nómina es un apartado dentro de Facturación y finanzas — mismas
+         "pestañas" visuales entre las dos páginas. --}}
+    <div class="flex items-center gap-1 rounded-full bg-gray-100 dark:bg-gray-700/50 p-1 text-sm font-semibold w-fit">
+        <span class="rounded-full bg-white dark:bg-gray-800 px-4 py-1.5 text-gray-900 dark:text-gray-100 shadow-sm">
+            Facturas
+        </span>
+        @if (auth()->user()->role === 'admin')
+            <a href="{{ route('nomina.index') }}" class="rounded-full px-4 py-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+                Nómina
+            </a>
+        @endif
+    </div>
+
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div class="relative">
             <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
@@ -61,6 +74,10 @@
             <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Ingresos totales</p>
             <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">${{ number_format($ingresosTotales, 2) }}</p>
             <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Actualizado {{ $ingresosActualizadoHace }}</p>
+            <div class="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-3">
+                <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Ingresos del mes</span>
+                <span class="text-sm font-bold text-gray-900 dark:text-gray-100">${{ number_format($ingresosDelMes, 2) }}</span>
+            </div>
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-6">
@@ -73,9 +90,13 @@
                     Registrar egreso
                 </button>
             </div>
-            <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Egresos totales</p>
+            <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Egresos del mes</p>
             <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">${{ number_format($egresosDelMes, 2) }}</p>
             <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Proyectado para fin de mes</p>
+            <div class="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-3">
+                <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Egresos totales</span>
+                <span class="text-sm font-bold text-gray-900 dark:text-gray-100">${{ number_format($egresosTotales, 2) }}</span>
+            </div>
 
             @if ($egresosRecientes->isNotEmpty())
                 <div class="mt-4 max-h-32 space-y-1 overflow-y-auto divide-y divide-gray-50 dark:divide-gray-700 border-t border-gray-100 dark:border-gray-700 pt-2">

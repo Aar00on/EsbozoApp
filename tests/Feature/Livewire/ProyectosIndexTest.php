@@ -21,7 +21,7 @@ class ProyectosIndexTest extends TestCase
 
     public function test_lists_all_projects_by_default(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         Project::factory()->count(3)->create();
 
         Livewire::actingAs($user)
@@ -31,7 +31,7 @@ class ProyectosIndexTest extends TestCase
 
     public function test_dashboard_q_query_param_preapplies_the_search_term(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $match = Project::factory()->create(['name' => 'Rediseño Web 2.0']);
         Project::factory()->create(['name' => 'Identity Branding']);
 
@@ -54,7 +54,7 @@ class ProyectosIndexTest extends TestCase
 
     public function test_buscador_filters_by_name_case_insensitively(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $match = Project::factory()->create(['name' => 'Social Ads Pack']);
         Project::factory()->create(['name' => 'Logo Refresh']);
 
@@ -66,7 +66,7 @@ class ProyectosIndexTest extends TestCase
 
     public function test_filtro_servicio_only_shows_projects_with_that_service(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $web = Project::factory()->create(['service' => 'web']);
         Project::factory()->create(['service' => 'branding']);
 
@@ -78,7 +78,7 @@ class ProyectosIndexTest extends TestCase
 
     public function test_filtro_cliente_only_shows_projects_of_that_client(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $client = Client::factory()->create();
         $ofClient = Project::factory()->create(['client_id' => $client->id]);
         Project::factory()->create();
@@ -91,7 +91,7 @@ class ProyectosIndexTest extends TestCase
 
     public function test_filtro_rango_fecha_entrega_only_shows_projects_within_range(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $inRange = Project::factory()->create(['due_date' => '2026-08-15']);
         Project::factory()->create(['due_date' => '2026-01-01']);
         Project::factory()->create(['due_date' => '2026-12-31']);
@@ -105,7 +105,7 @@ class ProyectosIndexTest extends TestCase
 
     public function test_filtro_estado_atrasado_uses_the_project_status_accessor(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $atrasado = Project::factory()->atrasado()->create();
         $enProgreso = Project::factory()->create(['due_date' => now()->addMonth(), 'progress' => 50]);
 
@@ -120,7 +120,7 @@ class ProyectosIndexTest extends TestCase
 
     public function test_limpiar_filtros_resets_all_filters_and_pagination(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         Project::factory()->count(3)->create();
 
         Livewire::actingAs($user)
@@ -143,7 +143,7 @@ class ProyectosIndexTest extends TestCase
 
     public function test_eliminar_soft_deletes_the_project_and_removes_it_from_the_listing(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $project = Project::factory()->create();
 
         Livewire::actingAs($user)
@@ -156,5 +156,27 @@ class ProyectosIndexTest extends TestCase
 
         $this->assertSoftDeleted('projects', ['id' => $project->id]);
         $this->assertDatabaseHas('projects', ['id' => $project->id]);
+    }
+
+    public function test_a_non_admin_only_sees_projects_assigned_to_them(): void
+    {
+        $empleado = User::factory()->create();
+        $asignado = Project::factory()->create();
+        $ajeno = Project::factory()->create();
+        $asignado->assignedUsers()->attach($empleado->id);
+
+        Livewire::actingAs($empleado)
+            ->test(Index::class)
+            ->assertViewHas('projects', fn ($projects) => $projects->pluck('id')->all() === [$asignado->id]);
+    }
+
+    public function test_an_admin_sees_every_project_regardless_of_assignment(): void
+    {
+        $admin = User::factory()->admin()->create();
+        Project::factory()->count(3)->create();
+
+        Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->assertViewHas('projects', fn ($projects) => $projects->total() === 3);
     }
 }

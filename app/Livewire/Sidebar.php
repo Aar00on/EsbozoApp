@@ -20,7 +20,11 @@ class Sidebar extends Component
             ['label' => 'Tablero', 'route' => 'dashboard', 'icon' => 'grid'],
             ['label' => 'Clientes', 'route' => 'clientes.index', 'icon' => 'users'],
             ['label' => 'Proyectos', 'route' => 'proyectos.index', 'icon' => 'folder'],
+            // No confundir con el ítem "Tablero" de arriba (Dashboard) — este
+            // es el tablero "Trello" personal de tareas (Fase 4).
+            ['label' => 'Mi tablero', 'route' => 'tablero.index', 'icon' => 'compass'],
             ['label' => 'Facturas', 'route' => 'facturas.index', 'icon' => 'invoice'],
+            ['label' => 'Mis pagos', 'route' => 'nomina.mis-pagos', 'icon' => 'download'],
             ['label' => 'Reportes', 'route' => 'reportes.index', 'icon' => 'chart'],
         ];
     }
@@ -31,6 +35,7 @@ class Sidebar extends Component
         $items = $this->baseItems();
 
         if ($user?->role === 'admin') {
+            $items[] = ['label' => 'Nómina', 'route' => 'nomina.index', 'icon' => 'wallet'];
             $items[] = ['label' => 'Usuarios', 'route' => 'usuarios.index', 'icon' => 'user-group'];
         }
 

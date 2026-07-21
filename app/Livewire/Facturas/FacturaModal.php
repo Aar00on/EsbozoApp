@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -62,6 +63,14 @@ class FacturaModal extends Component
      * @var array<int, array{description: string, quantity: string, unit_price: string}>
      */
     public array $items = [];
+
+    public bool $showClienteModal = false;
+
+    /**
+     * Se incrementa cada vez que se abre el modal de cliente anidado para
+     * forzar un `wire:key` fresco (mismo patrón que `Proyectos\ProyectoModal`).
+     */
+    public int $clienteModalNonce = 0;
 
     public function mount(?int $invoiceId = null): void
     {
@@ -164,6 +173,30 @@ class FacturaModal extends Component
         $this->clientPhone = $client->phone;
         $this->clientEmail = $client->email;
         $this->clientCountry = $client->country;
+    }
+
+    public function crearNuevoCliente(): void
+    {
+        $this->clienteModalNonce++;
+        $this->showClienteModal = true;
+    }
+
+    #[On('cliente-guardado')]
+    public function onClienteGuardado(int $clientId, bool $wasCreated): void
+    {
+        $this->clientId = $clientId;
+        $this->showClienteModal = false;
+
+        // Precarga los mismos campos snapshot que updatedClientId() para un
+        // cliente ya existente — un cliente recién creado toma el mismo
+        // camino para no duplicar la lógica de precarga.
+        $this->updatedClientId($clientId);
+    }
+
+    #[On('cerrar-modal-cliente')]
+    public function cerrarClienteModal(): void
+    {
+        $this->showClienteModal = false;
     }
 
     public function agregarItem(): void

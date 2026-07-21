@@ -9,13 +9,11 @@
 @endphp
 
 {{--
-    Logotipo de marca Esbozo: asset real (public/images/logo-icon.png) recortado
-    del glifo del mockup (docs/referencia/Pantallas imagenes/Login.png, mejor
-    resolución disponible ~34x34px, fondo transparente fuera del cuadro
-    redondeado) + wordmark "ESBOZO". Reutilizable en tamaños sm/md/lg.
+    Logotipo de marca Esbozo: asset real (public/images/logo-icon.svg), glifo
+    oficial + wordmark "ESBOZO". Reutilizable en tamaños sm/md/lg.
 --}}
 <div {{ $attributes->merge(['class' => "inline-flex items-center {$sizes['gap']}"]) }}>
-    <img src="{{ asset('images/logo-icon.png') }}" alt="Esbozo" class="{{ $sizes['box'] }} {{ $sizes['radius'] }} shrink-0 object-contain">
+    <img src="{{ asset('images/logo-icon.svg') }}" alt="Esbozo" class="{{ $sizes['box'] }} {{ $sizes['radius'] }} shrink-0 object-contain">
     @if ($withText)
         <span class="font-bold {{ $sizes['text'] }} {{ $sizes['tracking'] }} text-gray-900 dark:text-gray-100 whitespace-nowrap">ESBOZO</span>
     @endif

@@ -32,4 +32,22 @@ class SidebarTest extends TestCase
             ->assertDontSee('Usuarios')
             ->assertSee('Tablero');
     }
+
+    public function test_admin_user_sees_nomina_link(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        Livewire::actingAs($admin)
+            ->test(Sidebar::class)
+            ->assertSee('Nómina');
+    }
+
+    public function test_non_admin_user_does_not_see_nomina_link(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+
+        Livewire::actingAs($user)
+            ->test(Sidebar::class)
+            ->assertDontSee('Nómina');
+    }
 }

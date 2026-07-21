@@ -196,7 +196,16 @@ class Index extends Component
      */
     private function baseQuery()
     {
-        $query = Project::query()->with('client');
+        $query = Project::query()->with(['client', 'assignedUsers']);
+
+        // Un empleado (role != admin) solo ve los proyectos donde aparece
+        // como responsable asignado — el admin ve todos, sin restricción.
+        // Ver `Project::assignedUsers()` / decisión de spec en la Fase 2.
+        if (auth()->user()->role !== 'admin') {
+            $query->whereHas('assignedUsers', function ($q) {
+                $q->where('users.id', auth()->id());
+            });
+        }
 
         if ($this->servicio !== '') {
             $query->where('service', $this->servicio);

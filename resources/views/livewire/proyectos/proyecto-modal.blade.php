@@ -24,7 +24,7 @@
     <div class="w-full max-w-2xl rounded-3xl bg-white p-8 shadow-xl dark:bg-gray-800 dark:ring-1 dark:ring-white/10">
         <div class="flex items-center justify-between">
             <h2 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                {{ $projectId ? 'Editar proyecto' : 'Crear Nuevo Proyecto' }}
+                {{ $projectId ? 'Editar proyecto' : 'Crear nuevo proyecto' }}
             </h2>
             <button type="button" wire:click="cerrar" class="text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300" aria-label="Cerrar">
                 <x-icon name="x" class="h-6 w-6" />
@@ -48,16 +48,33 @@
                     <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Cliente</label>
                     <button type="button" wire:click="crearNuevoCliente" class="inline-flex items-center gap-1 text-xs font-semibold text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300">
                         <x-icon name="plus" class="h-3.5 w-3.5" />
-                        Crear Nuevo Cliente
+                        Crear nuevo cliente
                     </button>
                 </div>
                 <select wire:model="clientId" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
-                    <option value="">Seleccionar Cliente Existente</option>
+                    <option value="">Seleccionar cliente existente</option>
                     @foreach ($clientes as $cliente)
                         <option value="{{ $cliente->id }}">{{ $cliente->name }}</option>
                     @endforeach
                 </select>
                 @error('clientId') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Responsables asignados</label>
+                <div class="mt-1.5 max-h-36 overflow-y-auto rounded-xl border border-gray-200 dark:border-gray-600 p-3 space-y-2">
+                    @forelse ($usuarios as $usuario)
+                        <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                            <input type="checkbox" wire:model="assignedUserIds" value="{{ $usuario->id }}" class="rounded border-gray-300 text-primary-500 focus:ring-primary-400 dark:border-gray-600 dark:bg-gray-900">
+                            {{ $usuario->name }}
+                            <span class="text-xs text-gray-400">({{ $usuario->role === 'admin' ? 'Administrador' : 'Empleado' }})</span>
+                        </label>
+                    @empty
+                        <p class="text-xs text-gray-400">No hay usuarios activos disponibles.</p>
+                    @endforelse
+                </div>
+                <p class="mt-1 text-xs text-gray-400">Solo los responsables asignados (y el administrador) podrán ver este proyecto.</p>
+                @error('assignedUserIds') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -122,6 +139,43 @@
                 @error('description') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
             </div>
 
+            @if (! $projectId)
+                {{--
+                    Hitos iniciales: solo al CREAR. Al editar, el checklist de
+                    hitos ya existente se administra en la ficha del proyecto
+                    (App\Livewire\Proyectos\Ficha), no aquí.
+                --}}
+                <div>
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Hitos iniciales (opcional)</label>
+                        <button type="button" wire:click="agregarHitoRow" class="inline-flex items-center gap-1 text-xs font-semibold text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300">
+                            <x-icon name="plus" class="h-3.5 w-3.5" />
+                            Agregar hito
+                        </button>
+                    </div>
+                    <p class="mt-1 text-xs text-gray-400">Ej. Boceto inicial, Revisión con cliente, Entrega final...</p>
+
+                    <div class="mt-2 space-y-2">
+                        @foreach ($milestones as $index => $hito)
+                            <div wire:key="hito-row-{{ $index }}" class="flex items-center gap-2">
+                                <input
+                                    type="text"
+                                    wire:model="milestones.{{ $index }}.title"
+                                    placeholder="Nombre del hito"
+                                    class="w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                                >
+                                @if (count($milestones) > 1)
+                                    <button type="button" wire:click="quitarHitoRow({{ $index }})" class="shrink-0 text-gray-400 hover:text-red-600 dark:hover:text-red-400" aria-label="Quitar hito">
+                                        <x-icon name="x" class="h-4 w-4" />
+                                    </button>
+                                @endif
+                            </div>
+                            @error("milestones.{$index}.title") <p class="text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             <div class="flex items-center justify-between pt-2">
                 <p class="text-xs italic text-gray-400 max-w-xs">Al crear este proyecto, se notificará automáticamente al equipo asignado.</p>
                 <div class="flex items-center gap-3">
@@ -129,7 +183,7 @@
                         Cancelar
                     </button>
                     <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-primary-500 px-6 py-3 text-sm font-semibold text-white hover:bg-primary-600">
-                        {{ $projectId ? 'Actualizar proyecto' : 'Crear Nuevo Proyecto' }}
+                        {{ $projectId ? 'Actualizar proyecto' : 'Crear nuevo proyecto' }}
                         <x-icon name="{{ $projectId ? 'refresh' : 'arrow-right' }}" class="h-4 w-4" />
                     </button>
                 </div>

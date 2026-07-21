@@ -119,7 +119,7 @@
         .total-row .amount .value {
             font-size: 20px;
             font-weight: bold;
-            color: #f0653e;
+            color: #FD4F3F;
         }
         .footer {
             margin-top: 40px;
@@ -132,7 +132,7 @@
 <body>
     <div class="header">
         <div class="brand">
-            <img class="box" src="{{ public_path('images/logo-icon.png') }}" alt="Esbozo">
+            <img class="box" src="{{ public_path('images/logo-icon.svg') }}" alt="Esbozo">
             <span class="wordmark">ESBOZO</span>
         </div>
         <div class="meta">

@@ -348,6 +348,14 @@ class Index extends Component
             ? $ultimaFacturaPagada->updated_at->locale('es')->diffForHumans()
             : 'sin pagos registrados aún';
 
+        // "Del mes" = facturas marcadas pagadas dentro del mes en curso (mismo
+        // criterio temporal — updated_at — que ya usa $ingresosActualizadoHace).
+        $ingresosDelMes = (float) Invoice::where('status', 'pagada')
+            ->whereBetween('updated_at', [now()->startOfMonth(), now()->endOfMonth()])
+            ->sum('total');
+
+        $egresosTotales = (float) Expense::sum('amount');
+
         $egresosDelMes = (float) Expense::query()
             ->whereBetween('date', [now()->startOfMonth(), now()->endOfMonth()])
             ->sum('amount');
@@ -360,7 +368,9 @@ class Index extends Component
         return view('livewire.facturas.index', [
             'invoices' => $invoices,
             'ingresosTotales' => $ingresosTotales,
+            'ingresosDelMes' => $ingresosDelMes,
             'ingresosActualizadoHace' => $ingresosActualizadoHace,
+            'egresosTotales' => $egresosTotales,
             'egresosDelMes' => $egresosDelMes,
             'egresosRecientes' => $egresosRecientes,
         ]);

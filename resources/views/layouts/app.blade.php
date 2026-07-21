@@ -6,6 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>{{ config('app.name', 'Esbozo App') }}</title>
+        <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo-icon.svg') }}">
 
         {{-- Autenticado, la DB manda: se resincroniza la cookie `theme` (la
              leen los layouts guest server-side) por si difiere — p. ej. login

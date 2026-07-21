@@ -59,6 +59,17 @@ class NotificationsDropdown extends Component
         return null;
     }
 
+    /**
+     * Elimina (soft delete) una alert visible para este usuario desde el
+     * dropdown, sin marcarla como leída ni navegar.
+     */
+    public function eliminar(int $alertId): void
+    {
+        $alert = $this->alertsQuery()->find($alertId);
+
+        $alert?->delete();
+    }
+
     public function render()
     {
         /** @var Collection<int, Alert> $alerts */

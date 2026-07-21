@@ -54,4 +54,20 @@ class NotificationsDropdownTest extends TestCase
             ->test(NotificationsDropdown::class)
             ->assertViewHas('unreadCount', 2);
     }
+
+    public function test_eliminar_hace_soft_delete_y_no_afecta_a_otro_usuario(): void
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $mine = Alert::factory()->for($user)->create();
+        $ajena = Alert::factory()->for($otherUser)->create();
+
+        $component = Livewire::actingAs($user)->test(NotificationsDropdown::class);
+
+        $component->call('eliminar', $ajena->id);
+        $this->assertDatabaseHas('alerts', ['id' => $ajena->id, 'deleted_at' => null]);
+
+        $component->call('eliminar', $mine->id);
+        $this->assertSoftDeleted('alerts', ['id' => $mine->id]);
+    }
 }

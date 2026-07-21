@@ -36,6 +36,14 @@ class Ficha extends Component
 
     public function mount(Project $project): void
     {
+        // Mismo criterio de visibilidad que Proyectos\Index::baseQuery(): un
+        // empleado no-admin solo puede abrir la ficha de un proyecto donde
+        // aparece como responsable asignado (evita el acceso directo por URL
+        // a proyectos ajenos que el listado ya le oculta).
+        if (auth()->user()->role !== 'admin' && ! $project->assignedUsers()->where('users.id', auth()->id())->exists()) {
+            abort(403, 'No tienes permiso para ver este proyecto.');
+        }
+
         $this->project = $project;
     }
 
