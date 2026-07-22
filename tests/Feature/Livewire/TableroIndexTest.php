@@ -205,4 +205,67 @@ class TableroIndexTest extends TestCase
 
         $this->assertSame(42, $project->fresh()->progress);
     }
+
+    public function test_proyectos_por_estado_chart_is_not_shown_in_mi_tablero(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->get(route('tablero.index'))->assertDontSeeText('Proyectos por estado');
+    }
+
+    /**
+     * Brief: "la barra de búsqueda y creación de proyectos para el
+     * administrador" — igual que en Gestión de proyectos, el admin no debe
+     * depender de entrar por ahí para buscar/crear; un empleado no-admin no
+     * debe ver ninguno de los dos controles en su tablero.
+     */
+    public function test_search_bar_and_create_button_are_only_visible_to_admins(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $user = User::factory()->create();
+
+        $this->actingAs($admin)->get(route('tablero.index'))
+            ->assertSee('Buscar proyectos...')
+            ->assertSeeText('Proyecto');
+        $this->actingAs($user)->get(route('tablero.index'))
+            ->assertDontSee('Buscar proyectos...');
+    }
+
+    public function test_search_filters_the_boards_cards_by_project_name(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $match = Project::factory()->create(['name' => 'Rediseño Web 2.0', 'progress' => 0]);
+        $other = Project::factory()->create(['name' => 'Identity Branding', 'progress' => 0]);
+        $match->assignedUsers()->attach($admin->id);
+        $other->assignedUsers()->attach($admin->id);
+
+        Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->set('search', 'rediseño')
+            ->assertViewHas('columnas', function ($columnas) use ($match, $other) {
+                $ids = $columnas->flatten()->pluck('id')->all();
+
+                return in_array($match->id, $ids, true) && ! in_array($other->id, $ids, true);
+            });
+    }
+
+    public function test_crear_opens_the_project_form_modal_for_an_admin(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->call('crear')
+            ->assertSet('showFormModal', true);
+    }
+
+    public function test_crear_aborts_with_403_for_a_non_admin(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('crear')
+            ->assertForbidden();
+    }
 }

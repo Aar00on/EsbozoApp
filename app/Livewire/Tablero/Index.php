@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
@@ -39,6 +40,21 @@ class Index extends Component
     public ?int $tarjetaProjectId = null;
 
     public int $tarjetaModalNonce = 0;
+
+    /**
+     * Buscador por nombre de proyecto (admin-only en la vista, brief:
+     * "la barra de búsqueda y creación de proyectos para el administrador"
+     * — igual que en `App\Livewire\Proyectos\Index`, para que el admin no
+     * dependa de entrar por "Gestión de proyectos" para buscar/crear).
+     */
+    #[Url(as: 'q', except: '')]
+    public string $search = '';
+
+    public bool $showFormModal = false;
+
+    public int $formNonce = 0;
+
+    public ?string $flashMessage = null;
 
     /**
      * Las 4 columnas, en el orden en que deben aparecer de izquierda a
@@ -181,17 +197,51 @@ class Index extends Component
         $this->showTarjetaModal = false;
     }
 
+    /**
+     * Abre `ProyectoModal` en modo "crear" — mismo componente que usa
+     * `App\Livewire\Proyectos\Index`, reutilizado tal cual (maneja
+     * cliente/tablero/servicio/hitos/responsables por sí solo). Guardado
+     * server-side aparte del `@if (esAdmin)` de la vista: un no-admin no
+     * debe poder invocar esto ni manipulando el DOM/wire:click.
+     */
+    public function crear(): void
+    {
+        abort_if(auth()->user()->role !== 'admin', 403);
+
+        $this->formNonce++;
+        $this->showFormModal = true;
+    }
+
+    #[On('proyecto-guardado')]
+    public function onProyectoGuardado(int $projectId, bool $wasCreated): void
+    {
+        $this->showFormModal = false;
+        $this->flashMessage = $wasCreated ? 'Proyecto creado correctamente.' : 'Proyecto actualizado correctamente.';
+    }
+
+    #[On('cerrar-modal-proyecto')]
+    public function cerrarModalProyecto(): void
+    {
+        $this->showFormModal = false;
+    }
+
     public function render()
     {
         $projects = $this->boardOwner->assignedProjects()->with(['client', 'assignedUsers', 'labels'])->get();
+
+        if ($this->search !== '') {
+            $projects = $projects->filter(fn (Project $p) => str_contains(mb_strtolower($p->name), mb_strtolower($this->search)))->values();
+        }
 
         $columnas = collect(self::columnas())->mapWithKeys(fn (string $columna) => [
             $columna => $projects->filter(fn (Project $p) => self::columnaDe($p) === $columna)->values(),
         ]);
 
+        $esAdmin = auth()->user()->role === 'admin';
+
         return view('livewire.tablero.index', [
             'columnas' => $columnas,
-            'usuarios' => auth()->user()->role === 'admin' ? $this->usuariosDisponibles() : null,
+            'usuarios' => $esAdmin ? $this->usuariosDisponibles() : null,
         ]);
     }
 }

@@ -179,4 +179,41 @@ class ProyectosIndexTest extends TestCase
             ->test(Index::class)
             ->assertViewHas('projects', fn ($projects) => $projects->total() === 3);
     }
+
+    public function test_proyectos_por_estado_chart_is_only_visible_to_admins(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $user = User::factory()->create();
+
+        $this->actingAs($admin)->get(route('proyectos.index'))->assertSeeText('Proyectos por estado');
+        $this->actingAs($user)->get(route('proyectos.index'))->assertDontSeeText('Proyectos por estado');
+    }
+
+    public function test_proyectos_por_estado_cuenta_segun_el_accessor_status_calculado(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        // Completado: progreso 100, sin due_date en el pasado.
+        Project::factory()->create(['progress' => 100, 'due_date' => now()->addMonth(), 'in_review' => false]);
+        // En progreso: progreso 50.
+        Project::factory()->create(['progress' => 50, 'due_date' => now()->addMonth(), 'in_review' => false]);
+        // Pendiente: progreso 0.
+        Project::factory()->create(['progress' => 0, 'due_date' => now()->addMonth(), 'in_review' => false]);
+        // Revisión: in_review true, due_date futura.
+        Project::factory()->create(['progress' => 40, 'due_date' => now()->addMonth(), 'in_review' => true]);
+        // Atrasado: due_date pasada, progreso incompleto.
+        Project::factory()->create(['progress' => 30, 'due_date' => now()->subWeek(), 'in_review' => false]);
+
+        Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->assertViewHas('proyectosPorEstado', function (array $data) {
+                $porLabel = array_combine($data['labels'], $data['values']);
+
+                return $porLabel['Completado'] === 1
+                    && $porLabel['En progreso'] === 1
+                    && $porLabel['Pendiente'] === 1
+                    && $porLabel['Revisión'] === 1
+                    && $porLabel['Atrasado'] === 1;
+            });
+    }
 }

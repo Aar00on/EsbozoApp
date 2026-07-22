@@ -383,6 +383,32 @@ class ProyectoModalTest extends TestCase
         $this->assertSame('web', $fresh->slug);
     }
 
+    /**
+     * Brief: al crear una tarjeta nueva directamente desde "Mi tablero", el
+     * dueño de ese tablero debe quedar preasignado — si no, la tarjeta no
+     * aparecería en el tablero desde el que se creó.
+     */
+    public function test_preasignar_usuario_id_preselects_that_user_when_creating(): void
+    {
+        $admin = User::factory()->create();
+        $empleado = User::factory()->create();
+
+        Livewire::actingAs($admin)
+            ->test(ProyectoModal::class, ['preasignarUsuarioId' => $empleado->id])
+            ->assertSet('assignedUserIds', [$empleado->id]);
+    }
+
+    public function test_preasignar_usuario_id_is_ignored_when_editing(): void
+    {
+        $admin = User::factory()->create();
+        $empleado = User::factory()->create();
+        $project = Project::factory()->create();
+
+        Livewire::actingAs($admin)
+            ->test(ProyectoModal::class, ['projectId' => $project->id, 'preasignarUsuarioId' => $empleado->id])
+            ->assertSet('assignedUserIds', []);
+    }
+
     public function test_renaming_a_service_updates_the_label_shown_for_existing_projects(): void
     {
         $user = User::factory()->create();

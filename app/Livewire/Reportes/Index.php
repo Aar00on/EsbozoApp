@@ -5,7 +5,6 @@ namespace App\Livewire\Reportes;
 use App\Models\Client;
 use App\Models\Expense;
 use App\Models\Invoice;
-use App\Models\Project;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -27,14 +26,6 @@ use Livewire\Component;
 class Index extends Component
 {
     /**
-     * Los 5 estados calculados de `Project::status` en el orden fijo en que
-     * deben aparecer en la dona (incluso si algún estado tiene 0 proyectos).
-     *
-     * @var array<int, string>
-     */
-    private const PROJECT_STATUSES = ['Atrasado', 'Revisión', 'Pendiente', 'En progreso', 'Completado'];
-
-    /**
      * Los 5 valores crudos de la columna `Invoice.status`, mismo criterio.
      *
      * @var array<int, string>
@@ -52,13 +43,6 @@ class Index extends Component
      * @var array<string, string>
      */
     private const STATUS_COLORS = [
-        // Proyectos.
-        'Atrasado' => '#dc2626',      // red-600
-        'Revisión' => '#d97706',      // amber-600
-        'Pendiente' => '#d97706',     // amber-600 (Badge ya comparte este color con "Revisión" — heredado, no es nuevo)
-        'En progreso' => '#2563eb',   // blue-600
-        'Completado' => '#059669',    // emerald-600
-
         // Facturas (valores crudos de columna).
         'pagada' => '#059669',        // emerald-600
         'pendiente' => '#d97706',     // amber-600
@@ -100,7 +84,6 @@ class Index extends Component
         return view('livewire.reportes.index', [
             'resumen' => $this->resumen(),
             'ingresosPorMes' => $this->ingresosPorMes(),
-            'proyectosPorEstado' => $this->proyectosPorEstado(),
             'facturasPorEstado' => $this->facturasPorEstado(),
             'topClientes' => $this->topClientes(),
         ]);
@@ -162,27 +145,6 @@ class Index extends Component
         }
 
         return ['labels' => $labels, 'values' => $values];
-    }
-
-    /**
-     * Proyectos por estado (dona): distribución de `Project::status`
-     * (accessor calculado, ver `App\Models\Project`) — no se reimplementa la
-     * fórmula de 5 niveles, solo se cuenta. Como el status no es columna, se
-     * trae la colección completa (no eliminada) y se cuenta en memoria, mismo
-     * patrón que `App\Livewire\Dashboard::activeProjects()`.
-     *
-     * @return array{labels: array<int, string>, values: array<int, int>, colors: array<int, string>}
-     */
-    private function proyectosPorEstado(): array
-    {
-        $conteos = Project::all()
-            ->countBy(fn (Project $project): string => $project->status);
-
-        $labels = self::PROJECT_STATUSES;
-        $values = array_map(fn (string $estado): int => (int) ($conteos[$estado] ?? 0), $labels);
-        $colors = array_map(fn (string $estado): string => self::STATUS_COLORS[$estado], $labels);
-
-        return ['labels' => $labels, 'values' => $values, 'colors' => $colors];
     }
 
     /**

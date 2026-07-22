@@ -14,6 +14,55 @@
         Volver a proyectos
     </a>
 
+    {{--
+        Proyectos por estado (dona, admin-only): mismo bloque que
+        resources/views/livewire/proyectos/index.blade.php — se repite aquí
+        para que el admin la vea también si entra directo por "Tablero" en
+        vez de por "Gestión de proyectos" (ver Project::estadisticasPorEstado()).
+        Mismo footgun de Chart.js/Alpine ya documentado ahí: la guarda
+        `Chart.getChart(canvas)?.destroy()` evita instancias duplicadas.
+    --}}
+    <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
+        <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Proyectos por estado</h2>
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Distribución según Project::status (todos los proyectos, sin filtros).</p>
+
+        <div
+            wire:ignore
+            class="mt-6 h-72"
+            x-data="{
+                init() {
+                    const previo = Chart.getChart(this.$refs.canvas);
+                    if (previo) {
+                        previo.destroy();
+                    }
+
+                    const theme = window.esbozoChartTheme();
+
+                    new Chart(this.$refs.canvas, {
+                        type: 'doughnut',
+                        data: {
+                            labels: @js($proyectosPorEstado['labels']),
+                            datasets: [{
+                                data: @js($proyectosPorEstado['values']),
+                                backgroundColor: @js($proyectosPorEstado['colors']),
+                                borderWidth: 0,
+                            }],
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { position: 'bottom', labels: { color: theme.legend } } },
+                        },
+                    });
+                },
+            }"
+            x-init="init()"
+            @theme-changed.window="init()"
+        >
+            <canvas x-ref="canvas"></canvas>
+        </div>
+    </div>
+
     <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
         {{-- Filtro + gestión de tableros nombrados --}}
         <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-4 flex-1">

@@ -15,11 +15,10 @@ use Livewire\Component;
 /**
  * Tablero "macro" del administrador (ruta `/proyectos/tablero`, admin-only):
  * TODOS los proyectos, sin importar quién esté asignado — a diferencia de
- * `App\Livewire\Tablero\Index` (que filtra por `assignedUsers`). Reemplaza
- * la dona "Proyectos por Estado" que antes vivía en Reportes (brief: "la
- * sección de proyectos por estado debe estar dentro de proyectos... y solo
- * sea visible para el administrador") por una versión interactiva: mismas 4
- * columnas, con drag & drop real.
+ * `App\Livewire\Tablero\Index` (que filtra por `assignedUsers`). También
+ * muestra la dona "Proyectos por Estado" (ver `Project::estadisticasPorEstado()`)
+ * para que el admin la vea sin importar si entró por Proyectos o por "Mi
+ * tablero" directamente.
  *
  * También es donde el admin crea/renombra tableros nombrados (brief:
  * "añadir la opción de agregar más tableros y cambiar nombre a los ya
@@ -125,6 +124,7 @@ class TableroAdmin extends Component
             'columnas' => $columnas,
             'tableros' => $this->tableros(),
             'empleados' => $this->empleados(),
+            'proyectosPorEstado' => Project::estadisticasPorEstado(),
         ]);
     }
 }

@@ -96,4 +96,11 @@ class TableroAdminTest extends TestCase
 
         $this->assertSame(100, $project->fresh()->progress);
     }
+
+    public function test_proyectos_por_estado_chart_is_shown_here_too(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->get(route('proyectos.tablero'))->assertSeeText('Proyectos por estado');
+    }
 }

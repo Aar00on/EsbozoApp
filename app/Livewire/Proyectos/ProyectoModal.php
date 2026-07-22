@@ -89,7 +89,7 @@ class ProyectoModal extends Component
      */
     public int $clienteModalNonce = 0;
 
-    public function mount(?int $projectId = null): void
+    public function mount(?int $projectId = null, ?int $preasignarUsuarioId = null): void
     {
         $this->projectId = $projectId;
 
@@ -99,6 +99,14 @@ class ProyectoModal extends Component
             // mismo criterio que la migración de backfill (ver
             // 2026_07_22_000004_add_board_id_and_notes_to_projects_table).
             $this->boardId = Board::firstOrCreate(['name' => 'General'])->id;
+
+            // Al crear una tarjeta nueva directamente desde "Mi tablero"
+            // (App\Livewire\Tablero\Index), el dueño de ese tablero debe
+            // quedar asignado de una vez — si no, la tarjeta recién creada
+            // no aparecería en el tablero desde el que se creó.
+            if ($preasignarUsuarioId !== null) {
+                $this->assignedUserIds = [$preasignarUsuarioId];
+            }
 
             return;
         }

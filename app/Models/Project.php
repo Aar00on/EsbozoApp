@@ -168,6 +168,38 @@ class Project extends Model
     }
 
     /**
+     * Distribución global de proyectos por estado (dona) — fuente única
+     * reutilizada por `Proyectos\Index`, `Proyectos\TableroAdmin` y
+     * `Tablero\Index` para que la gráfica sea idéntica sin importar desde
+     * qué pantalla entre el administrador (brief: "corrige eso para que
+     * aparezca siempre desde el administrador"). Colores hex sincronizados
+     * a mano con `App\View\Components\Badge::MAP` (Chart.js no puede
+     * consumir clases Tailwind directamente).
+     *
+     * @return array{labels: array<int, string>, values: array<int, int>, colors: array<int, string>}
+     */
+    public static function estadisticasPorEstado(): array
+    {
+        $estados = ['Atrasado', 'Revisión', 'Pendiente', 'En progreso', 'Completado'];
+
+        $colores = [
+            'Atrasado' => '#dc2626',      // red-600
+            'Revisión' => '#d97706',      // amber-600
+            'Pendiente' => '#d97706',     // amber-600 (Badge ya comparte este color con "Revisión")
+            'En progreso' => '#2563eb',   // blue-600
+            'Completado' => '#059669',    // emerald-600
+        ];
+
+        $conteos = self::all()->countBy(fn (Project $project): string => $project->status);
+
+        return [
+            'labels' => $estados,
+            'values' => array_map(fn (string $estado): int => (int) ($conteos[$estado] ?? 0), $estados),
+            'colors' => array_map(fn (string $estado): string => $colores[$estado], $estados),
+        ];
+    }
+
+    /**
      * Recalcula `progress` a partir de los hitos actuales del proyecto:
      * hitos completados / total hitos * 100 (0 hitos => 0%).
      */

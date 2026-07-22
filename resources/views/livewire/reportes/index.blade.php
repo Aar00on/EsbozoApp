@@ -154,23 +154,6 @@
             </div>
         </div>
 
-        {{-- "Proyectos por estado" se movió a Proyectos (brief: solo
-             visible para el administrador) como tablero interactivo, no una
-             dona estática — ver App\Livewire\Proyectos\TableroAdmin. --}}
-        @if (auth()->user()->role === 'admin')
-            <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 flex flex-col items-start justify-center">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-500 text-white">
-                    <x-icon name="compass" class="h-5 w-5" />
-                </span>
-                <h2 class="mt-4 text-lg font-bold text-gray-900 dark:text-gray-100">Proyectos por estado</h2>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Ahora es un tablero interactivo dentro de Proyectos, con arrastrar y soltar.</p>
-                <a href="{{ route('proyectos.tablero') }}" class="mt-4 inline-flex items-center gap-2 rounded-full bg-primary-500 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-600">
-                    Ver tablero de proyectos
-                    <x-icon name="arrow-right" class="h-4 w-4" />
-                </a>
-            </div>
-        @endif
-
         {{-- Facturas por estado --}}
         <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
             <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Facturas por estado</h2>

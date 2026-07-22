@@ -257,6 +257,7 @@ class Index extends Component
 
         return view('livewire.proyectos.index', [
             'projects' => $paginated,
+            'proyectosPorEstado' => Project::estadisticasPorEstado(),
         ]);
     }
 }

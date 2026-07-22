@@ -48,6 +48,42 @@
         @endif
     </div>
 
+    {{--
+        Buscador + creación de proyectos (admin-only, brief: "la barra de
+        búsqueda y creación de proyectos para el administrador" — igual que
+        en Gestión de proyectos, para que el admin no dependa de entrar por
+        ahí para buscar/crear). $usuarios solo llega no-null cuando el
+        visitante es admin (ver App\Livewire\Tablero\Index::render()).
+    --}}
+    @if ($usuarios)
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="relative">
+                <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
+                <input
+                    type="search"
+                    wire:model.live.debounce.400ms="search"
+                    placeholder="Buscar proyectos..."
+                    class="w-full sm:w-72 rounded-full border border-gray-200 bg-gray-50 py-2 pl-9 pr-4 text-sm text-gray-700 placeholder:text-gray-400 focus:border-primary-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-100 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:bg-gray-900 dark:focus:ring-primary-500"
+                >
+            </div>
+
+            <button type="button" wire:click="crear" class="inline-flex items-center justify-center gap-2 rounded-full bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-600 transition">
+                <x-icon name="plus" class="h-4 w-4" />
+                Proyecto
+            </button>
+        </div>
+    @endif
+
+    @if ($flashMessage)
+        <div
+            x-data
+            x-init="setTimeout(() => $wire.set('flashMessage', null), 4000)"
+            class="rounded-2xl bg-emerald-50 px-5 py-3 text-sm font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+        >
+            {{ $flashMessage }}
+        </div>
+    @endif
+
     <div class="-mx-6 sm:mx-0 overflow-x-auto pb-4">
         <div class="flex gap-4 px-6 sm:px-0 items-start" style="min-width: max-content;">
             @foreach ($columnas as $columna => $proyectos)
@@ -161,6 +197,19 @@
         <livewire:tablero.tarjeta-modal
             :project-id="$tarjetaProjectId"
             :key="'tarjeta-modal-'.$tarjetaProjectId.'-'.$tarjetaModalNonce"
+        />
+    @endif
+
+    {{--
+        ProyectoModal anidado (mismo componente que usa Proyectos\Index) —
+        DEBE vivir dentro de este mismo <div> raíz, no como hermano después
+        de su cierre (footgun ya documentado en
+        resources/views/livewire/proyectos/index.blade.php).
+    --}}
+    @if ($showFormModal)
+        <livewire:proyectos.proyecto-modal
+            :preasignar-usuario-id="$boardOwner->id"
+            :key="'proyecto-modal-tablero-'.$formNonce"
         />
     @endif
 </div>

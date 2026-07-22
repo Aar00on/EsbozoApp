@@ -6,7 +6,6 @@ use App\Livewire\Reportes\Index;
 use App\Models\Client;
 use App\Models\Expense;
 use App\Models\Invoice;
-use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -76,34 +75,6 @@ class ReportesIndexTest extends TestCase
 
         Livewire::test(Index::class)
             ->assertViewHas('ingresosPorMes', fn (array $data) => array_sum($data['values']) === 0.0);
-    }
-
-    public function test_proyectos_por_estado_cuenta_segun_el_accessor_status_calculado(): void
-    {
-        $this->login();
-        $client = Client::factory()->create();
-
-        // Completado: progreso 100, sin due_date en el pasado.
-        Project::factory()->create(['client_id' => $client->id, 'progress' => 100, 'due_date' => now()->addMonth(), 'in_review' => false]);
-        // En progreso: progreso 50.
-        Project::factory()->create(['client_id' => $client->id, 'progress' => 50, 'due_date' => now()->addMonth(), 'in_review' => false]);
-        // Pendiente: progreso 0.
-        Project::factory()->create(['client_id' => $client->id, 'progress' => 0, 'due_date' => now()->addMonth(), 'in_review' => false]);
-        // Revisión: in_review true, due_date futura.
-        Project::factory()->create(['client_id' => $client->id, 'progress' => 40, 'due_date' => now()->addMonth(), 'in_review' => true]);
-        // Atrasado: due_date pasada, progreso incompleto.
-        Project::factory()->create(['client_id' => $client->id, 'progress' => 30, 'due_date' => now()->subWeek(), 'in_review' => false]);
-
-        Livewire::test(Index::class)
-            ->assertViewHas('proyectosPorEstado', function (array $data) {
-                $porLabel = array_combine($data['labels'], $data['values']);
-
-                return $porLabel['Completado'] === 1
-                    && $porLabel['En progreso'] === 1
-                    && $porLabel['Pendiente'] === 1
-                    && $porLabel['Revisión'] === 1
-                    && $porLabel['Atrasado'] === 1;
-            });
     }
 
     public function test_facturas_por_estado_cuenta_por_columna_status(): void
@@ -200,12 +171,12 @@ class ReportesIndexTest extends TestCase
         $response->assertSeeText('Top 5 clientes por facturación');
     }
 
-    public function test_proyectos_por_estado_link_is_only_shown_to_admins(): void
+    public function test_proyectos_por_estado_is_no_longer_shown_in_reportes(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $user = User::factory()->create(['role' => 'user']);
 
-        $this->actingAs($admin)->get(route('reportes.index'))->assertSeeText('Proyectos por estado');
-        $this->actingAs($user)->get(route('reportes.index'))->assertDontSeeText('Proyectos por estado');
+        // La gráfica se movió a Proyectos (brief: "no debe estar en
+        // finanzas... debía moverse a proyectos") — ver ProyectosIndexTest.
+        $this->actingAs($admin)->get(route('reportes.index'))->assertDontSeeText('Proyectos por estado');
     }
 }
