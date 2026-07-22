@@ -4,6 +4,7 @@ namespace Tests\Feature\Livewire;
 
 use App\Livewire\Reportes\Index;
 use App\Models\Client;
+use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Project;
 use App\Models\User;
@@ -175,16 +176,15 @@ class ReportesIndexTest extends TestCase
         Invoice::factory()->create(['client_id' => $client->id, 'status' => 'pendiente', 'total' => 100]);
         Invoice::factory()->create(['client_id' => $client->id, 'status' => 'anulada', 'total' => 9999]);
 
-        $proyectoCaro = Project::factory()->create(['client_id' => $client->id, 'name' => 'Proyecto Caro', 'estimated_cost' => 15000]);
-        Project::factory()->create(['client_id' => $client->id, 'name' => 'Proyecto Barato', 'estimated_cost' => 500]);
+        Expense::factory()->create(['amount' => 250]);
+        Expense::factory()->create(['amount' => 50]);
 
         Livewire::test(Index::class)
-            ->assertViewHas('resumen', function (array $resumen) use ($proyectoCaro) {
+            ->assertViewHas('resumen', function (array $resumen) {
                 return $resumen['ingresosTotales'] === 400.0
                     && $resumen['totalFacturadoHistorico'] === 500.0 // 400 + 100, sin la anulada
                     && $resumen['clienteTopNombre'] === 'Cliente Rentable'
-                    && $resumen['proyectoTopNombre'] === $proyectoCaro->name
-                    && (float) $resumen['proyectoTopMonto'] === 15000.0;
+                    && (float) $resumen['egresosTotales'] === 300.0;
             });
     }
 
@@ -195,9 +195,17 @@ class ReportesIndexTest extends TestCase
         $response = $this->get(route('reportes.index'));
 
         $response->assertOk();
-        $response->assertSeeText('Ingresos por Mes');
-        $response->assertSeeText('Proyectos por Estado');
-        $response->assertSeeText('Facturas por Estado');
-        $response->assertSeeText('Top 5 Clientes por Facturación');
+        $response->assertSeeText('Ingresos por mes');
+        $response->assertSeeText('Facturas por estado');
+        $response->assertSeeText('Top 5 clientes por facturación');
+    }
+
+    public function test_proyectos_por_estado_link_is_only_shown_to_admins(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $user = User::factory()->create(['role' => 'user']);
+
+        $this->actingAs($admin)->get(route('reportes.index'))->assertSeeText('Proyectos por estado');
+        $this->actingAs($user)->get(route('reportes.index'))->assertDontSeeText('Proyectos por estado');
     }
 }

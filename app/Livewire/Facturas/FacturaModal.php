@@ -52,6 +52,12 @@ class FacturaModal extends Component
 
     public string $dueDate = '';
 
+    /**
+     * Fecha en la que el equipo planea dar seguimiento/cobrar la factura —
+     * distinta de `dueDate` (vencimiento). Opcional.
+     */
+    public string $scheduledCollectionDate = '';
+
     public string $paymentMethod = 'transferencia';
 
     public string $currency = 'USD';
@@ -95,6 +101,7 @@ class FacturaModal extends Component
         $this->clientCountry = $invoice->client_country;
         $this->issueDate = $invoice->issue_date->format('Y-m-d');
         $this->dueDate = $invoice->due_date?->format('Y-m-d') ?? '';
+        $this->scheduledCollectionDate = $invoice->scheduled_collection_date?->format('Y-m-d') ?? '';
         $this->paymentMethod = $invoice->payment_method;
         $this->currency = $invoice->currency;
 
@@ -249,6 +256,7 @@ class FacturaModal extends Component
             'clientCountry' => ['required', 'string', 'max:255'],
             'issueDate' => ['required', 'date'],
             'dueDate' => ['nullable', 'date', 'after_or_equal:issueDate'],
+            'scheduledCollectionDate' => ['nullable', 'date'],
             'paymentMethod' => ['required', Rule::in(['transferencia', 'efectivo', 'tarjeta', 'otro'])],
             'currency' => ['required', Rule::in(['USD', 'MXN', 'COP', 'EUR'])],
             'items' => ['required', 'array', 'min:1'],
@@ -276,6 +284,7 @@ class FacturaModal extends Component
             'clientCountry.required' => 'El país es obligatorio.',
             'issueDate.required' => 'La fecha de pedido es obligatoria.',
             'dueDate.after_or_equal' => 'La fecha de vencimiento no puede ser anterior a la fecha de pedido.',
+            'scheduledCollectionDate.date' => 'Ingresa una fecha de cobro válida.',
             'items.required' => 'Agrega al menos un servicio a facturar.',
             'items.min' => 'Agrega al menos un servicio a facturar.',
             'items.*.description.required' => 'La descripción del servicio es obligatoria.',
@@ -300,6 +309,7 @@ class FacturaModal extends Component
             'client_country' => $this->clientCountry,
             'issue_date' => $this->issueDate,
             'due_date' => $this->dueDate !== '' ? $this->dueDate : null,
+            'scheduled_collection_date' => $this->scheduledCollectionDate !== '' ? $this->scheduledCollectionDate : null,
             'payment_method' => $this->paymentMethod,
             'currency' => $this->currency,
         ];

@@ -10,7 +10,7 @@
 
     1. Cualquier <x-slot name="search">/<x-slot name="actions"> vive FUERA
        del wire:id (terminan dentro de <x-app-header>). Por eso el buscador y
-       "Añadir nueva factura" están DENTRO del <div> raíz de abajo.
+       "+ Factura" están DENTRO del <div> raíz de abajo.
     2. Los bloques @if de los modales (FacturaModal, ExpenseModal, y los dos
        de confirmar eliminación) deben vivir DENTRO del único <div> raíz.
 
@@ -19,38 +19,23 @@
     visualmente en /browse que agregar/quitar fila y el total en vivo
     reaccionan de verdad en el DOM, no solo en Livewire::test(...)->html().
 --}}
-<x-slot name="title">Facturación y finanzas</x-slot>
-<x-slot name="subtitle">Tabla de facturación</x-slot>
+<x-slot name="title">Finanzas</x-slot>
+<x-slot name="subtitle">Ingresos, egresos y reportes de Esbozo</x-slot>
 
 <div class="space-y-6">
-    {{-- Nómina es un apartado dentro de Facturación y finanzas — mismas
-         "pestañas" visuales entre las dos páginas. --}}
+    {{-- Ingresos / Egresos / Reportes — Reportes es un link a su propia
+         página (gráficas Chart.js independientes); Ingresos/Egresos son
+         estados del mismo componente ($tab), ver docblock de la clase. --}}
     <div class="flex items-center gap-1 rounded-full bg-gray-100 dark:bg-gray-700/50 p-1 text-sm font-semibold w-fit">
-        <span class="rounded-full bg-white dark:bg-gray-800 px-4 py-1.5 text-gray-900 dark:text-gray-100 shadow-sm">
-            Facturas
-        </span>
-        @if (auth()->user()->role === 'admin')
-            <a href="{{ route('nomina.index') }}" class="rounded-full px-4 py-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
-                Nómina
-            </a>
-        @endif
-    </div>
-
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div class="relative">
-            <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
-            <input
-                type="search"
-                wire:model.live.debounce.400ms="search"
-                placeholder="Buscar facturas..."
-                class="w-full sm:w-72 rounded-full border border-gray-200 bg-gray-50 py-2 pl-9 pr-4 text-sm text-gray-700 placeholder:text-gray-400 focus:border-primary-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-100 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:bg-gray-900 dark:focus:ring-primary-500/30"
-            >
-        </div>
-
-        <button type="button" wire:click="crear" class="inline-flex items-center justify-center gap-2 rounded-full bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-600 transition">
-            <x-icon name="plus" class="h-4 w-4" />
-            Añadir nueva factura
+        <button type="button" wire:click="verIngresos" class="rounded-full px-4 py-1.5 transition {{ $tab === 'ingresos' ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200' }}">
+            Ingresos
         </button>
+        <button type="button" wire:click="verEgresos" class="rounded-full px-4 py-1.5 transition {{ $tab === 'egresos' ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200' }}">
+            Egresos
+        </button>
+        <a href="{{ route('reportes.index') }}" class="rounded-full px-4 py-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+            Reportes
+        </a>
     </div>
 
     @if ($flashMessage)
@@ -63,61 +48,55 @@
         </div>
     @endif
 
-    {{-- Tarjetas Ingresos / Egresos + mini-CRUD de egresos --}}
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-6">
-            <div class="flex items-start justify-between">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-500 text-white">
-                    <x-icon name="wallet" class="h-5 w-5" />
-                </span>
-            </div>
-            <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Ingresos totales</p>
-            <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">${{ number_format($ingresosTotales, 2) }}</p>
-            <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Actualizado {{ $ingresosActualizadoHace }}</p>
-            <div class="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-3">
-                <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Ingresos del mes</span>
-                <span class="text-sm font-bold text-gray-900 dark:text-gray-100">${{ number_format($ingresosDelMes, 2) }}</span>
-            </div>
+    @if ($tab === 'ingresos')
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="relative">
+            <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
+            <input
+                type="search"
+                wire:model.live.debounce.400ms="search"
+                placeholder="Buscar facturas..."
+                class="w-full sm:w-72 rounded-full border border-gray-200 bg-gray-50 py-2 pl-9 pr-4 text-sm text-gray-700 placeholder:text-gray-400 focus:border-primary-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-100 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:bg-gray-900 dark:focus:ring-primary-500/30"
+            >
         </div>
 
-        <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-6">
-            <div class="flex items-start justify-between">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-500 text-white">
-                    <x-icon name="wallet" class="h-5 w-5" />
-                </span>
-                <button type="button" wire:click="crearEgreso" class="inline-flex items-center gap-1 rounded-full border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700/50">
-                    <x-icon name="plus" class="h-3.5 w-3.5" />
-                    Registrar egreso
-                </button>
+        <div class="flex items-center gap-2">
+            {{-- Toggle de divisa: USD/COP, solo de presentación (los montos
+                 se guardan siempre en USD). --}}
+            <div class="flex items-center gap-1 rounded-full border border-gray-200 dark:border-gray-700 p-1 text-xs font-semibold">
+                <button type="button" wire:click="usarUsd" class="rounded-full px-3 py-1.5 {{ $moneda === 'USD' ? 'bg-primary-500 text-white' : 'text-gray-500 dark:text-gray-400' }}">USD</button>
+                <button type="button" wire:click="usarCop" class="rounded-full px-3 py-1.5 {{ $moneda === 'COP' ? 'bg-primary-500 text-white' : 'text-gray-500 dark:text-gray-400' }}">COP</button>
             </div>
-            <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Egresos del mes</p>
-            <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">${{ number_format($egresosDelMes, 2) }}</p>
-            <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Proyectado para fin de mes</p>
-            <div class="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-3">
-                <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Egresos totales</span>
-                <span class="text-sm font-bold text-gray-900 dark:text-gray-100">${{ number_format($egresosTotales, 2) }}</span>
-            </div>
+            <a href="{{ route('facturas.reporte.pdf') }}" class="inline-flex items-center gap-1 rounded-full border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700/50">
+                <x-icon name="download" class="h-3.5 w-3.5" />
+                Reporte PDF
+            </a>
+            <button type="button" wire:click="crear" class="inline-flex items-center justify-center gap-2 rounded-full bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-600 transition">
+                <x-icon name="plus" class="h-4 w-4" />
+                Factura
+            </button>
+        </div>
+    </div>
 
-            @if ($egresosRecientes->isNotEmpty())
-                <div class="mt-4 max-h-32 space-y-1 overflow-y-auto divide-y divide-gray-50 dark:divide-gray-700 border-t border-gray-100 dark:border-gray-700 pt-2">
-                    @foreach ($egresosRecientes as $expense)
-                        <div wire:key="expense-row-{{ $expense->id }}" class="flex items-center justify-between gap-2 py-1.5 text-sm">
-                            <span class="truncate text-gray-600 dark:text-gray-300">{{ $expense->concept }} · {{ $expense->date->format('d M') }}</span>
-                            <span class="flex shrink-0 items-center gap-2">
-                                <span class="font-semibold text-gray-900 dark:text-gray-100">${{ number_format((float) $expense->amount, 2) }}</span>
-                                <button type="button" wire:click="editarEgreso({{ $expense->id }})" class="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" aria-label="Editar egreso">
-                                    <x-icon name="pencil" class="h-3.5 w-3.5" />
-                                </button>
-                                <button type="button" wire:click="confirmarEliminarEgreso({{ $expense->id }})" class="text-gray-400 hover:text-red-600 dark:hover:text-red-400" aria-label="Eliminar egreso">
-                                    <x-icon name="trash" class="h-3.5 w-3.5" />
-                                </button>
-                            </span>
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <p class="mt-4 text-xs text-gray-400 border-t border-gray-100 dark:border-gray-700 pt-3">Sin egresos registrados este mes.</p>
-            @endif
+    @if ($moneda === 'COP' && ! $tasaCambio)
+        <p class="text-xs italic text-gray-400">Aún no hay un tipo de cambio sincronizado — mostrando USD mientras tanto.</p>
+    @elseif ($moneda === 'COP')
+        <p class="text-xs text-gray-400">Tipo de cambio: 1 USD ≈ {{ number_format((float) $tasaCambio->usd_to_cop, 2) }} COP (actualizado {{ $tasaCambio->created_at->locale('es')->diffForHumans() }}).</p>
+    @endif
+
+    {{-- Tarjeta de Ingresos --}}
+    <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-6 max-w-md">
+        <div class="flex items-start justify-between">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-500 text-white">
+                <x-icon name="wallet" class="h-5 w-5" />
+            </span>
+        </div>
+        <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Ingresos totales</p>
+        <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $this->formatearMonto($ingresosTotales) }}</p>
+        <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Actualizado {{ $ingresosActualizadoHace }}</p>
+        <div class="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-3">
+            <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Ingresos del mes</span>
+            <span class="text-sm font-bold text-gray-900 dark:text-gray-100">{{ $this->formatearMonto($ingresosDelMes) }}</span>
         </div>
     </div>
 
@@ -202,7 +181,7 @@
                             </td>
                             <td class="px-6 py-4 text-gray-500 dark:text-gray-400">{{ $invoice->issue_date->format('d M Y') }}</td>
                             <td class="px-6 py-4"><x-badge :status="$invoice->status" /></td>
-                            <td class="px-6 py-4 font-semibold text-gray-900 dark:text-gray-100">${{ number_format((float) $invoice->total, 2) }}</td>
+                            <td class="px-6 py-4 font-semibold text-gray-900 dark:text-gray-100">{{ $this->formatearMonto((float) $invoice->total) }}</td>
                             <td class="px-6 py-4">
                                 <div class="flex items-center justify-end gap-1">
                                     @if (in_array($invoice->status, ['pendiente', 'vencida', 'en_progreso'], true))
@@ -302,6 +281,73 @@
             </div>
         @endif
     </div>
+    @endif{{-- fin @if ($tab === 'ingresos') --}}
+
+    @if ($tab === 'egresos')
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-6">
+            <div class="flex items-start justify-between">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-500 text-white">
+                    <x-icon name="wallet" class="h-5 w-5" />
+                </span>
+                <button type="button" wire:click="crearEgreso" class="inline-flex items-center gap-1 rounded-full border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700/50">
+                    <x-icon name="plus" class="h-3.5 w-3.5" />
+                    Registrar egreso
+                </button>
+            </div>
+            <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Gastos del mes</p>
+            <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">${{ number_format($egresosDelMes, 2) }}</p>
+            <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Proyectado para fin de mes</p>
+            <div class="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-3">
+                <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Gastos totales</span>
+                <span class="text-sm font-bold text-gray-900 dark:text-gray-100">${{ number_format($egresosTotales, 2) }}</span>
+            </div>
+
+            @if ($egresosRecientes->isNotEmpty())
+                <div class="mt-4 max-h-32 space-y-1 overflow-y-auto divide-y divide-gray-50 dark:divide-gray-700 border-t border-gray-100 dark:border-gray-700 pt-2">
+                    @foreach ($egresosRecientes as $expense)
+                        <div wire:key="expense-row-{{ $expense->id }}" class="flex items-center justify-between gap-2 py-1.5 text-sm">
+                            <span class="truncate text-gray-600 dark:text-gray-300">{{ $expense->concept }} · {{ $expense->date->format('d M') }}</span>
+                            <span class="flex shrink-0 items-center gap-2">
+                                <span class="font-semibold text-gray-900 dark:text-gray-100">${{ number_format((float) $expense->amount, 2) }}</span>
+                                <button type="button" wire:click="editarEgreso({{ $expense->id }})" class="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" aria-label="Editar egreso">
+                                    <x-icon name="pencil" class="h-3.5 w-3.5" />
+                                </button>
+                                <button type="button" wire:click="confirmarEliminarEgreso({{ $expense->id }})" class="text-gray-400 hover:text-red-600 dark:hover:text-red-400" aria-label="Eliminar egreso">
+                                    <x-icon name="trash" class="h-3.5 w-3.5" />
+                                </button>
+                            </span>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <p class="mt-4 text-xs text-gray-400 border-t border-gray-100 dark:border-gray-700 pt-3">Sin egresos registrados este mes.</p>
+            @endif
+        </div>
+
+        {{-- La nómina sigue siendo admin-only (Fase 3): un empleado ve
+             Gastos arriba, pero no este resumen ni el link a /nomina. --}}
+        @if (auth()->user()->role === 'admin')
+            <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-6">
+                <div class="flex items-start justify-between">
+                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-500 text-white">
+                        <x-icon name="wallet" class="h-5 w-5" />
+                    </span>
+                    <a href="{{ route('nomina.index') }}" class="inline-flex items-center gap-1 rounded-full border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700/50">
+                        Ver nómina completa
+                        <x-icon name="arrow-right" class="h-3.5 w-3.5" />
+                    </a>
+                </div>
+                <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Nómina mensual estimada</p>
+                <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">${{ number_format($nominaMensualEstimada, 2) }}</p>
+                <div class="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-3">
+                    <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Pagado este mes</span>
+                    <span class="text-sm font-bold text-gray-900 dark:text-gray-100">${{ number_format($nominaPagadaEsteMes, 2) }}</span>
+                </div>
+            </div>
+        @endif
+    </div>
+    @endif{{-- fin @if ($tab === 'egresos') --}}
 
     {{--
         Todos los modales anidados dentro del único <div> raíz que Livewire

@@ -27,7 +27,7 @@
                     <input
                         type="text"
                         wire:model="name"
-                        placeholder="Ej. Wilnor Miranda"
+                        placeholder="Pablo Pérez"
                         class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                     >
                     @error('name') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
@@ -38,7 +38,7 @@
                     <input
                         type="email"
                         wire:model="email"
-                        placeholder="cliente@gmail.com"
+                        placeholder="cliente@tucorreo.com"
                         class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                     >
                     @error('email') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
@@ -49,7 +49,7 @@
                     <input
                         type="text"
                         wire:model="phone"
-                        placeholder="+34 600 000 000"
+                        placeholder="+00 000 000 0000"
                         class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                     >
                     @error('phone') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
@@ -57,24 +57,36 @@
 
                 <div>
                     <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">País</label>
-                    <select wire:model="country" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
+                    <select wire:model.live="country" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
                         <option value="">Seleccione país</option>
                         @foreach ($countries as $countryOption)
                             <option value="{{ $countryOption }}">{{ $countryOption }}</option>
                         @endforeach
+                        <option value="{{ \App\Livewire\Clientes\ClienteModal::COUNTRY_NUEVO }}">+ Agregar nuevo país</option>
                     </select>
                     @error('country') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+
+                    @if ($country === \App\Livewire\Clientes\ClienteModal::COUNTRY_NUEVO)
+                        <input
+                            type="text"
+                            wire:model="countryNuevoNombre"
+                            placeholder="Escribe el nombre del país"
+                            class="mt-2 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                        >
+                    @endif
                 </div>
 
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Estado del cliente</label>
-                    <select wire:model="estado" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
-                        <option value="activo">Activo</option>
-                        <option value="inactivo">Inactivo</option>
-                    </select>
-                    <p class="mt-1 text-xs text-gray-400">"Con Deuda" no es seleccionable: lo asigna el sistema automáticamente.</p>
-                    @error('estado') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
-                </div>
+                @if ($clientId)
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Estado del cliente</label>
+                        <select wire:model="estado" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
+                            <option value="activo">Activo</option>
+                            <option value="inactivo">Inactivo</option>
+                        </select>
+                        <p class="mt-1 text-xs text-gray-400">"Con Deuda" no es seleccionable: lo asigna el sistema automáticamente.</p>
+                        @error('estado') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                    </div>
+                @endif
 
                 <div>
                     <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Tipo de cliente</label>
@@ -98,6 +110,25 @@
                     <div class="absolute left-1 h-4 w-4 rounded-full bg-white transition peer-checked:translate-x-5"></div>
                 </label>
             </div>
+
+            @if ($clientId)
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Historial de proyectos (últimos 3)</label>
+                    <div class="mt-1.5 divide-y divide-gray-50 dark:divide-gray-700 rounded-xl border border-gray-100 dark:border-gray-700">
+                        @forelse ($ultimosProyectos as $proyecto)
+                            <div class="flex items-center justify-between gap-3 px-4 py-2.5">
+                                <div class="min-w-0">
+                                    <p class="truncate text-sm font-medium text-gray-900 dark:text-gray-100">{{ $proyecto->name }}</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $proyecto->order_date->format('d M Y') }}</p>
+                                </div>
+                                <x-badge :status="$proyecto->status" />
+                            </div>
+                        @empty
+                            <p class="px-4 py-4 text-center text-xs text-gray-400">Este cliente aún no tiene proyectos.</p>
+                        @endforelse
+                    </div>
+                </div>
+            @endif
 
             <div>
                 <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Notas</label>

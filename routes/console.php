@@ -20,3 +20,6 @@ Schedule::command('invoices:mark-overdue')->daily();
 // no corren en background), así que las facturas quedan marcadas `vencida`
 // antes de que este scan lea ese estado — sin reimplementar esa regla aquí.
 Schedule::command('notifications:scan')->daily();
+
+// Toggle de divisa USD/COP en Finanzas — ver App\Console\Commands\SyncExchangeRate.
+Schedule::command('exchange-rate:sync')->daily();

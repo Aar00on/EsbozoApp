@@ -36,7 +36,7 @@
 
         <button type="button" wire:click="crear" class="inline-flex items-center justify-center gap-2 rounded-full bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-600 transition">
             <x-icon name="plus" class="h-4 w-4" />
-            Añadir nuevo cliente
+            Cliente
         </button>
     </div>
 
@@ -80,10 +80,10 @@
                 <thead>
                     <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-400 border-b border-gray-100 dark:text-gray-500 dark:border-gray-700">
                         <th class="px-6 py-3">Cliente</th>
-                        <th class="px-6 py-3">Nro de Teléfono</th>
+                        <th class="px-6 py-3">Nro de teléfono</th>
                         <th class="px-6 py-3">Proyectos</th>
                         <th class="px-6 py-3">Estado</th>
-                        <th class="px-6 py-3">Total Facturado</th>
+                        <th class="px-6 py-3">Total facturado</th>
                         <th class="px-6 py-3 text-right">Acciones</th>
                     </tr>
                 </thead>
@@ -113,6 +113,7 @@
                                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold {{ $avatarColor }}">{{ $initials }}</span>
                                     <div class="min-w-0">
                                         <p class="truncate font-semibold text-gray-900 dark:text-gray-100">{{ $client->name }}</p>
+                                        <p class="truncate text-xs text-gray-400 dark:text-gray-500">{{ $client->email }}</p>
                                         @if ($client->is_vip)
                                             <span class="text-xs font-semibold text-primary-500 dark:text-primary-400">VIP</span>
                                         @endif

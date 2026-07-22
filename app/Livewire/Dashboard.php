@@ -54,7 +54,8 @@ class Dashboard extends Component
             'ingresosMensuales' => $this->ingresosDelMes(now()),
             'ingresosVariacion' => $this->ingresosVariacion(),
 
-            'facturasRecientes' => $this->facturasRecientes(),
+            'facturasCobradas' => $this->facturasCobradas(),
+            'facturasPendientesPorCobrar' => $this->facturasPendientesPorCobrar(),
 
             'clientesResumen' => $this->clientesResumen(),
 
@@ -158,16 +159,34 @@ class Dashboard extends Component
     }
 
     /**
-     * Últimas 4 facturas por fecha de emisión (desempate por id, más
-     * reciente primero). La vista usa el snapshot `client_name` (no la
-     * relación `client`), así que no se precarga: eager-load innecesario
-     * detectado en QA final (Fase 3 lo dejó anotado como minor pendiente).
+     * Últimas 4 facturas ya cobradas (status pagada), por fecha de emisión
+     * (desempate por id, más reciente primero). La vista usa el snapshot
+     * `client_name` (no la relación `client`), así que no se precarga:
+     * eager-load innecesario detectado en QA final (Fase 3 lo dejó anotado
+     * como minor pendiente).
      *
      * @return Collection<int, Invoice>
      */
-    private function facturasRecientes(): Collection
+    private function facturasCobradas(): Collection
     {
-        return Invoice::orderByDesc('issue_date')
+        return Invoice::where('status', 'pagada')
+            ->orderByDesc('issue_date')
+            ->orderByDesc('id')
+            ->take(4)
+            ->get();
+    }
+
+    /**
+     * Últimas 4 facturas pendientes por cobrar (cualquier status que no sea
+     * "pagada" ni "anulada" — pendiente/vencida/en_progreso), mismo criterio
+     * de orden que {@see facturasCobradas()}.
+     *
+     * @return Collection<int, Invoice>
+     */
+    private function facturasPendientesPorCobrar(): Collection
+    {
+        return Invoice::whereNotIn('status', ['pagada', 'anulada'])
+            ->orderByDesc('issue_date')
             ->orderByDesc('id')
             ->take(4)
             ->get();

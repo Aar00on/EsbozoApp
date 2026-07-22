@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Board;
 use App\Models\Client;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -23,6 +24,10 @@ class ProjectFactory extends Factory
         return [
             'name' => fake()->catchPhrase(),
             'client_id' => Client::factory(),
+            // Mismo tablero "General" para todos por defecto — evita crear
+            // un Board nuevo por cada proyecto de prueba (ruido en tests que
+            // sí verifican tableros específicos).
+            'board_id' => fn () => Board::firstOrCreate(['name' => 'General'])->id,
             'estimated_cost' => fake()->randomFloat(2, 500, 20000),
             'service' => fake()->randomElement(['branding', 'web', 'redes_sociales', 'app', 'ecommerce', 'otro']),
             'order_date' => $orderDate,

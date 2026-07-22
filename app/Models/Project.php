@@ -14,8 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
-    'name', 'client_id', 'estimated_cost', 'service', 'order_date', 'due_date',
-    'description', 'in_review', 'progress',
+    'name', 'client_id', 'board_id', 'estimated_cost', 'service', 'order_date', 'due_date',
+    'description', 'card_notes', 'in_review', 'progress',
 ])]
 class Project extends Model
 {
@@ -45,11 +45,60 @@ class Project extends Model
     }
 
     /**
+     * Tablero nombrado al que pertenece esta tarjeta — ver `App\Models\Board`.
+     * Independiente de {@see assignedUsers()}: el tablero es una agrupación
+     * administrativa, la asignación decide visibilidad personal.
+     *
+     * @return BelongsTo<Board, $this>
+     */
+    public function board(): BelongsTo
+    {
+        return $this->belongsTo(Board::class);
+    }
+
+    /**
      * @return HasMany<Milestone, $this>
      */
     public function milestones(): HasMany
     {
         return $this->hasMany(Milestone::class)->orderBy('position');
+    }
+
+    /**
+     * @return HasMany<ProjectActivityLog, $this>
+     */
+    public function activityLogs(): HasMany
+    {
+        return $this->hasMany(ProjectActivityLog::class)->latest();
+    }
+
+    /**
+     * @return HasMany<ProjectAttachment, $this>
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(ProjectAttachment::class)->latest();
+    }
+
+    /**
+     * @return BelongsToMany<Label, $this>
+     */
+    public function labels(): BelongsToMany
+    {
+        return $this->belongsToMany(Label::class);
+    }
+
+    /**
+     * Registra una entrada en el historial de modificaciones de la tarjeta —
+     * único punto de esta lógica (lo usan `Tablero\Index::moverColumna()` y
+     * `Tablero\TarjetaModal`), para no duplicar el formato de la entrada.
+     */
+    public function registrarActividad(string $descripcion, ?int $userId = null): void
+    {
+        $this->activityLogs()->create([
+            'user_id' => $userId ?? auth()->id(),
+            'description' => $descripcion,
+        ]);
     }
 
     /**
@@ -66,22 +115,18 @@ class Project extends Model
     }
 
     /**
-     * Mapeo valor crudo de columna `service` (enum) => etiqueta en español.
-     * Único lugar donde debe vivir este mapeo — lo reutilizan el dropdown de
-     * filtro/formulario de Proyectos y la ficha de proyecto (Fase 4b).
+     * Mapeo slug de `service` => nombre editable, leído del catálogo
+     * `App\Models\Service` (Fase de gestión de servicios). Único lugar donde
+     * debe vivir esta resolución — lo reutilizan el dropdown de
+     * filtro/formulario de Proyectos y la ficha de proyecto. `Project.service`
+     * sigue siendo una columna string plana (sin FK) precisamente para que
+     * este sea el único punto de acoplamiento con el catálogo.
      *
      * @return array<string, string>
      */
     public static function serviceLabels(): array
     {
-        return [
-            'branding' => 'Branding',
-            'web' => 'Desarrollo Web',
-            'redes_sociales' => 'Redes Sociales',
-            'app' => 'Aplicación',
-            'ecommerce' => 'E-commerce',
-            'otro' => 'Otro',
-        ];
+        return Service::orderBy('name')->pluck('name', 'slug')->all();
     }
 
     /**

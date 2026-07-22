@@ -3,6 +3,8 @@
 namespace App\Livewire\Clientes;
 
 use App\Models\Client;
+use App\Models\Project;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 
@@ -47,6 +49,19 @@ class ClienteModal extends Component
     public string $phone = '';
 
     public string $country = '';
+
+    /**
+     * Sentinel del <select> de país que revela el input de texto libre — ver
+     * blade. Nunca se persiste tal cual: `guardar()` lo resuelve al nombre
+     * escrito en `countryNuevoNombre` antes de validar.
+     */
+    public const COUNTRY_NUEVO = '__nuevo__';
+
+    /**
+     * Texto libre para un país que no está en la lista curada — solo se usa
+     * cuando `country === self::COUNTRY_NUEVO`.
+     */
+    public string $countryNuevoNombre = '';
 
     public string $type = 'otro';
 
@@ -149,6 +164,14 @@ class ClienteModal extends Component
 
     public function guardar(): void
     {
+        // Resuelve el sentinel "+ Agregar nuevo país" al nombre escrito
+        // ANTES de validar, para que las reglas de abajo (required/max)
+        // apliquen sobre el valor real que se va a guardar, no sobre el
+        // sentinel.
+        if ($this->country === self::COUNTRY_NUEVO) {
+            $this->country = trim($this->countryNuevoNombre);
+        }
+
         $this->validate();
 
         $wasCreated = $this->clientId === null;
@@ -178,10 +201,31 @@ class ClienteModal extends Component
         $this->dispatch('cerrar-modal-cliente');
     }
 
+    /**
+     * Últimos 3 proyectos (pedidos) del cliente, más reciente primero — solo
+     * tiene sentido al editar (`$clientId` ya existe); al crear, el cliente
+     * todavía no tiene ningún proyecto.
+     *
+     * @return Collection<int, Project>
+     */
+    public function ultimosProyectos(): Collection
+    {
+        if ($this->clientId === null) {
+            return collect();
+        }
+
+        return Project::where('client_id', $this->clientId)
+            ->orderByDesc('order_date')
+            ->orderByDesc('id')
+            ->take(3)
+            ->get();
+    }
+
     public function render()
     {
         return view('livewire.clientes.cliente-modal', [
             'countries' => $this->countryOptions(),
+            'ultimosProyectos' => $this->ultimosProyectos(),
         ]);
     }
 }

@@ -101,18 +101,19 @@
 
                                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $project->client->name }}</p>
 
-                                <div class="mt-2 flex items-center gap-2">
-                                    <span class="inline-flex items-center rounded-full bg-primary-50 dark:bg-primary-500/15 px-2 py-0.5 text-[11px] font-semibold text-primary-600 dark:text-primary-400">
-                                        {{ $project->service_label }}
-                                    </span>
-                                    <span class="text-[11px] font-semibold text-gray-400 dark:text-gray-500">
-                                        ${{ number_format((float) $project->estimated_cost, 0) }}
-                                    </span>
-                                </div>
+                                @if ($project->labels->isNotEmpty())
+                                    <div class="mt-2 flex flex-wrap gap-1">
+                                        @foreach ($project->labels as $label)
+                                            <span wire:key="tablero-label-{{ $project->id }}-{{ $label->id }}" class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $label->color_classes }}">
+                                                {{ $label->name }}
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                @endif
 
                                 <div class="mt-3 flex items-center gap-2">
                                     <div class="h-1.5 flex-1 rounded-full bg-gray-100 dark:bg-gray-700">
-                                        <div class="h-1.5 rounded-full {{ $meta['dot'] }}" style="width: {{ $project->progress }}%"></div>
+                                        <div class="h-1.5 rounded-full bg-primary-500" style="width: {{ $project->progress }}%"></div>
                                     </div>
                                     <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 shrink-0">{{ $project->progress }}%</span>
                                 </div>
@@ -134,6 +135,9 @@
                                             </div>
                                         @endif
                                     </div>
+                                    <button type="button" wire:click="abrirTarjeta({{ $project->id }})" class="shrink-0 rounded-full p-1.5 text-gray-400 hover:bg-gray-50 hover:text-primary-500 dark:hover:bg-gray-700/50" aria-label="Ver detalle de la tarjeta">
+                                        <x-icon name="info" class="h-4 w-4" />
+                                    </button>
                                     @if ($project->due_date)
                                         <span class="flex items-center gap-1 text-xs {{ $isOverdue ? 'text-red-500 font-semibold' : 'text-gray-400 dark:text-gray-500' }}">
                                             <x-icon name="calendar" class="h-3.5 w-3.5" />
@@ -152,4 +156,11 @@
             @endforeach
         </div>
     </div>
+
+    @if ($showTarjetaModal)
+        <livewire:tablero.tarjeta-modal
+            :project-id="$tarjetaProjectId"
+            :key="'tarjeta-modal-'.$tarjetaProjectId.'-'.$tarjetaModalNonce"
+        />
+    @endif
 </div>

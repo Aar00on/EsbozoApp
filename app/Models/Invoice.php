@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 #[Fillable([
     'code', 'client_id', 'client_name', 'client_tax_id', 'client_address', 'client_city',
     'client_phone', 'client_email', 'client_country', 'issue_date', 'due_date',
-    'payment_method', 'currency', 'status', 'total',
+    'scheduled_collection_date', 'payment_method', 'currency', 'status', 'total',
 ])]
 class Invoice extends Model
 {
@@ -41,6 +41,7 @@ class Invoice extends Model
         return [
             'issue_date' => 'date',
             'due_date' => 'date',
+            'scheduled_collection_date' => 'date',
             'total' => 'decimal:2',
         ];
     }

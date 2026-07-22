@@ -28,7 +28,7 @@
                 <input
                     type="text"
                     wire:model="name"
-                    placeholder="Ej. Wilnor Miranda"
+                    placeholder="Pablo Pérez"
                     class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                 >
                 @error('name') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
@@ -39,7 +39,7 @@
                 <input
                     type="email"
                     wire:model="email"
-                    placeholder="tu@empresa.com"
+                    placeholder="cliente@tucorreo.com"
                     class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                 >
                 @error('email') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror

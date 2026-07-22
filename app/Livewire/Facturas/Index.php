@@ -5,29 +5,48 @@ namespace App\Livewire\Facturas;
 use App\Models\Alert;
 use App\Models\Client;
 use App\Models\Expense;
+use App\Models\ExchangeRate;
 use App\Models\Invoice;
+use App\Models\PayrollPayment;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Session;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 /**
- * Listado full-page de Facturación: tarjetas de Ingresos/Egresos + mini-CRUD
- * de egresos, tabla paginada + filtros (estado/cliente/fecha) + modal de
- * factura (3 secciones, items dinámicos) + acciones Marcar pagada / Anular /
- * Descargar PDF / Editar / Eliminar. Sigue el mismo patrón full-page que
- * `App\Livewire\Proyectos\Index` — ver
- * `resources/views/livewire/facturas/index.blade.php` para el comentario
- * extenso sobre el footgun de Livewire full-page (slots reactivos / modales
- * anidados fuera del `wire:id`).
+ * Listado full-page de "Finanzas": pestañas Ingresos / Egresos dentro del
+ * MISMO componente (no dos componentes separados) — el modal de factura y
+ * el modal de egreso ya vivían anidados aquí desde antes (ver footgun de
+ * Livewire full-page en `resources/views/livewire/facturas/index.blade.php`),
+ * partirlos en dos componentes distintos duplicaría ese riesgo sin
+ * necesidad. `$tab` decide qué sección se muestra; ambas comparten el mismo
+ * `wire:id`.
+ *
+ * Reportes vive en su propia ruta/componente (`App\Livewire\Reportes\Index`)
+ * — la pestaña "Reportes" del tab-bar es un link normal hacia allá, no un
+ * tercer estado de `$tab` (son gráficas Chart.js independientes, fusionarlas
+ * aquí no aporta nada y sí arriesga el footgun de wire:ignore).
  */
 #[Layout('layouts.app')]
 class Index extends Component
 {
     use WithPagination;
+
+    #[Url(as: 'tab', except: 'ingresos')]
+    public string $tab = 'ingresos';
+
+    /**
+     * Divisa de visualización en la pestaña Ingresos — persistida por sesión
+     * de navegador (brief: toggle USD/COP). Los montos guardados en DB
+     * siguen siendo USD siempre; esto es puramente de presentación.
+     */
+    #[Session]
+    public string $moneda = 'USD';
 
     #[Url(as: 'q', except: '')]
     public string $search = '';
@@ -124,6 +143,46 @@ class Index extends Component
     {
         $this->reset(['search', 'estado', 'clienteId', 'fechaDesde', 'fechaHasta']);
         $this->resetPage();
+    }
+
+    public function verIngresos(): void
+    {
+        $this->tab = 'ingresos';
+    }
+
+    public function verEgresos(): void
+    {
+        $this->tab = 'egresos';
+    }
+
+    public function usarUsd(): void
+    {
+        $this->moneda = 'USD';
+    }
+
+    public function usarCop(): void
+    {
+        $this->moneda = 'COP';
+    }
+
+    /**
+     * Formatea un monto (siempre almacenado en USD) según la divisa de
+     * visualización activa — usa la última tasa sincronizada por
+     * `exchange-rate:sync` (ver `App\Models\ExchangeRate`). Si `moneda` es
+     * COP pero todavía no hay ninguna tasa sincronizada (p. ej. recién
+     * desplegado), cae de vuelta a USD sin romper la vista.
+     */
+    public function formatearMonto(float $montoUsd): string
+    {
+        if ($this->moneda === 'COP') {
+            $tasa = ExchangeRate::latestRate();
+
+            if ($tasa) {
+                return '$'.number_format($montoUsd * (float) $tasa->usd_to_cop, 0).' COP';
+            }
+        }
+
+        return '$'.number_format($montoUsd, 2).' USD';
     }
 
     public function crear(): void
@@ -365,6 +424,17 @@ class Index extends Component
             ->orderByDesc('date')
             ->get();
 
+        // Resumen de nómina solo para admin (brief: "en egresos debe estar
+        // el apartado de nómina" — pero la nómina sigue siendo admin-only,
+        // ver Fase 3). Un empleado ve Gastos en Egresos pero no este resumen.
+        $nominaMensualEstimada = null;
+        $nominaPagadaEsteMes = null;
+
+        if (auth()->user()->role === 'admin') {
+            $nominaMensualEstimada = (float) User::where('status', 'activo')->sum('salary');
+            $nominaPagadaEsteMes = (float) PayrollPayment::whereBetween('payment_date', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount');
+        }
+
         return view('livewire.facturas.index', [
             'invoices' => $invoices,
             'ingresosTotales' => $ingresosTotales,
@@ -373,6 +443,9 @@ class Index extends Component
             'egresosTotales' => $egresosTotales,
             'egresosDelMes' => $egresosDelMes,
             'egresosRecientes' => $egresosRecientes,
+            'nominaMensualEstimada' => $nominaMensualEstimada,
+            'nominaPagadaEsteMes' => $nominaPagadaEsteMes,
+            'tasaCambio' => ExchangeRate::latestRate(),
         ]);
     }
 }

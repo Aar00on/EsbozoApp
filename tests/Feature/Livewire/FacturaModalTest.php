@@ -210,4 +210,55 @@ class FacturaModalTest extends TestCase
             ->assertSet('issueDate', '2026-07-01')
             ->assertSet('items.0.description', 'Diseño de logo');
     }
+
+    public function test_it_saves_the_scheduled_collection_date(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(FacturaModal::class)
+            ->set('clientId', $client->id)
+            ->set('clientName', 'Cliente de Prueba')
+            ->set('clientTaxId', 'TAX-999')
+            ->set('clientAddress', 'Av. Siempre Viva 123')
+            ->set('clientCity', 'Springfield')
+            ->set('clientPhone', '555-0000')
+            ->set('clientEmail', 'cliente@prueba.com')
+            ->set('clientCountry', 'México')
+            ->set('issueDate', '2026-06-01')
+            ->set('scheduledCollectionDate', '2026-08-15')
+            ->set('items.0.description', 'Servicio')
+            ->set('items.0.quantity', '1')
+            ->set('items.0.unit_price', '100')
+            ->call('guardar')
+            ->assertDispatched('factura-guardada', wasCreated: true);
+
+        $invoice = Invoice::latest()->firstOrFail();
+
+        $this->assertSame('2026-08-15', $invoice->scheduled_collection_date->format('Y-m-d'));
+    }
+
+    public function test_scheduled_collection_date_is_optional(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(FacturaModal::class)
+            ->set('clientId', $client->id)
+            ->set('clientName', 'Cliente de Prueba')
+            ->set('clientTaxId', 'TAX-999')
+            ->set('clientAddress', 'Av. Siempre Viva 123')
+            ->set('clientCity', 'Springfield')
+            ->set('clientPhone', '555-0000')
+            ->set('clientEmail', 'cliente@prueba.com')
+            ->set('clientCountry', 'México')
+            ->set('issueDate', '2026-06-01')
+            ->set('items.0.description', 'Servicio')
+            ->set('items.0.quantity', '1')
+            ->set('items.0.unit_price', '100')
+            ->call('guardar')
+            ->assertHasNoErrors(['scheduledCollectionDate']);
+    }
 }

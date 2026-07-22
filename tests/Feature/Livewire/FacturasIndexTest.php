@@ -5,6 +5,7 @@ namespace Tests\Feature\Livewire;
 use App\Livewire\Facturas\Index;
 use App\Models\Alert;
 use App\Models\Client;
+use App\Models\ExchangeRate;
 use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\User;
@@ -240,5 +241,74 @@ class FacturasIndexTest extends TestCase
         $response->assertOk();
         $response->assertHeader('content-type', 'application/pdf');
         $this->assertStringStartsWith('%PDF', $response->getContent());
+    }
+
+    public function test_defaults_to_the_ingresos_tab(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->assertSet('tab', 'ingresos');
+    }
+
+    public function test_ver_egresos_switches_the_tab(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('verEgresos')
+            ->assertSet('tab', 'egresos')
+            ->call('verIngresos')
+            ->assertSet('tab', 'ingresos');
+    }
+
+    public function test_nomina_summary_is_only_shown_to_admins_in_egresos_tab(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $user = User::factory()->create(['role' => 'user']);
+
+        Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->call('verEgresos')
+            ->assertSee('Nómina mensual estimada');
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('verEgresos')
+            ->assertDontSee('Nómina mensual estimada');
+    }
+
+    public function test_formatear_monto_uses_usd_by_default(): void
+    {
+        $user = User::factory()->create();
+
+        $component = Livewire::actingAs($user)->test(Index::class);
+
+        $this->assertSame('$100.00 USD', $component->instance()->formatearMonto(100));
+    }
+
+    public function test_formatear_monto_converts_to_cop_using_the_latest_rate(): void
+    {
+        $user = User::factory()->create();
+        ExchangeRate::factory()->create(['usd_to_cop' => 4000]);
+
+        $component = Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('usarCop');
+
+        $this->assertSame('$400,000 COP', $component->instance()->formatearMonto(100));
+    }
+
+    public function test_formatear_monto_falls_back_to_usd_when_no_rate_is_synced_yet(): void
+    {
+        $user = User::factory()->create();
+
+        $component = Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('usarCop');
+
+        $this->assertSame('$100.00 USD', $component->instance()->formatearMonto(100));
     }
 }

@@ -5,6 +5,7 @@ namespace Tests\Feature\Livewire;
 use App\Livewire\Clientes\ClienteModal;
 use App\Models\Client;
 use App\Models\Invoice;
+use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -130,5 +131,107 @@ class ClienteModalTest extends TestCase
             ->test(ClienteModal::class)
             ->call('cerrar')
             ->assertDispatched('cerrar-modal-cliente');
+    }
+
+    public function test_selecting_agregar_nuevo_pais_saves_the_typed_country_name(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class)
+            ->set('name', 'Cliente País Nuevo')
+            ->set('email', 'pais-nuevo@example.com')
+            ->set('phone', '555-3333')
+            ->set('country', ClienteModal::COUNTRY_NUEVO)
+            ->set('countryNuevoNombre', 'Andorra')
+            ->set('type', 'particular')
+            ->call('guardar')
+            ->assertDispatched('cliente-guardado', wasCreated: true);
+
+        $client = Client::where('email', 'pais-nuevo@example.com')->firstOrFail();
+        $this->assertSame('Andorra', $client->country);
+    }
+
+    public function test_agregar_nuevo_pais_requires_a_name(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class)
+            ->set('name', 'Cliente Sin País')
+            ->set('email', 'sin-pais@example.com')
+            ->set('phone', '555-4444')
+            ->set('country', ClienteModal::COUNTRY_NUEVO)
+            ->set('countryNuevoNombre', '')
+            ->set('type', 'particular')
+            ->call('guardar')
+            ->assertHasErrors(['country']);
+    }
+
+    public function test_estado_field_is_not_shown_when_creating_a_client(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class)
+            ->assertDontSee('Estado del cliente');
+    }
+
+    public function test_estado_field_is_shown_when_editing_a_client(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class, ['clientId' => $client->id])
+            ->assertSee('Estado del cliente');
+    }
+
+    public function test_a_new_client_defaults_to_activo_without_showing_the_field(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class)
+            ->set('name', 'Cliente Default')
+            ->set('email', 'default@example.com')
+            ->set('phone', '555-5555')
+            ->set('country', 'México')
+            ->set('type', 'particular')
+            ->call('guardar')
+            ->assertDispatched('cliente-guardado', wasCreated: true);
+
+        $client = Client::where('email', 'default@example.com')->firstOrFail();
+        $this->assertSame('activo', $client->manual_status);
+    }
+
+    public function test_shows_only_the_latest_3_projects_of_the_client_ordered_by_order_date(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+
+        $viejo = Project::factory()->create(['client_id' => $client->id, 'name' => 'Proyecto Viejo', 'order_date' => now()->subMonths(4)]);
+        $medio = Project::factory()->create(['client_id' => $client->id, 'name' => 'Proyecto Medio', 'order_date' => now()->subMonths(2)]);
+        $reciente = Project::factory()->create(['client_id' => $client->id, 'name' => 'Proyecto Reciente', 'order_date' => now()->subDays(3)]);
+        $masViejoAun = Project::factory()->create(['client_id' => $client->id, 'name' => 'Proyecto Más Viejo', 'order_date' => now()->subMonths(6)]);
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class, ['clientId' => $client->id])
+            ->assertViewHas('ultimosProyectos', function ($proyectos) use ($viejo, $medio, $reciente, $masViejoAun) {
+                $ids = $proyectos->pluck('id')->all();
+
+                return $proyectos->count() === 3
+                    && $ids === [$reciente->id, $medio->id, $viejo->id]
+                    && ! in_array($masViejoAun->id, $ids, true);
+            });
+    }
+
+    public function test_no_history_section_data_when_creating_a_new_client(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class)
+            ->assertViewHas('ultimosProyectos', fn ($proyectos) => $proyectos->isEmpty());
     }
 }

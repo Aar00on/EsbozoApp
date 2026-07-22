@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\FinanzasReportePdfController;
 use App\Http\Controllers\InvoicePdfController;
 use App\Http\Controllers\PayrollPaymentPdfController;
+use App\Http\Controllers\ProjectAttachmentDownloadController;
 use App\Livewire\Clientes\Index as ClientesIndex;
 use App\Livewire\Configuracion\Index as ConfiguracionIndex;
 use App\Livewire\Cuentas\Index as CuentasIndex;
@@ -12,6 +14,7 @@ use App\Livewire\Nomina\MisPagos as NominaMisPagos;
 use App\Livewire\Notificaciones\Index as NotificacionesIndex;
 use App\Livewire\Proyectos\Ficha as ProyectosFicha;
 use App\Livewire\Proyectos\Index as ProyectosIndex;
+use App\Livewire\Proyectos\TableroAdmin as ProyectosTableroAdmin;
 use App\Livewire\Reportes\Index as ReportesIndex;
 use App\Livewire\Tablero\Index as TableroIndex;
 use Illuminate\Support\Facades\Route;
@@ -32,9 +35,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/clientes', ClientesIndex::class)->name('clientes.index');
 
     Route::get('/proyectos', ProyectosIndex::class)->name('proyectos.index');
+    // Rutas estáticas ANTES de la wildcard {project} (mismo footgun de orden
+    // ya anotado en la ruta del reporte PDF de Finanzas).
+    Route::get('/proyectos/tablero', ProyectosTableroAdmin::class)->middleware('admin')->name('proyectos.tablero');
+    Route::get('/proyectos/adjuntos/{attachment}', ProjectAttachmentDownloadController::class)->name('proyectos.adjuntos.descargar');
     Route::get('/proyectos/{project}', ProyectosFicha::class)->name('proyectos.show');
 
     Route::get('/facturas', FacturasIndex::class)->name('facturas.index');
+    // Ruta estática ANTES de la wildcard {invoice}: si quedara después,
+    // Laravel intentaría resolver "reporte" como {invoice} (route model
+    // binding) y devolvería 404 antes de llegar aquí.
+    Route::get('/facturas/reporte/pdf', FinanzasReportePdfController::class)->name('facturas.reporte.pdf');
     Route::get('/facturas/{invoice}/pdf', InvoicePdfController::class)->name('facturas.pdf');
 
     Route::get('/reportes', ReportesIndex::class)->name('reportes.index');

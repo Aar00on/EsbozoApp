@@ -7,6 +7,7 @@ use App\Livewire\Proyectos\ProyectoModal;
 use App\Models\Alert;
 use App\Models\Client;
 use App\Models\Project;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -298,5 +299,101 @@ class ProyectoModalTest extends TestCase
         Livewire::actingAs($user)
             ->test(ProyectoModal::class, ['projectId' => $project->id])
             ->assertDontSee('Hitos iniciales');
+    }
+
+    public function test_a_new_project_defaults_to_the_general_board(): void
+    {
+        $user = User::factory()->create();
+
+        $boardId = Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->get('boardId');
+
+        $this->assertSame('General', \App\Models\Board::find($boardId)->name);
+    }
+
+    public function test_a_project_can_be_assigned_to_a_specific_board(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+        $board = \App\Models\Board::factory()->create(['name' => 'Campaña Q3']);
+
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->set('name', 'Proyecto En Tablero Especial')
+            ->set('clientId', $client->id)
+            ->set('boardId', $board->id)
+            ->set('estimatedCost', '1000')
+            ->set('service', 'web')
+            ->set('orderDate', '2026-07-01')
+            ->set('dueDate', '2026-08-01')
+            ->set('description', 'Descripción.')
+            ->call('guardar')
+            ->assertDispatched('proyecto-guardado', wasCreated: true);
+
+        $project = Project::where('name', 'Proyecto En Tablero Especial')->firstOrFail();
+        $this->assertSame($board->id, $project->board_id);
+    }
+
+    public function test_crear_servicio_adds_a_new_service_with_a_unique_slug_and_selects_it(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->set('nuevoServicioNombre', 'Producción Audiovisual')
+            ->call('crearServicio')
+            ->assertSet('mostrarFormNuevoServicio', false)
+            ->assertSet('nuevoServicioNombre', '');
+
+        $servicio = Service::where('name', 'Producción Audiovisual')->firstOrFail();
+        // Str::slug() transliteral a ASCII (quita acentos).
+        $this->assertSame('produccion_audiovisual', $servicio->slug);
+
+        // El servicio recién creado queda seleccionado de inmediato en el <select>.
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->set('nuevoServicioNombre', 'Fotografía de Producto')
+            ->call('crearServicio')
+            ->assertSet('service', Service::where('name', 'Fotografía de Producto')->value('slug'));
+    }
+
+    public function test_crear_servicio_requires_a_name(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->set('nuevoServicioNombre', '')
+            ->call('crearServicio')
+            ->assertHasErrors(['nuevoServicioNombre']);
+    }
+
+    public function test_renombrar_servicio_updates_the_name_without_touching_the_slug(): void
+    {
+        $user = User::factory()->create();
+        $servicio = Service::where('slug', 'web')->firstOrFail();
+
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->call('renombrarServicio', $servicio->id, 'Sitios y Apps Web');
+
+        $fresh = $servicio->fresh();
+        $this->assertSame('Sitios y Apps Web', $fresh->name);
+        $this->assertSame('web', $fresh->slug);
+    }
+
+    public function test_renaming_a_service_updates_the_label_shown_for_existing_projects(): void
+    {
+        $user = User::factory()->create();
+        $project = Project::factory()->create(['service' => 'web']);
+
+        $this->assertSame('Desarrollo Web', $project->service_label);
+
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->call('renombrarServicio', Service::where('slug', 'web')->value('id'), 'Sitios y Apps Web');
+
+        $this->assertSame('Sitios y Apps Web', $project->fresh()->service_label);
     }
 }

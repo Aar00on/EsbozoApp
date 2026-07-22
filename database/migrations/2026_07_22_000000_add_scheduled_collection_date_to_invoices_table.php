@@ -1,0 +1,32 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::table('invoices', function (Blueprint $table) {
+            // Fecha en la que el equipo planea dar seguimiento/cobrar la
+            // factura — distinta de `due_date` (vencimiento legal/contractual
+            // ya existente). Nullable: no todas las facturas necesitan una
+            // fecha de cobro programada.
+            $table->date('scheduled_collection_date')->nullable()->after('due_date');
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::table('invoices', function (Blueprint $table) {
+            $table->dropColumn('scheduled_collection_date');
+        });
+    }
+};

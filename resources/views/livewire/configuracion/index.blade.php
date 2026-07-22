@@ -50,7 +50,7 @@
 
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-wide text-primary-500">Perfil de usuario</p>
-                        <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100">Configuración de Usuario</h2>
+                        <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100">Configuración de usuario</h2>
                         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Gestiona tu identidad editorial y seguridad de cuenta.</p>
                     </div>
                 </div>
@@ -65,7 +65,7 @@
                     <span class="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
                         <x-icon name="user" class="h-4 w-4" />
                     </span>
-                    <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Nombre de Usuario</h2>
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Nombre de usuario</h2>
                 </div>
 
                 <form wire:submit.prevent="actualizarNombre" class="mt-5 space-y-4">
@@ -86,7 +86,7 @@
                     </div>
 
                     <button type="submit" class="w-full rounded-full bg-primary-500 py-3 text-sm font-semibold text-white hover:bg-primary-600 transition">
-                        Actualizar Usuario
+                        Actualizar usuario
                     </button>
                 </form>
             </div>
@@ -97,7 +97,7 @@
                     <span class="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
                         <x-icon name="mail" class="h-4 w-4" />
                     </span>
-                    <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Correo Electrónico</h2>
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Correo electrónico</h2>
                 </div>
 
                 <form wire:submit.prevent="actualizarCorreo" class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -118,7 +118,7 @@
                     </div>
 
                     <button type="submit" class="sm:col-span-2 w-full rounded-full bg-primary-500 py-3 text-sm font-semibold text-white hover:bg-primary-600 transition">
-                        Cambiar Correo
+                        Cambiar correo
                     </button>
                 </form>
             </div>
@@ -131,7 +131,7 @@
                     <span class="flex h-9 w-9 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-500/15 dark:text-red-400">
                         <x-icon name="lock" class="h-4 w-4" />
                     </span>
-                    <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Cambiar Contraseña</h2>
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Cambiar contraseña</h2>
                 </div>
 
                 <form wire:submit.prevent="actualizarContrasena" class="mt-5 space-y-4">
@@ -175,7 +175,7 @@
                     </label>
 
                     <button type="submit" class="w-full rounded-full bg-primary-500 py-3 text-sm font-semibold text-white hover:bg-primary-600 transition">
-                        Actualizar Contraseña
+                        Actualizar contraseña
                     </button>
                 </form>
             </div>
@@ -186,13 +186,13 @@
                     <span class="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
                         <x-icon name="bell" class="h-4 w-4" />
                     </span>
-                    <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Preferencias de Notificación</h2>
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Preferencias de notificación</h2>
                 </div>
 
                 <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div class="flex items-start justify-between gap-3">
                         <div>
-                            <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">Notificaciones por Correo Electrónico</p>
+                            <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">Notificaciones por Correo electrónico</p>
                             <p class="text-xs text-gray-500 dark:text-gray-400">Alertas sobre pagos de clientes y cambios de estado.</p>
                         </div>
                         <button

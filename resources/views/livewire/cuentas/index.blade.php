@@ -27,7 +27,7 @@
 
         <button type="button" wire:click="crear" class="inline-flex items-center justify-center gap-2 rounded-full bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-600 transition">
             <x-icon name="plus" class="h-4 w-4" />
-            Crear nueva cuenta
+            Cuenta
         </button>
     </div>
 

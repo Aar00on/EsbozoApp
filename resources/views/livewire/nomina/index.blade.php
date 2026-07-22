@@ -7,20 +7,16 @@
     Mismo footgun aquí: el modal de pago (PagoModal) y el de confirmar
     eliminación deben vivir DENTRO del único <div> raíz de abajo.
 --}}
-<x-slot name="title">Facturación y finanzas</x-slot>
+<x-slot name="title">Nómina</x-slot>
 <x-slot name="subtitle">Nómina de empleados</x-slot>
 
 <div class="space-y-6">
-    {{-- Nómina es un apartado dentro de Facturación y finanzas — mismas
-         "pestañas" visuales entre las dos páginas. --}}
-    <div class="flex items-center gap-1 rounded-full bg-gray-100 dark:bg-gray-700/50 p-1 text-sm font-semibold w-fit">
-        <a href="{{ route('facturas.index') }}" class="rounded-full px-4 py-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
-            Facturas
-        </a>
-        <span class="rounded-full bg-white dark:bg-gray-800 px-4 py-1.5 text-gray-900 dark:text-gray-100 shadow-sm">
-            Nómina
-        </span>
-    </div>
+    {{-- Nómina ya no es una pestaña hermana de Finanzas — se llega aquí
+         desde Finanzas → Egresos → "Ver nómina completa". --}}
+    <a href="{{ route('facturas.index', ['tab' => 'egresos']) }}" class="inline-flex items-center gap-2 text-sm font-semibold text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+        <x-icon name="chevron-right" class="h-4 w-4 rotate-180" />
+        Volver a Finanzas
+    </a>
 
     @if ($flashMessage)
         <div

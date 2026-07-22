@@ -4,7 +4,7 @@
     App\Livewire\Dashboard, que reenvía automáticamente los <x-slot> de este
     mismo archivo (title/subtitle/search/actions) hacia ese layout.
 --}}
-<x-slot name="title">Vista General</x-slot>
+<x-slot name="title">Vista general</x-slot>
     <x-slot name="subtitle">Bienvenido de nuevo, vamos a diseñar algo increíble hoy.</x-slot>
 
     <x-slot name="search">
@@ -24,11 +24,11 @@
         {{-- Placeholders de navegación: el formulario completo de creación de clientes/proyectos es Fase 4. --}}
         <a href="{{ route('clientes.index') }}" class="inline-flex items-center gap-2 rounded-full bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-gray-800 transition dark:bg-gray-700 dark:hover:bg-gray-600">
             <x-icon name="plus" class="h-4 w-4" />
-            Añadir nuevo cliente
+            Cliente
         </a>
         <a href="{{ route('proyectos.index') }}" class="inline-flex items-center gap-2 rounded-full bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-600 transition">
             <x-icon name="plus" class="h-4 w-4" />
-            Añadir nuevo proyecto
+            Proyecto
         </a>
     </x-slot>
 
@@ -38,26 +38,26 @@
             <x-metric-card
                 icon="users"
                 icon-class="bg-orange-50 text-orange-500 dark:bg-orange-500/15 dark:text-orange-300"
-                label="Total Clientes"
+                label="Total clientes"
                 :value="number_format($totalClientes)"
                 :variacion="$clientesVariacion"
             />
             <x-metric-card
                 icon="compass"
                 icon-class="bg-blue-50 text-blue-500 dark:bg-blue-500/15 dark:text-blue-300"
-                label="Proyectos Activos"
+                label="Proyectos activos"
                 :value="number_format($proyectosActivosCount)"
             />
             <x-metric-card
                 icon="wallet"
                 icon-class="bg-purple-50 text-purple-500 dark:bg-purple-500/15 dark:text-purple-300"
-                label="Pagos Pendientes"
+                label="Pagos pendientes"
                 :value="'$'.number_format($pagosPendientes)"
             />
             <x-metric-card
                 icon="chart"
                 icon-class="bg-emerald-50 text-emerald-500 dark:bg-emerald-500/15 dark:text-emerald-300"
-                label="Ingresos Mensuales"
+                label="Ingresos mensuales"
                 :value="'$'.number_format($ingresosMensuales)"
                 :variacion="$ingresosVariacion"
             />
@@ -65,10 +65,10 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lg:col-span-2 space-y-6">
-                {{-- Proyectos Activos --}}
+                {{-- Proyectos activos --}}
                 <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
                     <div class="flex items-center justify-between mb-4">
-                        <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Proyectos Activos</h2>
+                        <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Proyectos activos</h2>
                         <a href="{{ route('proyectos.index') }}" class="text-sm font-semibold text-primary-500 hover:text-primary-600">Ver todos</a>
                     </div>
 
@@ -107,10 +107,10 @@
                     @endif
                 </div>
 
-                {{-- Resumen de Clientes --}}
+                {{-- Resumen de clientes --}}
                 <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
                     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                        <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Resumen de Clientes</h2>
+                        <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Resumen de clientes</h2>
                         <div class="flex items-center gap-2">
                             <a href="{{ route('clientes.index') }}" class="rounded-full bg-gray-900 px-4 py-1.5 text-sm font-semibold text-white">Todos</a>
                             <a href="{{ route('clientes.index', ['filtro' => 'vip']) }}" class="rounded-full bg-gray-100 px-4 py-1.5 text-sm font-semibold text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600">VIP</a>
@@ -158,36 +158,61 @@
             </div>
 
             <div class="space-y-6">
-                {{-- Facturas Recientes --}}
+                {{-- Facturas recientes: últimas cobradas / pendientes por cobrar --}}
                 <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
-                    <h2 class="mb-4 text-lg font-bold text-gray-900 dark:text-gray-100">Facturas Recientes</h2>
+                    <h2 class="mb-4 text-lg font-bold text-gray-900 dark:text-gray-100">Facturas recientes</h2>
 
-                    <div class="divide-y divide-gray-50 dark:divide-gray-700">
-                        @forelse ($facturasRecientes as $invoice)
-                            <div class="flex items-center justify-between py-3">
-                                <div class="min-w-0">
-                                    <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ $invoice->code }}</p>
-                                    <p class="truncate text-xs text-gray-500 dark:text-gray-400">Enviada a {{ $invoice->client_name }}</p>
-                                </div>
-                                <div class="shrink-0 text-right">
-                                    <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">${{ number_format((float) $invoice->total, 2) }}</p>
-                                    <div class="mt-0.5"><x-badge :status="$invoice->status" /></div>
-                                </div>
+                    <div class="space-y-5">
+                        <div>
+                            <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Últimas cobradas</h3>
+                            <div class="divide-y divide-gray-50 dark:divide-gray-700">
+                                @forelse ($facturasCobradas as $invoice)
+                                    <div class="flex items-center justify-between py-3">
+                                        <div class="min-w-0">
+                                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ $invoice->code }}</p>
+                                            <p class="truncate text-xs text-gray-500 dark:text-gray-400">Enviada a {{ $invoice->client_name }}</p>
+                                        </div>
+                                        <div class="shrink-0 text-right">
+                                            <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">${{ number_format((float) $invoice->total, 2) }}</p>
+                                            <div class="mt-0.5"><x-badge :status="$invoice->status" /></div>
+                                        </div>
+                                    </div>
+                                @empty
+                                    <p class="py-4 text-center text-sm text-gray-500 dark:text-gray-400">Aún no hay facturas cobradas.</p>
+                                @endforelse
                             </div>
-                        @empty
-                            <p class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">Aún no hay facturas registradas.</p>
-                        @endforelse
+                        </div>
+
+                        <div>
+                            <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Pendientes por cobrar</h3>
+                            <div class="divide-y divide-gray-50 dark:divide-gray-700">
+                                @forelse ($facturasPendientesPorCobrar as $invoice)
+                                    <div class="flex items-center justify-between py-3">
+                                        <div class="min-w-0">
+                                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ $invoice->code }}</p>
+                                            <p class="truncate text-xs text-gray-500 dark:text-gray-400">Enviada a {{ $invoice->client_name }}</p>
+                                        </div>
+                                        <div class="shrink-0 text-right">
+                                            <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">${{ number_format((float) $invoice->total, 2) }}</p>
+                                            <div class="mt-0.5"><x-badge :status="$invoice->status" /></div>
+                                        </div>
+                                    </div>
+                                @empty
+                                    <p class="py-4 text-center text-sm text-gray-500 dark:text-gray-400">No hay facturas pendientes por cobrar.</p>
+                                @endforelse
+                            </div>
+                        </div>
                     </div>
 
                     {{-- Placeholder de navegación: el formulario completo de creación de facturas es Fase 5. --}}
                     <a href="{{ route('facturas.index') }}" class="mt-4 block rounded-full bg-primary-500 py-3 text-center text-sm font-semibold text-white transition hover:bg-primary-600">
-                        Crear nueva factura
+                        + Factura
                     </a>
                 </div>
 
-                {{-- Meta Semanal --}}
+                {{-- Meta semanal --}}
                 <div class="rounded-2xl bg-primary-500 p-6 text-white">
-                    <h2 class="text-lg font-bold">Meta Semanal</h2>
+                    <h2 class="text-lg font-bold">Meta semanal</h2>
                     <p class="mt-1 text-sm text-white/90">
                         @if ($metaSemanal['goal'] > 0)
                             Estás al {{ $metaSemanal['percent'] }}% de tu objetivo.

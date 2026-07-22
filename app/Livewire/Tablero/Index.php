@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -32,6 +33,12 @@ use Livewire\Component;
 class Index extends Component
 {
     public User $boardOwner;
+
+    public bool $showTarjetaModal = false;
+
+    public ?int $tarjetaProjectId = null;
+
+    public int $tarjetaModalNonce = 0;
 
     /**
      * Las 4 columnas, en el orden en que deben aparecer de izquierda a
@@ -101,6 +108,31 @@ class Index extends Component
     }
 
     /**
+     * Traduce la columna destino a progress/in_review y guarda — única
+     * fuente de verdad de este mapeo, reutilizada por el tablero personal
+     * (aquí) y por el tablero macro del admin
+     * (`App\Livewire\Proyectos\TableroAdmin`).
+     */
+    public static function aplicarColumna(Project $project, string $columna): void
+    {
+        if (! in_array($columna, self::columnas(), true)) {
+            return;
+        }
+
+        match ($columna) {
+            'Pendiente' => $project->fill(['progress' => 0, 'in_review' => false]),
+            'En progreso' => $project->fill([
+                'progress' => in_array($project->progress, [0, 100], true) ? 50 : $project->progress,
+                'in_review' => false,
+            ]),
+            'Revisión' => $project->fill(['in_review' => true]),
+            'Completado' => $project->fill(['progress' => 100, 'in_review' => false]),
+        };
+
+        $project->save();
+    }
+
+    /**
      * Mueve un proyecto a una columna: traduce la columna destino a
      * progress/in_review (mismo mapeo para las 4 columnas, ver docblock de
      * la clase), y notifica a los admins si quien mueve no es admin.
@@ -117,19 +149,10 @@ class Index extends Component
             return;
         }
 
-        match ($columna) {
-            'Pendiente' => $project->fill(['progress' => 0, 'in_review' => false]),
-            'En progreso' => $project->fill([
-                'progress' => in_array($project->progress, [0, 100], true) ? 50 : $project->progress,
-                'in_review' => false,
-            ]),
-            'Revisión' => $project->fill(['in_review' => true]),
-            'Completado' => $project->fill(['progress' => 100, 'in_review' => false]),
-        };
-
-        $project->save();
+        self::aplicarColumna($project, $columna);
 
         $mover = auth()->user();
+        $project->registrarActividad("Movió la tarjeta a \"{$columna}\".", $mover->id);
 
         if ($mover->role !== 'admin') {
             User::where('role', 'admin')->get(['id'])->each(function (User $admin) use ($mover, $project, $columna) {
@@ -145,9 +168,22 @@ class Index extends Component
         }
     }
 
+    public function abrirTarjeta(int $projectId): void
+    {
+        $this->tarjetaProjectId = $projectId;
+        $this->tarjetaModalNonce++;
+        $this->showTarjetaModal = true;
+    }
+
+    #[On('cerrar-modal-tarjeta')]
+    public function cerrarTarjetaModal(): void
+    {
+        $this->showTarjetaModal = false;
+    }
+
     public function render()
     {
-        $projects = $this->boardOwner->assignedProjects()->with(['client', 'assignedUsers'])->get();
+        $projects = $this->boardOwner->assignedProjects()->with(['client', 'assignedUsers', 'labels'])->get();
 
         $columnas = collect(self::columnas())->mapWithKeys(fn (string $columna) => [
             $columna => $projects->filter(fn (Project $p) => self::columnaDe($p) === $columna)->values(),

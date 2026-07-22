@@ -9,42 +9,57 @@
     de crear la instancia nueva — ver `resources/views/livewire/dashboard.blade.php`
     para el patrón original.
 --}}
-<x-slot name="title">Reportes</x-slot>
+<x-slot name="title">Finanzas</x-slot>
 <x-slot name="subtitle">Métricas del negocio derivadas de clientes, proyectos y facturas.</x-slot>
 
 <div class="space-y-6">
+    {{-- Reportes vive dentro de Finanzas — mismas "pestañas" que
+         Facturas\Index (Ingresos/Egresos son estados de ese componente,
+         Reportes es esta página independiente). --}}
+    <div class="flex items-center gap-1 rounded-full bg-gray-100 dark:bg-gray-700/50 p-1 text-sm font-semibold w-fit">
+        <a href="{{ route('facturas.index', ['tab' => 'ingresos']) }}" class="rounded-full px-4 py-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+            Ingresos
+        </a>
+        <a href="{{ route('facturas.index', ['tab' => 'egresos']) }}" class="rounded-full px-4 py-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+            Egresos
+        </a>
+        <span class="rounded-full bg-white dark:bg-gray-800 px-4 py-1.5 text-gray-900 dark:text-gray-100 shadow-sm">
+            Reportes
+        </span>
+    </div>
+
     {{-- Tarjetas de resumen --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <x-metric-card
             icon="wallet"
             icon-class="bg-emerald-50 text-emerald-500 dark:bg-emerald-500/15 dark:text-emerald-300"
-            label="Ingresos Totales (Pagadas)"
+            label="Ingresos totales (pagadas)"
             :value="'$'.number_format($resumen['ingresosTotales'], 2)"
         />
         <x-metric-card
             icon="chart"
             icon-class="bg-blue-50 text-blue-500 dark:bg-blue-500/15 dark:text-blue-300"
-            label="Total Facturado Histórico"
+            label="Total facturado histórico"
             :value="'$'.number_format($resumen['totalFacturadoHistorico'], 2)"
         />
         <x-metric-card
             icon="users"
             icon-class="bg-orange-50 text-orange-500 dark:bg-orange-500/15 dark:text-orange-300"
-            label="Cliente Con Mayor Facturación"
+            label="Cliente con mayor facturación"
             :value="$resumen['clienteTopNombre'] ? $resumen['clienteTopNombre'].' ($'.number_format($resumen['clienteTopMonto'], 2).')' : 'Sin datos'"
         />
         <x-metric-card
             icon="folder"
             icon-class="bg-purple-50 text-purple-500 dark:bg-purple-500/15 dark:text-purple-300"
-            label="Proyecto Más Rentable"
-            :value="$resumen['proyectoTopNombre'] ? $resumen['proyectoTopNombre'].' ($'.number_format($resumen['proyectoTopMonto'], 2).')' : 'Sin datos'"
+            label="Egresos"
+            :value="'$'.number_format($resumen['egresosTotales'], 2)"
         />
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {{-- Ingresos por mes (últimos 12 meses) --}}
         <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
-            <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Ingresos por Mes</h2>
+            <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Ingresos por mes</h2>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Últimos 12 meses, facturas pagadas.</p>
 
             <div
@@ -92,7 +107,7 @@
 
         {{-- Top 5 clientes por facturación --}}
         <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
-            <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Top 5 Clientes por Facturación</h2>
+            <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Top 5 clientes por facturación</h2>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Suma de facturas no anuladas (Client::total_facturado).</p>
 
             <div
@@ -139,51 +154,26 @@
             </div>
         </div>
 
-        {{-- Proyectos por estado --}}
-        <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
-            <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Proyectos por Estado</h2>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Distribución según Project::status.</p>
-
-            <div
-                wire:ignore
-                class="mt-6 h-72"
-                x-data="{
-                    init() {
-                        const previo = Chart.getChart(this.$refs.canvas);
-                        if (previo) {
-                            previo.destroy();
-                        }
-
-                        const theme = window.esbozoChartTheme();
-
-                        new Chart(this.$refs.canvas, {
-                            type: 'doughnut',
-                            data: {
-                                labels: @js($proyectosPorEstado['labels']),
-                                datasets: [{
-                                    data: @js($proyectosPorEstado['values']),
-                                    backgroundColor: @js($proyectosPorEstado['colors']),
-                                    borderWidth: 0,
-                                }],
-                            },
-                            options: {
-                                responsive: true,
-                                maintainAspectRatio: false,
-                                plugins: { legend: { position: 'bottom', labels: { color: theme.legend } } },
-                            },
-                        });
-                    },
-                }"
-                x-init="init()"
-                @theme-changed.window="init()"
-            >
-                <canvas x-ref="canvas"></canvas>
+        {{-- "Proyectos por estado" se movió a Proyectos (brief: solo
+             visible para el administrador) como tablero interactivo, no una
+             dona estática — ver App\Livewire\Proyectos\TableroAdmin. --}}
+        @if (auth()->user()->role === 'admin')
+            <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 flex flex-col items-start justify-center">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-500 text-white">
+                    <x-icon name="compass" class="h-5 w-5" />
+                </span>
+                <h2 class="mt-4 text-lg font-bold text-gray-900 dark:text-gray-100">Proyectos por estado</h2>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Ahora es un tablero interactivo dentro de Proyectos, con arrastrar y soltar.</p>
+                <a href="{{ route('proyectos.tablero') }}" class="mt-4 inline-flex items-center gap-2 rounded-full bg-primary-500 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-600">
+                    Ver tablero de proyectos
+                    <x-icon name="arrow-right" class="h-4 w-4" />
+                </a>
             </div>
-        </div>
+        @endif
 
         {{-- Facturas por estado --}}
         <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
-            <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Facturas por Estado</h2>
+            <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Facturas por estado</h2>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Distribución según Invoice.status.</p>
 
             <div

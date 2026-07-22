@@ -36,10 +36,18 @@
             >
         </div>
 
-        <button type="button" wire:click="crear" class="inline-flex items-center justify-center gap-2 rounded-full bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-600 transition">
-            <x-icon name="plus" class="h-4 w-4" />
-            Añadir nuevo proyecto
-        </button>
+        <div class="flex items-center gap-2">
+            @if (auth()->user()->role === 'admin')
+                <a href="{{ route('proyectos.tablero') }}" class="inline-flex items-center justify-center gap-2 rounded-full border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700/50 transition">
+                    <x-icon name="compass" class="h-4 w-4" />
+                    Tablero
+                </a>
+            @endif
+            <button type="button" wire:click="crear" class="inline-flex items-center justify-center gap-2 rounded-full bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-600 transition">
+                <x-icon name="plus" class="h-4 w-4" />
+                Proyecto
+            </button>
+        </div>
     </div>
 
     @if ($flashMessage)
@@ -132,7 +140,7 @@
                             <td class="px-6 py-4">
                                 <div class="flex items-center gap-2">
                                     <div class="h-1.5 w-24 rounded-full bg-gray-100 dark:bg-gray-700">
-                                        <div class="h-1.5 rounded-full bg-gray-900 dark:bg-gray-100" style="width: {{ $project->progress }}%"></div>
+                                        <div class="h-1.5 rounded-full bg-primary-500" style="width: {{ $project->progress }}%"></div>
                                     </div>
                                     <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">{{ $project->progress }}%</span>
                                 </div>

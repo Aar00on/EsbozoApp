@@ -61,6 +61,16 @@
             </div>
 
             <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Tablero</label>
+                <select wire:model="boardId" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
+                    @foreach ($tableros as $tablero)
+                        <option value="{{ $tablero->id }}">{{ $tablero->name }}</option>
+                    @endforeach
+                </select>
+                @error('boardId') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
                 <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Responsables asignados</label>
                 <div class="mt-1.5 max-h-36 overflow-y-auto rounded-xl border border-gray-200 dark:border-gray-600 p-3 space-y-2">
                     @forelse ($usuarios as $usuario)
@@ -77,33 +87,72 @@
                 @error('assignedUserIds') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Costo estimado</label>
-                    <div class="relative mt-1.5">
-                        <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">$</span>
-                        <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            wire:model="estimatedCost"
-                            placeholder="0.00"
-                            class="w-full rounded-xl border-gray-200 pl-7 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
-                        >
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Costo estimado</label>
+                <div class="relative mt-1.5">
+                    <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">$</span>
+                    <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        wire:model="estimatedCost"
+                        placeholder="0.00"
+                        class="w-full rounded-xl border-gray-200 pl-7 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                    >
+                </div>
+                @error('estimatedCost') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
+                <div class="flex items-center justify-between">
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Servicio</label>
+                    <div class="flex items-center gap-3">
+                        <button type="button" wire:click="toggleRenombrarServicios" class="text-xs font-semibold text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300">
+                            {{ $mostrarRenombrarServicios ? 'Ocultar nombres' : 'Renombrar servicios' }}
+                        </button>
+                        <button type="button" wire:click="mostrarNuevoServicio" class="inline-flex items-center gap-1 text-xs font-semibold text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300">
+                            <x-icon name="plus" class="h-3.5 w-3.5" />
+                            Nuevo servicio
+                        </button>
                     </div>
-                    @error('estimatedCost') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                 </div>
 
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Servicio</label>
-                    <select wire:model="service" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
-                        <option value="">Selecciona un servicio</option>
-                        @foreach ($servicios as $value => $label)
-                            <option value="{{ $value }}">{{ $label }}</option>
+                @if ($mostrarFormNuevoServicio)
+                    <div class="mt-1.5 flex items-center gap-2">
+                        <input
+                            type="text"
+                            wire:model="nuevoServicioNombre"
+                            placeholder="Nombre del nuevo servicio"
+                            class="w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                        >
+                        <button type="button" wire:click="crearServicio" class="shrink-0 rounded-full bg-primary-500 px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-600">
+                            Agregar
+                        </button>
+                    </div>
+                    @error('nuevoServicioNombre') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                @endif
+
+                @if ($mostrarRenombrarServicios)
+                    <div class="mt-1.5 space-y-1.5 rounded-xl border border-gray-200 dark:border-gray-600 p-3">
+                        @foreach ($serviciosModelos as $servicio)
+                            <input
+                                type="text"
+                                wire:key="renombrar-servicio-{{ $servicio->id }}"
+                                value="{{ $servicio->name }}"
+                                x-on:change="$wire.renombrarServicio({{ $servicio->id }}, $event.target.value)"
+                                class="w-full rounded-xl border-gray-200 text-sm font-semibold text-gray-900 focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                            >
                         @endforeach
-                    </select>
-                    @error('service') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
-                </div>
+                    </div>
+                @endif
+
+                <select wire:model="service" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
+                    <option value="">Selecciona un servicio</option>
+                    @foreach ($servicios as $value => $label)
+                        <option value="{{ $value }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('service') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/40">
@@ -176,14 +225,14 @@
                 </div>
             @endif
 
-            <div class="flex items-center justify-between pt-2">
-                <p class="text-xs italic text-gray-400 max-w-xs">Al crear este proyecto, se notificará automáticamente al equipo asignado.</p>
-                <div class="flex items-center gap-3">
-                    <button type="button" wire:click="cerrar" class="rounded-full px-5 py-3 text-sm font-semibold text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700">
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <p class="flex-1 min-w-[12rem] text-xs italic text-gray-400">Al crear este proyecto, se notificará automáticamente al equipo asignado.</p>
+                <div class="flex items-center gap-3 shrink-0">
+                    <button type="button" wire:click="cerrar" class="whitespace-nowrap rounded-full px-5 py-3 text-sm font-semibold text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700">
                         Cancelar
                     </button>
-                    <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-primary-500 px-6 py-3 text-sm font-semibold text-white hover:bg-primary-600">
-                        {{ $projectId ? 'Actualizar proyecto' : 'Crear nuevo proyecto' }}
+                    <button type="submit" class="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-primary-500 px-6 py-3 text-sm font-semibold text-white hover:bg-primary-600">
+                        {{ $projectId ? 'Actualizar proyecto' : 'Crear proyecto' }}
                         <x-icon name="{{ $projectId ? 'refresh' : 'arrow-right' }}" class="h-4 w-4" />
                     </button>
                 </div>

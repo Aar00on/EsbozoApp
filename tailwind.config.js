@@ -23,6 +23,9 @@ export default {
         // Tablero\Index::columnaMeta() (Fase 4b), mismo footgun: colores de
         // columna armados como strings PHP, no en un .blade.php.
         './app/Livewire/Tablero/Index.php',
+        // Label::colorOptions() (Fase G), mismo footgun: paleta de colores
+        // de etiquetas armada como strings PHP.
+        './app/Models/Label.php',
     ],
 
     theme: {

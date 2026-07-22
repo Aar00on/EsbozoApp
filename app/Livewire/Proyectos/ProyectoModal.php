@@ -3,10 +3,13 @@
 namespace App\Livewire\Proyectos;
 
 use App\Models\Alert;
+use App\Models\Board;
 use App\Models\Client;
 use App\Models\Milestone;
 use App\Models\Project;
+use App\Models\Service;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -41,6 +44,8 @@ class ProyectoModal extends Component
 
     public ?int $clientId = null;
 
+    public ?int $boardId = null;
+
     public string $estimatedCost = '';
 
     public string $service = '';
@@ -70,6 +75,12 @@ class ProyectoModal extends Component
      */
     public array $milestones = [];
 
+    public string $nuevoServicioNombre = '';
+
+    public bool $mostrarFormNuevoServicio = false;
+
+    public bool $mostrarRenombrarServicios = false;
+
     public bool $showClienteModal = false;
 
     /**
@@ -84,6 +95,10 @@ class ProyectoModal extends Component
 
         if ($projectId === null) {
             $this->milestones = [$this->hitoVacio()];
+            // "General" es el tablero por defecto para proyectos nuevos —
+            // mismo criterio que la migración de backfill (ver
+            // 2026_07_22_000004_add_board_id_and_notes_to_projects_table).
+            $this->boardId = Board::firstOrCreate(['name' => 'General'])->id;
 
             return;
         }
@@ -92,12 +107,21 @@ class ProyectoModal extends Component
 
         $this->name = $project->name;
         $this->clientId = $project->client_id;
+        $this->boardId = $project->board_id;
         $this->estimatedCost = (string) $project->estimated_cost;
         $this->service = $project->service;
         $this->orderDate = $project->order_date->format('Y-m-d');
         $this->dueDate = $project->due_date->format('Y-m-d');
         $this->description = (string) $project->description;
         $this->assignedUserIds = $project->assignedUsers()->pluck('users.id')->all();
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, Board>
+     */
+    public function tablerosDisponibles(): \Illuminate\Support\Collection
+    {
+        return Board::orderBy('name')->get(['id', 'name']);
     }
 
     /**
@@ -148,6 +172,64 @@ class ProyectoModal extends Component
     }
 
     /**
+     * Catálogo de servicios como modelos (para el bloque de renombrar) — a
+     * diferencia de `serviciosDisponibles()`, que solo entrega slug => name
+     * para el <select>.
+     *
+     * @return Collection<int, Service>
+     */
+    public function serviciosModelos(): Collection
+    {
+        return Service::orderBy('name')->get();
+    }
+
+    public function mostrarNuevoServicio(): void
+    {
+        $this->mostrarFormNuevoServicio = true;
+    }
+
+    /**
+     * Crea un servicio nuevo desde este mismo form (brief: "incluye la
+     * opción de añadir servicio dentro del forms de proyecto") y lo deja
+     * seleccionado de inmediato en el <select> de Servicio.
+     */
+    public function crearServicio(): void
+    {
+        $this->validate([
+            'nuevoServicioNombre' => ['required', 'string', 'max:255'],
+        ], [
+            'nuevoServicioNombre.required' => 'Escribe el nombre del nuevo servicio.',
+        ]);
+
+        $servicio = Service::crearDesdeNombre($this->nuevoServicioNombre);
+
+        $this->service = $servicio->slug;
+        $this->nuevoServicioNombre = '';
+        $this->mostrarFormNuevoServicio = false;
+    }
+
+    public function toggleRenombrarServicios(): void
+    {
+        $this->mostrarRenombrarServicios = ! $this->mostrarRenombrarServicios;
+    }
+
+    /**
+     * El `slug` nunca se toca desde aquí: es el valor que ya vive guardado
+     * en `projects.service`, así que cambiarlo rompería el match con
+     * proyectos existentes (mismo criterio que el catálogo original).
+     */
+    public function renombrarServicio(int $serviceId, string $nuevoNombre): void
+    {
+        $nuevoNombre = trim($nuevoNombre);
+
+        if ($nuevoNombre === '') {
+            return;
+        }
+
+        Service::whereKey($serviceId)->update(['name' => $nuevoNombre]);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     protected function rules(): array
@@ -155,6 +237,7 @@ class ProyectoModal extends Component
         return [
             'name' => ['required', 'string', 'max:255'],
             'clientId' => ['required', Rule::exists('clients', 'id')],
+            'boardId' => ['required', Rule::exists('boards', 'id')],
             'estimatedCost' => ['required', 'numeric', 'min:0'],
             'service' => ['required', Rule::in(array_keys(Project::serviceLabels()))],
             'orderDate' => ['required', 'date'],
@@ -197,6 +280,7 @@ class ProyectoModal extends Component
         return [
             'name' => 'nombre del proyecto',
             'clientId' => 'cliente',
+            'boardId' => 'tablero',
             'estimatedCost' => 'costo estimado',
             'service' => 'servicio',
             'orderDate' => 'fecha de pedido',
@@ -234,6 +318,7 @@ class ProyectoModal extends Component
         $project->fill([
             'name' => $this->name,
             'client_id' => $this->clientId,
+            'board_id' => $this->boardId,
             'estimated_cost' => $this->estimatedCost,
             'service' => $this->service,
             'order_date' => $this->orderDate,
@@ -294,7 +379,9 @@ class ProyectoModal extends Component
         return view('livewire.proyectos.proyecto-modal', [
             'clientes' => $this->clientesDisponibles(),
             'servicios' => $this->serviciosDisponibles(),
+            'serviciosModelos' => $this->serviciosModelos(),
             'usuarios' => $this->usuariosAsignables(),
+            'tableros' => $this->tablerosDisponibles(),
         ]);
     }
 }

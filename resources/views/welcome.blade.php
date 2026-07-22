@@ -46,7 +46,7 @@
 
             <a href="{{ route('login') }}"
                class="mt-10 inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-primary-500 to-primary-600 px-8 py-3.5 text-sm font-semibold text-white shadow-sm hover:from-primary-600 hover:to-primary-700 transition">
-                Iniciar Sesión
+                Iniciar sesión
                 <x-icon name="login" class="h-4 w-4" />
             </a>
         </main>

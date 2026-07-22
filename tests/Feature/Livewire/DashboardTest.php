@@ -137,7 +137,7 @@ class DashboardTest extends TestCase
             ->assertViewHas('ingresosVariacion', null);
     }
 
-    public function test_facturas_recientes_returns_only_the_latest_4_by_issue_date(): void
+    public function test_facturas_cobradas_returns_only_the_latest_4_paid_by_issue_date(): void
     {
         $user = User::factory()->create();
 
@@ -148,8 +148,25 @@ class DashboardTest extends TestCase
 
         Livewire::actingAs($user)
             ->test(Dashboard::class)
-            ->assertViewHas('facturasRecientes', function ($facturas) use ($masReciente) {
-                return $facturas->count() === 4 && $facturas->first()->is($masReciente);
+            ->assertViewHas('facturasCobradas', function ($facturas) use ($masReciente) {
+                return $facturas->count() === 4
+                    && $facturas->first()->is($masReciente)
+                    && $facturas->every(fn ($f) => $f->status === 'pagada');
+            });
+    }
+
+    public function test_facturas_pendientes_por_cobrar_excludes_pagada_and_anulada(): void
+    {
+        $user = User::factory()->create();
+
+        $pendiente = $this->invoiceWithTotal('pendiente', 10, issueDate: now());
+        $this->invoiceWithTotal('pagada', 10, issueDate: now());
+        $this->invoiceWithTotal('anulada', 10, issueDate: now());
+
+        Livewire::actingAs($user)
+            ->test(Dashboard::class)
+            ->assertViewHas('facturasPendientesPorCobrar', function ($facturas) use ($pendiente) {
+                return $facturas->count() === 1 && $facturas->first()->is($pendiente);
             });
     }
 

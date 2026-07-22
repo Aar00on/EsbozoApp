@@ -3,6 +3,7 @@
 namespace App\Livewire\Reportes;
 
 use App\Models\Client;
+use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Project;
 use Illuminate\Support\Collection;
@@ -116,10 +117,6 @@ class Index extends Component
         $topClientes = $this->topClientesOrdenados();
         $clienteTop = $topClientes->first();
 
-        $proyectoTop = Project::query()
-            ->orderByDesc('estimated_cost')
-            ->first();
-
         return [
             'ingresosTotales' => (float) Invoice::where('status', 'pagada')->sum('total'),
             // Misma regla de negocio que Client::total_facturado (excluye
@@ -129,8 +126,7 @@ class Index extends Component
             'totalFacturadoHistorico' => (float) Invoice::where('status', '!=', 'anulada')->sum('total'),
             'clienteTopNombre' => $clienteTop?->name,
             'clienteTopMonto' => $clienteTop?->total_facturado ?? 0.0,
-            'proyectoTopNombre' => $proyectoTop?->name,
-            'proyectoTopMonto' => (float) ($proyectoTop?->estimated_cost ?? 0),
+            'egresosTotales' => (float) Expense::sum('amount'),
         ];
     }
 

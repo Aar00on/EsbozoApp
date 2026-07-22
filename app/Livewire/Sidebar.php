@@ -23,9 +23,9 @@ class Sidebar extends Component
             // No confundir con el ítem "Tablero" de arriba (Dashboard) — este
             // es el tablero "Trello" personal de tareas (Fase 4).
             ['label' => 'Mi tablero', 'route' => 'tablero.index', 'icon' => 'compass'],
-            ['label' => 'Facturas', 'route' => 'facturas.index', 'icon' => 'invoice'],
-            ['label' => 'Mis pagos', 'route' => 'nomina.mis-pagos', 'icon' => 'download'],
-            ['label' => 'Reportes', 'route' => 'reportes.index', 'icon' => 'chart'],
+            // "Finanzas" agrupa Ingresos/Egresos/Reportes/Nómina como
+            // pestañas internas — ya no son ítems de sidebar aparte.
+            ['label' => 'Finanzas', 'route' => 'facturas.index', 'icon' => 'invoice'],
         ];
     }
 
@@ -35,8 +35,13 @@ class Sidebar extends Component
         $items = $this->baseItems();
 
         if ($user?->role === 'admin') {
-            $items[] = ['label' => 'Nómina', 'route' => 'nomina.index', 'icon' => 'wallet'];
             $items[] = ['label' => 'Usuarios', 'route' => 'usuarios.index', 'icon' => 'user-group'];
+        } else {
+            // "Mis pagos" es la vista personal del empleado — el admin
+            // gestiona todos los pagos desde "Nómina", no necesita este
+            // enlace en su propio sidebar (brief: "visible solo para el
+            // usuario, no para el administrador").
+            $items[] = ['label' => 'Mis pagos', 'route' => 'nomina.mis-pagos', 'icon' => 'download'];
         }
 
         return view('livewire.sidebar', [

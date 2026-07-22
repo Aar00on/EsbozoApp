@@ -45,7 +45,7 @@
             <div>
                 <h3 class="flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-gray-100">
                     <x-icon name="user" class="h-4 w-4 text-primary-500" />
-                    Datos del Cliente
+                    Datos del cliente
                 </h3>
 
                 <div class="mt-3">
@@ -68,7 +68,7 @@
                 <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Nombre completo / Razón social</label>
-                        <input type="text" wire:model="clientName" placeholder="Ej. Wilnor Miranda" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
+                        <input type="text" wire:model="clientName" placeholder="Pablo Pérez" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
                         @error('clientName') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                     </div>
                     <div>
@@ -88,12 +88,12 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Teléfono</label>
-                        <input type="text" wire:model="clientPhone" placeholder="+57 300 123 4567" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
+                        <input type="text" wire:model="clientPhone" placeholder="+00 000 000 0000" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
                         @error('clientPhone') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Correo electrónico</label>
-                        <input type="email" wire:model="clientEmail" placeholder="contacto@cliente.com" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
+                        <input type="email" wire:model="clientEmail" placeholder="cliente@tucorreo.com" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
                         @error('clientEmail') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                     </div>
                     <div class="sm:col-span-2">
@@ -108,7 +108,7 @@
             <div class="rounded-2xl bg-gray-50 dark:bg-gray-900/40 p-4">
                 <h3 class="flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-gray-100">
                     <x-icon name="calendar" class="h-4 w-4 text-primary-500" />
-                    Detalles de Facturación
+                    Detalles de facturación
                 </h3>
 
                 <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -121,6 +121,11 @@
                         <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Fecha de vencimiento</label>
                         <input type="date" wire:model="dueDate" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
                         @error('dueDate') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Fecha de cobro programada</label>
+                        <input type="date" wire:model="scheduledCollectionDate" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
+                        @error('scheduledCollectionDate') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Formato de pago</label>
@@ -148,7 +153,7 @@
                 <div class="flex items-center justify-between">
                     <h3 class="flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-gray-100">
                         <x-icon name="invoice" class="h-4 w-4 text-primary-500" />
-                        Servicio a Facturar
+                        Servicio a facturar
                     </h3>
                     <button type="button" wire:click="agregarItem" class="inline-flex items-center gap-1 text-xs font-semibold text-primary-500 hover:text-primary-600 dark:hover:text-primary-400">
                         <x-icon name="plus" class="h-3.5 w-3.5" />
