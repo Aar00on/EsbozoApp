@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\FinanzasReportePdfController;
 use App\Http\Controllers\InvoicePdfController;
+use App\Http\Controllers\MessageAttachmentDownloadController;
 use App\Http\Controllers\PayrollPaymentPdfController;
 use App\Http\Controllers\ProjectAttachmentDownloadController;
 use App\Livewire\Clientes\Index as ClientesIndex;
@@ -80,6 +81,11 @@ Route::middleware('auth')->group(function () {
     // usuario ve el suyo por defecto; ver el de otro (parámetro {user})
     // requiere ser admin, verificado dentro de Tablero\Index::mount().
     Route::get('/tablero/{user?}', TableroIndex::class)->name('tablero.index');
+
+    // Adjuntos de la burbuja de chat (App\Livewire\Chat\Widget) — solo el
+    // emisor o el destinatario del mensaje pueden acceder, ver
+    // MessageAttachmentDownloadController.
+    Route::get('/chat/adjuntos/{message}', MessageAttachmentDownloadController::class)->name('chat.adjuntos.descargar');
 });
 
 // Páginas de footer estáticas (borrador para revisión de Will — ver

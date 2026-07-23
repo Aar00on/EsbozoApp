@@ -66,4 +66,24 @@ class User extends Authenticatable
     {
         return $this->hasMany(PayrollPayment::class);
     }
+
+    /**
+     * Mensajes de chat enviados por este usuario — ver `App\Models\Message`
+     * y `App\Livewire\Chat\Index` (una conversación 1 a 1 no tiene modelo
+     * propio, es solo el conjunto de mensajes entre dos usuarios).
+     *
+     * @return HasMany<Message, $this>
+     */
+    public function sentMessages(): HasMany
+    {
+        return $this->hasMany(Message::class, 'sender_id');
+    }
+
+    /**
+     * @return HasMany<Message, $this>
+     */
+    public function receivedMessages(): HasMany
+    {
+        return $this->hasMany(Message::class, 'recipient_id');
+    }
 }

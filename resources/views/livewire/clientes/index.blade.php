@@ -80,7 +80,8 @@
                 <thead>
                     <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-400 border-b border-gray-100 dark:text-gray-500 dark:border-gray-700">
                         <th class="px-6 py-3">Cliente</th>
-                        <th class="px-6 py-3">Nro de teléfono</th>
+                        <th class="px-6 py-3">Teléfono</th>
+                        <th class="px-6 py-3">Correo</th>
                         <th class="px-6 py-3">Proyectos</th>
                         <th class="px-6 py-3">Estado</th>
                         <th class="px-6 py-3">Total facturado</th>
@@ -121,6 +122,7 @@
                                 </div>
                             </td>
                             <td class="px-6 py-4 text-gray-500 dark:text-gray-400">{{ $client->phone }}</td>
+                            <td class="px-6 py-4 text-gray-500 dark:text-gray-400">{{ $client->email }}</td>
                             <td class="px-6 py-4 font-semibold text-gray-900 dark:text-gray-100">{{ $client->projects_count }}</td>
                             <td class="px-6 py-4"><x-badge :status="$client->status" /></td>
                             <td class="px-6 py-4 font-semibold {{ $client->status === 'con_deuda' ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-100' }}">
@@ -139,7 +141,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                            <td colspan="7" class="px-6 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
                                 No se encontraron clientes con estos filtros.
                             </td>
                         </tr>

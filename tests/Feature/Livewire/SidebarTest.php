@@ -77,4 +77,15 @@ class SidebarTest extends TestCase
             ->test(Sidebar::class)
             ->assertDontSee('Mis pagos');
     }
+
+    public function test_chat_is_not_a_sidebar_item_for_anyone(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $user = User::factory()->create(['role' => 'user']);
+
+        // El chat ahora es una burbuja flotante (App\Livewire\Chat\Widget),
+        // no un ítem de sidebar — ver ChatWidgetTest.
+        Livewire::actingAs($admin)->test(Sidebar::class)->assertDontSee('Chat');
+        Livewire::actingAs($user)->test(Sidebar::class)->assertDontSee('Chat');
+    }
 }

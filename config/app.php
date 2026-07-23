@@ -65,7 +65,10 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // Esbozo opera en Colombia — toda fecha/hora mostrada en la plataforma
+    // (chat, alertas, facturas, tablero, etc.) debe reflejar la hora de
+    // Bogotá (UTC-5, sin horario de verano), no UTC.
+    'timezone' => env('APP_TIMEZONE', 'America/Bogota'),
 
     /*
     |--------------------------------------------------------------------------

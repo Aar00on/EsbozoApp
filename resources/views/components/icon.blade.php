@@ -125,5 +125,15 @@
             <path d="M15 4h3a1 1 0 011 1v14a1 1 0 01-1 1h-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
             <path d="M3 12h12M11 8l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
             @break
+        @case('chat')
+            <path d="M4 5h16a1 1 0 011 1v9a1 1 0 01-1 1H9l-4 4v-4H4a1 1 0 01-1-1V6a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            @break
+        @case('paperclip')
+            <path d="M8 12.5l6.5-6.5a3 3 0 114.2 4.2L11 18a5 5 0 01-7-7l7.8-7.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            @break
+        @case('document')
+            <path d="M7 3h7l4 4v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M13 3v5h5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            @break
     @endswitch
 </svg>

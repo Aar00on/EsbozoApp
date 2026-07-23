@@ -23,13 +23,21 @@ Route::middleware('guest')->group(function () {
 
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
         ->name('password.email');
-
-    Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
-        ->name('password.reset');
-
-    Route::post('reset-password', [NewPasswordController::class, 'store'])
-        ->name('password.store');
 });
+
+// Fuera del grupo 'guest' a propósito: el link del correo debe llevar
+// siempre al formulario de restablecer, incluso si el navegador tiene una
+// sesión activa (p. ej. quien pidió el reset nunca cerró sesión en ese
+// mismo navegador) — si quedara dentro de 'guest', RedirectIfAuthenticated
+// mandaría a /dashboard en silencio sin mostrar el formulario. El token
+// firmado ya es la prueba de identidad; NewPasswordController::store() no
+// toca la sesión actual, solo actualiza la contraseña del usuario dueño
+// del token.
+Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
+    ->name('password.reset');
+
+Route::post('reset-password', [NewPasswordController::class, 'store'])
+    ->name('password.store');
 
 Route::middleware('auth')->group(function () {
     Route::get('verify-email', EmailVerificationPromptController::class)

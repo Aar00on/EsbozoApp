@@ -51,5 +51,7 @@
                 {{ $slot }}
             </main>
         </div>
+
+        <livewire:chat.widget />
     </body>
 </html>

@@ -47,6 +47,31 @@ class PasswordResetTest extends TestCase
         });
     }
 
+    /**
+     * Regresión: el link del correo debe llevar siempre al formulario de
+     * restablecer, incluso si el navegador tiene una sesión activa (p. ej.
+     * quien pidió el reset nunca cerró sesión) — antes, al estar la ruta
+     * dentro del grupo 'guest', RedirectIfAuthenticated mandaba en silencio
+     * a /dashboard sin mostrar el formulario.
+     */
+    public function test_an_authenticated_user_can_still_access_the_reset_password_screen(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create();
+        $usuarioConSesionActiva = User::factory()->create();
+
+        $this->post('/forgot-password', ['email' => $user->email]);
+
+        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($usuarioConSesionActiva) {
+            $response = $this->actingAs($usuarioConSesionActiva)->get('/reset-password/'.$notification->token);
+
+            $response->assertStatus(200);
+
+            return true;
+        });
+    }
+
     public function test_password_can_be_reset_with_valid_token(): void
     {
         Notification::fake();

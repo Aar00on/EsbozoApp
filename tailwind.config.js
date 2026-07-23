@@ -31,7 +31,8 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Inter', ...defaultTheme.fontFamily.sans],
+                // Tipografía oficial de marca Esbozo (antes Inter).
+                sans: ['Outfit', ...defaultTheme.fontFamily.sans],
             },
             colors: {
                 // Naranja/coral oficial de marca Esbozo: #FD4F3F.
