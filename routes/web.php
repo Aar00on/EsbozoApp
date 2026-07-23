@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\FinanzasReportePdfController;
+use App\Http\Controllers\ReportesPdfController;
 use App\Http\Controllers\InvoicePdfController;
 use App\Http\Controllers\MessageAttachmentDownloadController;
 use App\Http\Controllers\PayrollPaymentPdfController;
@@ -50,6 +51,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/facturas/{invoice}/pdf', InvoicePdfController::class)->name('facturas.pdf');
 
     Route::get('/reportes', ReportesIndex::class)->name('reportes.index');
+    Route::get('/reportes/pdf', ReportesPdfController::class)->name('reportes.pdf');
 
     // Fase 6b: reemplaza el flujo estándar de Breeze (`/profile`, en inglés)
     // — ver decisión de spec en `.superpowers/sdd/phase-6b-report.md`. La

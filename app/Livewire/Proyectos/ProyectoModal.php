@@ -46,8 +46,6 @@ class ProyectoModal extends Component
 
     public ?int $boardId = null;
 
-    public string $estimatedCost = '';
-
     public string $service = '';
 
     public string $orderDate = '';
@@ -116,7 +114,6 @@ class ProyectoModal extends Component
         $this->name = $project->name;
         $this->clientId = $project->client_id;
         $this->boardId = $project->board_id;
-        $this->estimatedCost = (string) $project->estimated_cost;
         $this->service = $project->service;
         $this->orderDate = $project->order_date->format('Y-m-d');
         $this->dueDate = $project->due_date->format('Y-m-d');
@@ -145,7 +142,7 @@ class ProyectoModal extends Component
      */
     public function usuariosAsignables(): \Illuminate\Support\Collection
     {
-        return User::where('status', 'activo')->orderBy('name')->get(['id', 'name', 'role']);
+        return User::where('status', 'activo')->where('is_bot', false)->orderBy('name')->get(['id', 'name', 'role']);
     }
 
     public function agregarHitoRow(): void
@@ -246,7 +243,6 @@ class ProyectoModal extends Component
             'name' => ['required', 'string', 'max:255'],
             'clientId' => ['required', Rule::exists('clients', 'id')],
             'boardId' => ['required', Rule::exists('boards', 'id')],
-            'estimatedCost' => ['required', 'numeric', 'min:0'],
             'service' => ['required', Rule::in(array_keys(Project::serviceLabels()))],
             'orderDate' => ['required', 'date'],
             'dueDate' => ['required', 'date', 'after_or_equal:orderDate'],
@@ -267,9 +263,6 @@ class ProyectoModal extends Component
             'name.required' => 'El nombre del proyecto es obligatorio.',
             'clientId.required' => 'Selecciona un cliente.',
             'clientId.exists' => 'El cliente seleccionado no es válido.',
-            'estimatedCost.required' => 'El costo estimado es obligatorio.',
-            'estimatedCost.numeric' => 'El costo estimado debe ser un número.',
-            'estimatedCost.min' => 'El costo estimado no puede ser negativo.',
             'service.required' => 'Selecciona el tipo de servicio.',
             'orderDate.required' => 'La fecha de pedido es obligatoria.',
             'orderDate.date' => 'Ingresa una fecha de pedido válida.',
@@ -289,7 +282,6 @@ class ProyectoModal extends Component
             'name' => 'nombre del proyecto',
             'clientId' => 'cliente',
             'boardId' => 'tablero',
-            'estimatedCost' => 'costo estimado',
             'service' => 'servicio',
             'orderDate' => 'fecha de pedido',
             'dueDate' => 'fecha de entrega',
@@ -327,12 +319,19 @@ class ProyectoModal extends Component
             'name' => $this->name,
             'client_id' => $this->clientId,
             'board_id' => $this->boardId,
-            'estimated_cost' => $this->estimatedCost,
             'service' => $this->service,
             'order_date' => $this->orderDate,
             'due_date' => $this->dueDate,
             'description' => $this->description,
         ]);
+
+        // El form ya no pide costo estimado (brief: "elimina el costo
+        // estimado del forms de crear nuevo proyecto") — la columna sigue
+        // sin ser nullable, así que un proyecto nuevo simplemente arranca en
+        // 0; uno existente conserva el valor que ya tenía.
+        if ($wasCreated) {
+            $project->estimated_cost = 0;
+        }
 
         $project->save();
 

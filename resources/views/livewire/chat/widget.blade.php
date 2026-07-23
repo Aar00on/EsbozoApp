@@ -6,7 +6,10 @@
 --}}
 <div class="fixed bottom-6 right-6 z-50 flex flex-col items-end" x-data @click.outside="$wire.close()">
     @if ($open)
-        <div class="mb-3 w-80 sm:w-96 h-[30rem] max-h-[70vh] rounded-2xl bg-white dark:bg-gray-800 shadow-2xl dark:ring-1 dark:ring-white/10 overflow-hidden flex flex-col">
+        {{-- w-[calc(100vw-3rem)] evita que el panel se desborde en pantallas
+             muy angostas (320px) — max-w-xs/sm (320/384px) son el ancho
+             "ideal" real cuando sí cabe. --}}
+        <div class="mb-3 w-[calc(100vw-3rem)] max-w-xs sm:max-w-sm h-[30rem] max-h-[70vh] rounded-2xl bg-white dark:bg-gray-800 shadow-2xl dark:ring-1 dark:ring-white/10 overflow-hidden flex flex-col">
             {{-- Header --}}
             <div class="flex items-center justify-between gap-2 px-4 py-3 bg-primary-500 text-white shrink-0">
                 <div class="flex items-center gap-2 min-w-0">
@@ -57,11 +60,20 @@
                                 </div>
                                 <div class="flex-1 min-w-0">
                                     <div class="flex items-center justify-between gap-2">
-                                        <p class="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">{{ $usuario->name }}</p>
-                                        <span class="shrink-0 text-[10px] text-gray-400 dark:text-gray-500">{{ $usuario->ultimoMensaje->created_at->diffForHumans(null, true) }}</span>
+                                        <p class="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">
+                                            {{ $usuario->name }}
+                                            @if ($usuario->is_bot)
+                                                <span class="ml-1 rounded-full bg-primary-100 dark:bg-primary-500/20 px-1.5 py-0.5 text-[9px] font-bold text-primary-600 dark:text-primary-300 align-middle">IA</span>
+                                            @endif
+                                        </p>
+                                        <span class="shrink-0 text-[10px] text-gray-400 dark:text-gray-500">{{ $usuario->ultimoMensaje?->created_at?->diffForHumans(null, true) }}</span>
                                     </div>
                                     <p class="text-xs text-gray-500 dark:text-gray-400 truncate">
-                                        {{ $usuario->ultimoMensaje->body !== '' ? $usuario->ultimoMensaje->body : 'Archivo adjunto' }}
+                                        @if ($usuario->ultimoMensaje)
+                                            {{ $usuario->ultimoMensaje->body !== '' ? $usuario->ultimoMensaje->body : 'Archivo adjunto' }}
+                                        @else
+                                            Pregúntame por facturas o archivos de tus proyectos.
+                                        @endif
                                     </p>
                                 </div>
                                 @if ($usuario->noLeidos > 0)
@@ -120,10 +132,20 @@
                         </div>
                     </div>
                 @elseif ($vista === 'hilo')
+                    {{--
+                        wire:key atado al último mensaje: cualquier mensaje
+                        nuevo (propio o recibido por wire:poll) hace que
+                        Livewire trate este div como un nodo NUEVO en vez de
+                        parchear el existente, así Alpine vuelve a correr
+                        x-init y el hilo siempre baja al mensaje más reciente
+                        — sin esto, un mensaje que llega por poll mientras el
+                        scroll ya estaba abajo no movía la vista (brief: "que
+                        el más reciente se vea abajo").
+                    --}}
                     <div
+                        wire:key="hilo-mensajes-{{ optional($mensajes->last())->id }}-{{ $mensajes->count() }}"
                         x-data
                         x-init="$el.scrollTop = $el.scrollHeight"
-                        x-on:mensaje-enviado.window="$nextTick(() => $el.scrollTop = $el.scrollHeight)"
                         class="h-full overflow-y-auto px-4 py-3 space-y-2"
                     >
                         @forelse ($mensajes as $mensaje)
@@ -201,6 +223,27 @@
             @endif
         </div>
     @endif
+
+    {{--
+        Burbuja de acceso directo al "Asistente IA", apilada ENCIMA de la
+        burbuja de chat de usuarios (brief: "agrega el acceso del chat bot
+        como burbuja de chat encima de la burbuja de chat de usuarios").
+        Siempre visible (no depende de $open) — un clic abre el panel
+        directo en el hilo del asistente, sin pasar por la lista.
+    --}}
+    <button
+        type="button"
+        wire:click="abrirChatAsistente"
+        class="relative mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white text-primary-500 shadow-xl ring-2 ring-primary-500 hover:bg-primary-50 dark:bg-gray-800 dark:text-primary-400 dark:ring-primary-400 dark:hover:bg-gray-700 transition"
+        aria-label="Abrir chat con el Asistente IA"
+    >
+        <x-icon name="sparkle" class="h-5 w-5" />
+        @if ($noLeidosAsistente > 0)
+            <span class="absolute -top-1 -right-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white dark:ring-gray-900">
+                {{ $noLeidosAsistente > 99 ? '99+' : $noLeidosAsistente }}
+            </span>
+        @endif
+    </button>
 
     <button
         type="button"

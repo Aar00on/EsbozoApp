@@ -26,7 +26,7 @@
                 @error('concept') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
             </div>
 
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Monto</label>
                     <div class="relative mt-1.5">

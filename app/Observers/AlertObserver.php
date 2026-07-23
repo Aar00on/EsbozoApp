@@ -27,7 +27,7 @@ class AlertObserver
     {
         $recipients = $alert->user_id !== null
             ? User::where('id', $alert->user_id)->where('notify_email', true)->get()
-            : User::where('status', 'activo')->where('notify_email', true)->get();
+            : User::where('status', 'activo')->where('notify_email', true)->where('is_bot', false)->get();
 
         foreach ($recipients as $user) {
             if (blank($user->email)) {

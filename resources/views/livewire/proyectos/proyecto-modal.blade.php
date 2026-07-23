@@ -88,22 +88,6 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Costo estimado</label>
-                <div class="relative mt-1.5">
-                    <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">$</span>
-                    <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        wire:model="estimatedCost"
-                        placeholder="0.00"
-                        class="w-full rounded-xl border-gray-200 pl-7 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
-                    >
-                </div>
-                @error('estimatedCost') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
-            </div>
-
-            <div>
                 <div class="flex items-center justify-between">
                     <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Servicio</label>
                     <div class="flex items-center gap-3">

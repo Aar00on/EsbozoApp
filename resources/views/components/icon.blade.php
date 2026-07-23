@@ -135,5 +135,10 @@
             <path d="M7 3h7l4 4v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
             <path d="M13 3v5h5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
             @break
+        @case('sparkle')
+            {{-- Glifo del Asistente IA (burbuja de acceso rápido en Chat\Widget) --}}
+            <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+            <path d="M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" />
+            @break
     @endswitch
 </svg>

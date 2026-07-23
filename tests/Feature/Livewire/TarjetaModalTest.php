@@ -64,6 +64,31 @@ class TarjetaModalTest extends TestCase
         $this->assertTrue($milestone->fresh()->is_completed);
     }
 
+    /**
+     * Brief: el selector de etiquetas (opciones existentes + crear nueva)
+     * debe estar oculto por defecto y solo desplegarse al hacer clic en el
+     * botón "Agregar etiquetas".
+     */
+    public function test_toggle_agregar_etiqueta_shows_and_hides_the_picker(): void
+    {
+        $user = User::factory()->create();
+        $project = Project::factory()->create();
+        Label::factory()->create(['name' => 'Urgente']);
+
+        $component = Livewire::actingAs($user)
+            ->test(TarjetaModal::class, ['projectId' => $project->id])
+            ->assertSet('mostrarAgregarEtiqueta', false)
+            ->assertDontSee('+ Urgente');
+
+        $component->call('toggleAgregarEtiqueta')
+            ->assertSet('mostrarAgregarEtiqueta', true)
+            ->assertSee('+ Urgente');
+
+        $component->call('toggleAgregarEtiqueta')
+            ->assertSet('mostrarAgregarEtiqueta', false)
+            ->assertDontSee('+ Urgente');
+    }
+
     public function test_toggle_etiqueta_attaches_and_detaches(): void
     {
         $user = User::factory()->create();

@@ -4,6 +4,8 @@ namespace App\Livewire\Chat;
 
 use App\Models\Message;
 use App\Models\User;
+use App\Services\AsistenteIA;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -85,6 +87,47 @@ class Widget extends Component
     }
 
     /**
+     * Acceso directo al "Asistente IA" desde su propia burbuja flotante
+     * (brief: "el acceso del chat bot como burbuja de chat encima de la
+     * burbuja de chat de usuarios") — abre el panel directo en el hilo del
+     * asistente, sin pasar por la lista de conversaciones.
+     */
+    public function abrirChatAsistente(): void
+    {
+        $asistente = $this->asistenteIA();
+
+        if (! $asistente) {
+            return;
+        }
+
+        $this->open = true;
+        $this->abrirHilo($asistente->id);
+    }
+
+    private function asistenteIA(): ?User
+    {
+        return User::where('is_bot', true)->first();
+    }
+
+    /**
+     * No leídos específicamente del "Asistente IA", para el badge de su
+     * propia burbuja (independiente de `noLeidosTotal`, que ya lo incluye).
+     */
+    private function noLeidosDelAsistente(): int
+    {
+        $asistente = $this->asistenteIA();
+
+        if (! $asistente) {
+            return 0;
+        }
+
+        return Message::where('sender_id', $asistente->id)
+            ->where('recipient_id', auth()->id())
+            ->whereNull('read_at')
+            ->count();
+    }
+
+    /**
      * Resultados de la búsqueda de usuario para "nuevo chat" — cualquier
      * usuario activo salvo uno mismo, sin importar si ya hay mensajes con
      * él (a diferencia de {@see conversacionesRecientes()}).
@@ -99,6 +142,7 @@ class Widget extends Component
 
         return User::where('status', 'activo')
             ->where('id', '!=', auth()->id())
+            ->where('is_bot', false)
             ->where('name', 'like', '%'.$this->busqueda.'%')
             ->orderBy('name')
             ->limit(10)
@@ -109,7 +153,11 @@ class Widget extends Component
      * Conversaciones con al menos un mensaje ya intercambiado, más
      * recientes primero. El resto de usuarios (sin mensajes todavía) solo
      * aparece al buscar en la vista "nuevo chat" — ver
-     * {@see usuariosBusqueda()}.
+     * {@see usuariosBusqueda()} — salvo el "Asistente IA" (brief: "podrias
+     * implementar el chatbot con ia"), que siempre se incluye aquí aunque
+     * todavía no tenga mensajes, para no obligar a buscarlo. Igual que
+     * cualquier otro contacto, si nunca ha habido mensajes con él queda al
+     * final del orden por fecha (ver el fallback de época 0 abajo).
      *
      * @return Collection<int, User>
      */
@@ -119,13 +167,19 @@ class Widget extends Component
 
         $mensajes = Message::where('sender_id', $miId)->orWhere('recipient_id', $miId)->get();
 
-        if ($mensajes->isEmpty()) {
-            return collect();
-        }
-
         $otrosIds = $mensajes
             ->map(fn (Message $m) => $m->sender_id === $miId ? $m->recipient_id : $m->sender_id)
             ->unique();
+
+        $asistente = User::where('is_bot', true)->first();
+
+        if ($asistente && ! $otrosIds->contains($asistente->id)) {
+            $otrosIds = $otrosIds->push($asistente->id);
+        }
+
+        if ($otrosIds->isEmpty()) {
+            return collect();
+        }
 
         return User::whereIn('id', $otrosIds)
             ->get()
@@ -140,7 +194,7 @@ class Widget extends Component
 
                 return $usuario;
             })
-            ->sortByDesc(fn (User $u) => $u->ultimoMensaje->created_at)
+            ->sortByDesc(fn (User $u) => $u->ultimoMensaje?->created_at ?? Carbon::createFromTimestamp(0))
             ->values();
     }
 
@@ -211,11 +265,66 @@ class Widget extends Component
             $datos['attachment_size'] = $this->adjunto->getSize();
         }
 
-        Message::create($datos);
+        $mensajeEnviado = Message::create($datos);
 
         $this->body = '';
         $this->adjunto = null;
         $this->dispatch('mensaje-enviado');
+
+        $destinatario = $this->conversationUser();
+
+        if ($destinatario?->is_bot) {
+            $this->responderConAsistenteIA($destinatario, $mensajeEnviado);
+        }
+    }
+
+    /**
+     * Genera y guarda la respuesta del "Asistente IA" al mensaje que el
+     * usuario le acaba de enviar — ver `App\Services\AsistenteIA`. Se
+     * ejecuta de forma síncrona (sin cola) porque el hosting compartido de
+     * este proyecto no corre workers persistentes (mismo criterio que
+     * `AlertObserver` para el correo). Cualquier fallo de la API se
+     * convierte en un mensaje de error legible en vez de romper el envío
+     * del mensaje original del usuario.
+     */
+    private function responderConAsistenteIA(User $asistente, Message $mensajeUsuario): void
+    {
+        $usuario = auth()->user();
+
+        $historial = Message::where(function ($q) use ($usuario, $asistente) {
+            $q->where('sender_id', $usuario->id)->where('recipient_id', $asistente->id);
+        })->orWhere(function ($q) use ($usuario, $asistente) {
+            $q->where('sender_id', $asistente->id)->where('recipient_id', $usuario->id);
+        })
+            ->where('id', '!=', $mensajeUsuario->id)
+            ->orderBy('created_at')
+            ->limit(20)
+            ->get();
+
+        try {
+            $respuesta = app(AsistenteIA::class)->responder($usuario, $mensajeUsuario->body, $historial);
+        } catch (\Throwable $e) {
+            report($e);
+            $respuesta = [
+                'body' => 'Tuve un problema para procesar tu mensaje. Intenta de nuevo en un momento.',
+                'attachment' => null,
+            ];
+        }
+
+        $datosRespuesta = [
+            'sender_id' => $asistente->id,
+            'recipient_id' => $usuario->id,
+            'body' => $respuesta['body'],
+        ];
+
+        if ($respuesta['attachment']) {
+            $datosRespuesta['attachment_path'] = $respuesta['attachment']['path'];
+            $datosRespuesta['attachment_name'] = $respuesta['attachment']['name'];
+            $datosRespuesta['attachment_mime'] = $respuesta['attachment']['mime'];
+            $datosRespuesta['attachment_size'] = $respuesta['attachment']['size'];
+        }
+
+        Message::create($datosRespuesta);
     }
 
     /**
@@ -253,6 +362,7 @@ class Widget extends Component
             'mensajes' => $this->vista === 'hilo' ? $this->mensajes() : collect(),
             'resultadosBusqueda' => $this->vista === 'nuevo' ? $this->usuariosBusqueda() : collect(),
             'noLeidosTotal' => Message::where('recipient_id', auth()->id())->whereNull('read_at')->count(),
+            'noLeidosAsistente' => $this->noLeidosDelAsistente(),
         ]);
     }
 }

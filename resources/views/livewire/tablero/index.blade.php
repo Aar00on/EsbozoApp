@@ -123,11 +123,12 @@
                             @endphp
                             <div
                                 wire:key="tablero-card-{{ $project->id }}"
+                                wire:click="abrirTarjeta({{ $project->id }})"
                                 data-project-id="{{ $project->id }}"
                                 class="group cursor-grab active:cursor-grabbing rounded-xl bg-white dark:bg-gray-800 dark:ring-1 dark:ring-white/10 p-4 shadow-sm hover:shadow-md transition-shadow"
                             >
                                 <div class="flex items-start justify-between gap-2">
-                                    <a href="{{ route('proyectos.show', $project) }}" class="font-semibold text-sm text-gray-900 dark:text-gray-100 group-hover:text-primary-500 transition-colors">
+                                    <a href="{{ route('proyectos.show', $project) }}" onclick="event.stopPropagation()" class="font-semibold text-sm text-gray-900 dark:text-gray-100 group-hover:text-primary-500 transition-colors">
                                         {{ $project->name }}
                                     </a>
                                     @if ($isOverdue)
@@ -171,9 +172,6 @@
                                             </div>
                                         @endif
                                     </div>
-                                    <button type="button" wire:click="abrirTarjeta({{ $project->id }})" class="shrink-0 rounded-full p-1.5 text-gray-400 hover:bg-gray-50 hover:text-primary-500 dark:hover:bg-gray-700/50" aria-label="Ver detalle de la tarjeta">
-                                        <x-icon name="info" class="h-4 w-4" />
-                                    </button>
                                     @if ($project->due_date)
                                         <span class="flex items-center gap-1 text-xs {{ $isOverdue ? 'text-red-500 font-semibold' : 'text-gray-400 dark:text-gray-500' }}">
                                             <x-icon name="calendar" class="h-3.5 w-3.5" />

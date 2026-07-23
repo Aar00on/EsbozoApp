@@ -192,6 +192,32 @@ class Index extends Component
     }
 
     /**
+     * Proyectos agrupados por estado (admin-only, brief: "reemplaza la
+     * gráfica por 5 columnas o 5 tarjetas que muestren los proyectos
+     * listados... en el ancho completo de la sección reemplazando proyectos
+     * por estado"). A diferencia de `Project::estadisticasPorEstado()`
+     * (solo conteos, para la dona de Chart.js que sigue usando
+     * `Proyectos\TableroAdmin`), aquí se necesita el listado real de
+     * proyectos por columna — independiente de los filtros de la tabla de
+     * abajo, mismo criterio que ya tenía la gráfica que reemplaza.
+     *
+     * @return array<string, \Illuminate\Support\Collection<int, Project>>
+     */
+    private function proyectosAgrupadosPorEstado(): array
+    {
+        $estados = ['Atrasado', 'Revisión', 'Pendiente', 'En progreso', 'Completado'];
+
+        $agrupados = Project::with('client')
+            ->orderBy('due_date')
+            ->get()
+            ->groupBy(fn (Project $project): string => $project->status);
+
+        return collect($estados)
+            ->mapWithKeys(fn (string $estado) => [$estado => $agrupados->get($estado, collect())->values()])
+            ->all();
+    }
+
+    /**
      * @return \Illuminate\Database\Eloquent\Builder<Project>
      */
     private function baseQuery()
@@ -257,7 +283,7 @@ class Index extends Component
 
         return view('livewire.proyectos.index', [
             'projects' => $paginated,
-            'proyectosPorEstado' => Project::estadisticasPorEstado(),
+            'proyectosAgrupadosPorEstado' => $this->proyectosAgrupadosPorEstado(),
         ]);
     }
 }

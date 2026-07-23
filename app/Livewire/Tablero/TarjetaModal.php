@@ -38,6 +38,8 @@ class TarjetaModal extends Component
 
     public string $nuevaEtiquetaColor = '';
 
+    public bool $mostrarAgregarEtiqueta = false;
+
     public ?string $flashMessage = null;
 
     public function mount(int $projectId): void
@@ -108,6 +110,16 @@ class TarjetaModal extends Component
             $milestone->update(['is_completed' => ! $milestone->is_completed]);
             $project->registrarActividad(($milestone->is_completed ? 'Completó' : 'Reabrió')." el hito \"{$milestone->title}\".");
         }
+    }
+
+    /**
+     * Muestra/oculta el selector de etiquetas (opciones existentes + form de
+     * crear una nueva) — brief: "que se acceda a través de un botón que diga
+     * agregar etiquetas y que ahí sí despliegue el campo de etiqueta".
+     */
+    public function toggleAgregarEtiqueta(): void
+    {
+        $this->mostrarAgregarEtiqueta = ! $this->mostrarAgregarEtiqueta;
     }
 
     /**

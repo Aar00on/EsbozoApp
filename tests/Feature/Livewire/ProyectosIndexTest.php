@@ -38,13 +38,16 @@ class ProyectosIndexTest extends TestCase
         // Petición HTTP real (no simulada) al endpoint que usa el buscador
         // del Dashboard (Fase 3): confirma que #[Url(as: 'q')] realmente
         // hidrata $search desde la query string en el mount real, no solo
-        // cuando se pasa como prop de test.
+        // cuando se pasa como prop de test. No se afirma `assertDontSee`
+        // sobre la página completa: las 5 tarjetas de "Proyectos por
+        // estado" (admin-only) listan TODOS los proyectos a propósito, sin
+        // filtrar por el buscador — el filtrado real de la tabla se verifica
+        // con precisión más abajo vía `assertViewHas('projects', ...)`.
         $this->actingAs($user)
             ->get(route('proyectos.index', ['q' => 'Rediseño']))
             ->assertOk()
             ->assertSeeLivewire(Index::class)
-            ->assertSee('Rediseño Web 2.0')
-            ->assertDontSee('Identity Branding');
+            ->assertSee('Rediseño Web 2.0');
 
         Livewire::actingAs($user)
             ->test(Index::class, ['search' => 'Rediseño'])
@@ -180,7 +183,7 @@ class ProyectosIndexTest extends TestCase
             ->assertViewHas('projects', fn ($projects) => $projects->total() === 3);
     }
 
-    public function test_proyectos_por_estado_chart_is_only_visible_to_admins(): void
+    public function test_proyectos_por_estado_cards_are_only_visible_to_admins(): void
     {
         $admin = User::factory()->admin()->create();
         $user = User::factory()->create();
@@ -189,31 +192,45 @@ class ProyectosIndexTest extends TestCase
         $this->actingAs($user)->get(route('proyectos.index'))->assertDontSeeText('Proyectos por estado');
     }
 
-    public function test_proyectos_por_estado_cuenta_segun_el_accessor_status_calculado(): void
+    /**
+     * Brief: la gráfica de "Proyectos por estado" se reemplazó por 5
+     * tarjetas que listan los proyectos reales de cada estado (no solo un
+     * conteo) — ver App\Livewire\Proyectos\Index::proyectosAgrupadosPorEstado().
+     */
+    public function test_proyectos_por_estado_agrupa_los_proyectos_reales_segun_el_accessor_status(): void
     {
         $admin = User::factory()->admin()->create();
 
         // Completado: progreso 100, sin due_date en el pasado.
-        Project::factory()->create(['progress' => 100, 'due_date' => now()->addMonth(), 'in_review' => false]);
+        $completado = Project::factory()->create(['progress' => 100, 'due_date' => now()->addMonth(), 'in_review' => false]);
         // En progreso: progreso 50.
-        Project::factory()->create(['progress' => 50, 'due_date' => now()->addMonth(), 'in_review' => false]);
+        $enProgreso = Project::factory()->create(['progress' => 50, 'due_date' => now()->addMonth(), 'in_review' => false]);
         // Pendiente: progreso 0.
-        Project::factory()->create(['progress' => 0, 'due_date' => now()->addMonth(), 'in_review' => false]);
+        $pendiente = Project::factory()->create(['progress' => 0, 'due_date' => now()->addMonth(), 'in_review' => false]);
         // Revisión: in_review true, due_date futura.
-        Project::factory()->create(['progress' => 40, 'due_date' => now()->addMonth(), 'in_review' => true]);
+        $revision = Project::factory()->create(['progress' => 40, 'due_date' => now()->addMonth(), 'in_review' => true]);
         // Atrasado: due_date pasada, progreso incompleto.
-        Project::factory()->create(['progress' => 30, 'due_date' => now()->subWeek(), 'in_review' => false]);
+        $atrasado = Project::factory()->create(['progress' => 30, 'due_date' => now()->subWeek(), 'in_review' => false]);
 
         Livewire::actingAs($admin)
             ->test(Index::class)
-            ->assertViewHas('proyectosPorEstado', function (array $data) {
-                $porLabel = array_combine($data['labels'], $data['values']);
-
-                return $porLabel['Completado'] === 1
-                    && $porLabel['En progreso'] === 1
-                    && $porLabel['Pendiente'] === 1
-                    && $porLabel['Revisión'] === 1
-                    && $porLabel['Atrasado'] === 1;
+            ->assertViewHas('proyectosAgrupadosPorEstado', function (array $agrupados) use ($completado, $enProgreso, $pendiente, $revision, $atrasado) {
+                return array_keys($agrupados) === ['Atrasado', 'Revisión', 'Pendiente', 'En progreso', 'Completado']
+                    && $agrupados['Completado']->pluck('id')->all() === [$completado->id]
+                    && $agrupados['En progreso']->pluck('id')->all() === [$enProgreso->id]
+                    && $agrupados['Pendiente']->pluck('id')->all() === [$pendiente->id]
+                    && $agrupados['Revisión']->pluck('id')->all() === [$revision->id]
+                    && $agrupados['Atrasado']->pluck('id')->all() === [$atrasado->id];
             });
+    }
+
+    public function test_proyectos_por_estado_shows_an_empty_state_for_a_status_with_no_projects(): void
+    {
+        $admin = User::factory()->admin()->create();
+        Project::factory()->create(['progress' => 100, 'due_date' => now()->addMonth(), 'in_review' => false]);
+
+        $this->actingAs($admin)
+            ->get(route('proyectos.index'))
+            ->assertSeeText('Sin proyectos aquí.');
     }
 }

@@ -76,6 +76,11 @@ class Index extends Component
      * se le da violeta propio para que las 4 columnas sean distinguibles a
      * simple vista.
      *
+     * "Atrasado" no es una columna del tablero (ver docblock de la clase),
+     * pero se agrega aquí también porque `Proyectos\Index` reutiliza esta
+     * misma paleta para sus 5 tarjetas de "Proyectos por estado" (mismo
+     * color rojo que ya usa `App\View\Components\Badge`).
+     *
      * @return array<string, array{dot: string, header: string, border: string}>
      */
     public static function columnaMeta(): array
@@ -85,6 +90,7 @@ class Index extends Component
             'En progreso' => ['dot' => 'bg-blue-500', 'header' => 'text-blue-600 dark:text-blue-400', 'border' => 'border-t-blue-500'],
             'Revisión' => ['dot' => 'bg-violet-500', 'header' => 'text-violet-600 dark:text-violet-400', 'border' => 'border-t-violet-500'],
             'Completado' => ['dot' => 'bg-emerald-500', 'header' => 'text-emerald-600 dark:text-emerald-400', 'border' => 'border-t-emerald-500'],
+            'Atrasado' => ['dot' => 'bg-red-500', 'header' => 'text-red-600 dark:text-red-400', 'border' => 'border-t-red-500'],
         ];
     }
 

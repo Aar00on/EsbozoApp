@@ -17,11 +17,11 @@ class Sidebar extends Component
     protected function baseItems(): array
     {
         return [
-            ['label' => 'Tablero', 'route' => 'dashboard', 'icon' => 'grid'],
+            ['label' => 'Escritorio', 'route' => 'dashboard', 'icon' => 'grid'],
             ['label' => 'Clientes', 'route' => 'clientes.index', 'icon' => 'users'],
             ['label' => 'Proyectos', 'route' => 'proyectos.index', 'icon' => 'folder'],
-            // No confundir con el ítem "Tablero" de arriba (Dashboard) — este
-            // es el tablero "Trello" personal de tareas (Fase 4).
+            // No confundir con "Escritorio" de arriba (Dashboard) — este es
+            // el tablero "Trello" personal de tareas (Fase 4).
             ['label' => 'Mi tablero', 'route' => 'tablero.index', 'icon' => 'compass'],
             // "Finanzas" agrupa Ingresos/Egresos/Reportes/Nómina como
             // pestañas internas — ya no son ítems de sidebar aparte.

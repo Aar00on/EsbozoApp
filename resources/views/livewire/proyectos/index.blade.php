@@ -61,54 +61,41 @@
     @endif
 
     {{--
-        Proyectos por estado (dona, admin-only): vivía en Finanzas > Reportes
-        como una tarjeta con solo un link al tablero; el brief pidió que la
-        gráfica real volviera a existir pero DENTRO de Proyectos, no en
-        Finanzas — ver App\Livewire\Proyectos\Index::proyectosPorEstado().
-        Mismo footgun de Chart.js/Alpine ya documentado en
-        resources/views/livewire/reportes/index.blade.php: x-init puede
-        ejecutarse dos veces sobre el mismo nodo en el arranque de Livewire,
-        de ahí la guarda `Chart.getChart(canvas)?.destroy()`.
+        Proyectos por estado (5 tarjetas, admin-only, ancho completo): antes
+        era una dona de Chart.js (brief: "reemplaza la gráfica por 5 columnas
+        o 5 tarjetas que muestren los proyectos listados... en el ancho
+        completo de la sección") — ver
+        App\Livewire\Proyectos\Index::proyectosAgrupadosPorEstado(). El
+        tablero macro admin (Proyectos\TableroAdmin) sigue usando la dona de
+        conteos, que no cambió.
     --}}
     @if (auth()->user()->role === 'admin')
-        <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
-            <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100">Proyectos por estado</h2>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Distribución según Project::status (todos los proyectos, sin filtros).</p>
+        <div>
+            <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100 mb-3">Proyectos por estado</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                @foreach ($proyectosAgrupadosPorEstado as $estado => $proyectosDelEstado)
+                    @php $meta = \App\Livewire\Tablero\Index::columnaMeta()[$estado]; @endphp
+                    <div class="bg-white rounded-2xl shadow-sm border-t-4 {{ $meta['border'] }} dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-4 flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="h-2.5 w-2.5 rounded-full {{ $meta['dot'] }}"></span>
+                                <h3 class="text-sm font-bold {{ $meta['header'] }}">{{ $estado }}</h3>
+                            </div>
+                            <span class="rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs font-semibold text-gray-500 dark:text-gray-400">{{ $proyectosDelEstado->count() }}</span>
+                        </div>
 
-            <div
-                wire:ignore
-                class="mt-6 h-72"
-                x-data="{
-                    init() {
-                        const previo = Chart.getChart(this.$refs.canvas);
-                        if (previo) {
-                            previo.destroy();
-                        }
-
-                        const theme = window.esbozoChartTheme();
-
-                        new Chart(this.$refs.canvas, {
-                            type: 'doughnut',
-                            data: {
-                                labels: @js($proyectosPorEstado['labels']),
-                                datasets: [{
-                                    data: @js($proyectosPorEstado['values']),
-                                    backgroundColor: @js($proyectosPorEstado['colors']),
-                                    borderWidth: 0,
-                                }],
-                            },
-                            options: {
-                                responsive: true,
-                                maintainAspectRatio: false,
-                                plugins: { legend: { position: 'bottom', labels: { color: theme.legend } } },
-                            },
-                        });
-                    },
-                }"
-                x-init="init()"
-                @theme-changed.window="init()"
-            >
-                <canvas x-ref="canvas"></canvas>
+                        <div class="space-y-1 max-h-64 overflow-y-auto">
+                            @forelse ($proyectosDelEstado as $proyecto)
+                                <a href="{{ route('proyectos.show', $proyecto) }}" wire:key="estado-{{ $estado }}-proyecto-{{ $proyecto->id }}" class="block rounded-xl px-2.5 py-2 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                                    <p class="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">{{ $proyecto->name }}</p>
+                                    <p class="text-xs text-gray-400 dark:text-gray-500 truncate">{{ $proyecto->client->name }} &middot; {{ $proyecto->due_date->format('d M Y') }}</p>
+                                </a>
+                            @empty
+                                <p class="px-2.5 py-6 text-center text-xs text-gray-400">Sin proyectos aquí.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                @endforeach
             </div>
         </div>
     @endif

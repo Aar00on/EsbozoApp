@@ -5,6 +5,7 @@ namespace Tests\Feature\Livewire;
 use App\Livewire\Chat\Widget;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\AsistenteIA;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -68,9 +69,14 @@ class ChatWidgetTest extends TestCase
         Livewire::actingAs($user)
             ->test(Widget::class)
             ->call('toggle')
+            // El "Asistente IA" queda siempre pineado en la lista (ver
+            // conversacionesRecientes()) aunque no tenga mensajes, así que
+            // no necesariamente es antiguo/reciente quienes ocupan
+            // first()/last() — solo importa su orden relativo entre sí.
             ->assertViewHas('conversaciones', function ($conversaciones) use ($reciente, $antiguo) {
-                return $conversaciones->first()->id === $reciente->id
-                    && $conversaciones->last()->id === $antiguo->id;
+                $ids = $conversaciones->pluck('id')->values()->all();
+
+                return array_search($reciente->id, $ids, true) < array_search($antiguo->id, $ids, true);
             });
     }
 
@@ -289,5 +295,146 @@ class ChatWidgetTest extends TestCase
             ->test(Widget::class)
             ->call('abrirHilo', $otro->id)
             ->assertViewHas('mensajes', fn ($mensajes) => $mensajes->isEmpty());
+    }
+
+    public function test_conversaciones_recientes_pins_the_ai_assistant_even_without_messages(): void
+    {
+        $user = User::factory()->create();
+        $asistente = User::where('is_bot', true)->firstOrFail();
+
+        Livewire::actingAs($user)
+            ->test(Widget::class)
+            ->call('toggle')
+            ->assertViewHas('conversaciones', fn ($conversaciones) => $conversaciones->pluck('id')->contains($asistente->id));
+    }
+
+    public function test_usuarios_busqueda_excludes_the_ai_assistant(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Widget::class)
+            ->call('mostrarNuevoChat')
+            ->set('busqueda', 'Asistente')
+            ->assertViewHas('resultadosBusqueda', fn ($resultados) => $resultados->isEmpty());
+    }
+
+    public function test_enviar_a_la_asistente_ia_crea_la_respuesta_del_bot(): void
+    {
+        $user = User::factory()->create();
+        $asistente = User::where('is_bot', true)->firstOrFail();
+
+        $this->mock(AsistenteIA::class, function ($mock) {
+            $mock->shouldReceive('responder')
+                ->once()
+                ->andReturn(['body' => 'Encontré una factura que coincide.', 'attachment' => null]);
+        });
+
+        Livewire::actingAs($user)
+            ->test(Widget::class)
+            ->call('abrirHilo', $asistente->id)
+            ->set('body', 'Busca la factura de hace 3 meses')
+            ->call('enviar');
+
+        $this->assertDatabaseHas('messages', [
+            'sender_id' => $asistente->id,
+            'recipient_id' => $user->id,
+            'body' => 'Encontré una factura que coincide.',
+        ]);
+    }
+
+    public function test_enviar_a_la_asistente_ia_attaches_the_file_it_resolved(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('chat-attachments/asistente-ia/1-FAC-2026-001.pdf', 'contenido');
+
+        $user = User::factory()->create();
+        $asistente = User::where('is_bot', true)->firstOrFail();
+
+        $this->mock(AsistenteIA::class, function ($mock) {
+            $mock->shouldReceive('responder')
+                ->once()
+                ->andReturn([
+                    'body' => 'Aquí está la factura.',
+                    'attachment' => [
+                        'path' => 'chat-attachments/asistente-ia/1-FAC-2026-001.pdf',
+                        'name' => 'FAC-2026-001.pdf',
+                        'mime' => 'application/pdf',
+                        'size' => 9,
+                    ],
+                ]);
+        });
+
+        Livewire::actingAs($user)
+            ->test(Widget::class)
+            ->call('abrirHilo', $asistente->id)
+            ->set('body', 'Adjunta la factura FAC-2026-001')
+            ->call('enviar');
+
+        $respuesta = Message::where('sender_id', $asistente->id)->where('recipient_id', $user->id)->firstOrFail();
+        $this->assertSame('FAC-2026-001.pdf', $respuesta->attachment_name);
+        $this->assertSame('application/pdf', $respuesta->attachment_mime);
+    }
+
+    public function test_abrir_chat_asistente_opens_the_panel_directly_in_the_assistant_thread(): void
+    {
+        $user = User::factory()->create();
+        $asistente = User::where('is_bot', true)->firstOrFail();
+
+        Livewire::actingAs($user)
+            ->test(Widget::class)
+            ->assertSet('open', false)
+            ->call('abrirChatAsistente')
+            ->assertSet('open', true)
+            ->assertSet('vista', 'hilo')
+            ->assertSet('conversationUserId', $asistente->id);
+    }
+
+    public function test_abrir_chat_asistente_marks_pending_assistant_messages_as_read(): void
+    {
+        $user = User::factory()->create();
+        $asistente = User::where('is_bot', true)->firstOrFail();
+        $noLeido = Message::factory()->create(['sender_id' => $asistente->id, 'recipient_id' => $user->id]);
+
+        Livewire::actingAs($user)
+            ->test(Widget::class)
+            ->call('abrirChatAsistente');
+
+        $this->assertNotNull($noLeido->fresh()->read_at);
+    }
+
+    public function test_no_leidos_asistente_reflects_only_unread_messages_from_the_bot(): void
+    {
+        $user = User::factory()->create();
+        $otro = User::factory()->create();
+        $asistente = User::where('is_bot', true)->firstOrFail();
+        Message::factory()->create(['sender_id' => $asistente->id, 'recipient_id' => $user->id]);
+        Message::factory()->create(['sender_id' => $otro->id, 'recipient_id' => $user->id]);
+
+        Livewire::actingAs($user)
+            ->test(Widget::class)
+            ->assertViewHas('noLeidosAsistente', 1);
+    }
+
+    public function test_enviar_a_la_asistente_ia_falls_back_to_an_error_message_when_it_throws(): void
+    {
+        $user = User::factory()->create();
+        $asistente = User::where('is_bot', true)->firstOrFail();
+
+        $this->mock(AsistenteIA::class, function ($mock) {
+            $mock->shouldReceive('responder')->once()->andThrow(new \RuntimeException('fallo de red'));
+        });
+
+        Livewire::actingAs($user)
+            ->test(Widget::class)
+            ->call('abrirHilo', $asistente->id)
+            ->set('body', 'Busca algo')
+            ->call('enviar');
+
+        $this->assertDatabaseHas('messages', [
+            'sender_id' => $asistente->id,
+            'recipient_id' => $user->id,
+            'body' => 'Tuve un problema para procesar tu mensaje. Intenta de nuevo en un momento.',
+        ]);
     }
 }

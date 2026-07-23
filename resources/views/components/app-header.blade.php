@@ -8,16 +8,29 @@
         @endif
     </div>
 
-    <div class="flex flex-wrap items-center gap-3">
+    {{--
+        Responsive: en mobile el buscador ocupa su propia fila (ancho
+        completo) y debajo va una fila con [tema + campana] a la izquierda y
+        las acciones (que pueden ser varios botones, ver Dashboard) agrupadas
+        y envueltas juntas a la derecha — evita que un botón individual
+        termine solo en su propia línea, chocando con la campana.
+    --}}
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
         @isset($search)
-            {{ $search }}
+            <div class="w-full sm:w-auto">{{ $search }}</div>
         @endisset
 
-        <livewire:theme-toggle />
-        <livewire:notifications-dropdown />
+        <div class="flex items-center justify-between gap-3 sm:justify-end">
+            <div class="flex items-center gap-2 shrink-0">
+                <livewire:theme-toggle />
+                <livewire:notifications-dropdown />
+            </div>
 
-        @isset($actions)
-            {{ $actions }}
-        @endisset
+            @isset($actions)
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                    {{ $actions }}
+                </div>
+            @endisset
+        </div>
     </div>
 </header>

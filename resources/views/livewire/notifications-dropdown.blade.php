@@ -13,7 +13,11 @@
     @if ($open)
         {{-- El panel ya es oscuro de fábrica (fidelidad al mockup); en dark solo
              necesita un ring para no fundirse con el fondo gray-900. --}}
-        <div class="absolute right-0 z-40 mt-2 w-80 sm:w-96 rounded-2xl bg-gray-900 text-white shadow-xl dark:ring-1 dark:ring-white/10 overflow-hidden">
+        {{-- w-[calc(100vw-2rem)] evita que el panel se desborde en pantallas
+             angostas (320-360px): al estar anclado con `right-0` al ícono de
+             campana (no al viewport), un ancho fijo de 320px puede salirse
+             por la izquierda si la campana no está pegada al borde. --}}
+        <div class="absolute right-0 z-40 mt-2 w-[calc(100vw-2rem)] max-w-xs sm:max-w-sm rounded-2xl bg-gray-900 text-white shadow-xl dark:ring-1 dark:ring-white/10 overflow-hidden">
             <div class="flex items-center justify-between px-5 py-4">
                 <h3 class="text-base font-semibold">Notificaciones</h3>
                 <a href="{{ route('notificaciones.index') }}" class="text-xs font-medium text-primary-400 hover:text-primary-300">

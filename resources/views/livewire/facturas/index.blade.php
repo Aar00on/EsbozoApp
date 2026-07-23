@@ -34,7 +34,7 @@
             Egresos
         </button>
         <a href="{{ route('reportes.index') }}" class="rounded-full px-4 py-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
-            Reportes
+            Balance
         </a>
     </div>
 

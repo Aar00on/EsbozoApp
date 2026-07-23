@@ -19,7 +19,7 @@ class SidebarTest extends TestCase
         Livewire::actingAs($admin)
             ->test(Sidebar::class)
             ->assertSee('Usuarios')
-            ->assertSee('Tablero')
+            ->assertSee('Escritorio')
             ->assertSee('Clientes');
     }
 
@@ -30,7 +30,7 @@ class SidebarTest extends TestCase
         Livewire::actingAs($user)
             ->test(Sidebar::class)
             ->assertDontSee('Usuarios')
-            ->assertSee('Tablero');
+            ->assertSee('Escritorio');
     }
 
     public function test_everyone_sees_finanzas_link_instead_of_facturas(): void

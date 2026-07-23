@@ -93,9 +93,13 @@ class Index extends Component
      * Tarjetas de resumen (brief: "3-4 métricas coherentes... prioriza
      * reutilizar accessors/queries ya existentes").
      *
+     * Público (no solo por Livewire): `App\Http\Controllers\ReportesPdfController`
+     * instancia este componente directamente para reutilizar la misma fuente
+     * de datos en el PDF, sin duplicar las queries.
+     *
      * @return array<string, mixed>
      */
-    private function resumen(): array
+    public function resumen(): array
     {
         $topClientes = $this->topClientesOrdenados();
         $clienteTop = $topClientes->first();
@@ -122,7 +126,7 @@ class Index extends Component
      *
      * @return array{labels: array<int, string>, values: array<int, float>}
      */
-    private function ingresosPorMes(): array
+    public function ingresosPorMes(): array
     {
         $start = now()->startOfMonth()->subMonths(11);
         $end = now()->endOfMonth();
@@ -154,7 +158,7 @@ class Index extends Component
      *
      * @return array{labels: array<int, string>, values: array<int, int>, colors: array<int, string>}
      */
-    private function facturasPorEstado(): array
+    public function facturasPorEstado(): array
     {
         $conteos = Invoice::query()
             ->selectRaw('status, count(*) as total')
@@ -178,7 +182,7 @@ class Index extends Component
      *
      * @return array{labels: array<int, string>, values: array<int, float>}
      */
-    private function topClientes(): array
+    public function topClientes(): array
     {
         $top5 = $this->topClientesOrdenados()->take(5);
 

@@ -33,7 +33,15 @@
         <div class="mt-6 space-y-6 max-h-[70vh] overflow-y-auto pr-1">
             {{-- Etiquetas --}}
             <div>
-                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Etiquetas (máximo 3)</label>
+                <div class="flex items-center justify-between">
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Etiquetas (máximo 3)</label>
+                    @if ($project->labels->count() < 3)
+                        <button type="button" wire:click="toggleAgregarEtiqueta" class="inline-flex items-center gap-1 text-xs font-semibold text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300">
+                            <x-icon name="plus" class="h-3.5 w-3.5" />
+                            {{ $mostrarAgregarEtiqueta ? 'Ocultar' : 'Agregar etiquetas' }}
+                        </button>
+                    @endif
+                </div>
                 <div class="mt-2 flex flex-wrap items-center gap-2">
                     @foreach ($project->labels as $label)
                         <span wire:key="label-chip-{{ $label->id }}" class="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold {{ $label->color_classes }}">
@@ -48,7 +56,7 @@
                     @endif
                 </div>
 
-                @if ($project->labels->count() < 3)
+                @if ($mostrarAgregarEtiqueta && $project->labels->count() < 3)
                     <div class="mt-3 rounded-xl border border-gray-100 dark:border-gray-700 p-3">
                         @php $disponibles = $etiquetas->whereNotIn('id', $project->labels->pluck('id')); @endphp
                         @if ($disponibles->isNotEmpty())

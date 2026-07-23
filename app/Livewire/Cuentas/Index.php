@@ -170,7 +170,10 @@ class Index extends Component
      */
     private function baseQuery()
     {
-        $query = User::query();
+        // El "Asistente IA" (App\Services\AsistenteIA) es una cuenta de
+        // sistema sembrada por migración, no un empleado — no debe
+        // aparecer en la gestión de usuarios.
+        $query = User::where('is_bot', false);
 
         if ($this->search !== '') {
             $query->where(function ($q) {

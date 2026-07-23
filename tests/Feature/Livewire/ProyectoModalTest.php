@@ -26,7 +26,6 @@ class ProyectoModalTest extends TestCase
             ->test(ProyectoModal::class)
             ->set('name', 'Rediseño Web 2.0')
             ->set('clientId', $client->id)
-            ->set('estimatedCost', '1500.50')
             ->set('service', 'web')
             ->set('orderDate', '2026-07-01')
             ->set('dueDate', '2026-08-01')
@@ -37,7 +36,10 @@ class ProyectoModalTest extends TestCase
         $project = Project::where('name', 'Rediseño Web 2.0')->firstOrFail();
 
         $this->assertSame($client->id, $project->client_id);
-        $this->assertEquals(1500.50, (float) $project->estimated_cost);
+        // El form ya no pide costo estimado (brief: "elimina el costo
+        // estimado del forms de crear nuevo proyecto") — un proyecto nuevo
+        // arranca en 0.
+        $this->assertEquals(0.0, (float) $project->estimated_cost);
         $this->assertSame('web', $project->service);
         $this->assertSame('2026-08-01', $project->due_date->format('Y-m-d'));
     }
@@ -50,13 +52,12 @@ class ProyectoModalTest extends TestCase
             ->test(ProyectoModal::class)
             ->set('name', '')
             ->set('clientId', null)
-            ->set('estimatedCost', '')
             ->set('service', '')
             ->set('orderDate', '')
             ->set('dueDate', '')
             ->set('description', '')
             ->call('guardar')
-            ->assertHasErrors(['name', 'clientId', 'estimatedCost', 'service', 'orderDate', 'dueDate', 'description']);
+            ->assertHasErrors(['name', 'clientId', 'service', 'orderDate', 'dueDate', 'description']);
     }
 
     public function test_due_date_before_order_date_is_rejected(): void
@@ -68,7 +69,6 @@ class ProyectoModalTest extends TestCase
             ->test(ProyectoModal::class)
             ->set('name', 'Proyecto X')
             ->set('clientId', $client->id)
-            ->set('estimatedCost', '100')
             ->set('service', 'web')
             ->set('orderDate', '2026-08-10')
             ->set('dueDate', '2026-08-01')
@@ -86,43 +86,12 @@ class ProyectoModalTest extends TestCase
             ->test(ProyectoModal::class)
             ->set('name', 'Proyecto Mismo Día')
             ->set('clientId', $client->id)
-            ->set('estimatedCost', '100')
             ->set('service', 'web')
             ->set('orderDate', '2026-08-10')
             ->set('dueDate', '2026-08-10')
             ->set('description', 'Descripción.')
             ->call('guardar')
             ->assertHasNoErrors(['dueDate']);
-    }
-
-    public function test_estimated_cost_must_be_numeric_and_non_negative(): void
-    {
-        $user = User::factory()->create();
-        $client = Client::factory()->create();
-
-        Livewire::actingAs($user)
-            ->test(ProyectoModal::class)
-            ->set('name', 'Proyecto Y')
-            ->set('clientId', $client->id)
-            ->set('estimatedCost', 'no-es-numero')
-            ->set('service', 'web')
-            ->set('orderDate', '2026-08-01')
-            ->set('dueDate', '2026-08-10')
-            ->set('description', 'Descripción.')
-            ->call('guardar')
-            ->assertHasErrors(['estimatedCost' => 'numeric']);
-
-        Livewire::actingAs($user)
-            ->test(ProyectoModal::class)
-            ->set('name', 'Proyecto Z')
-            ->set('clientId', $client->id)
-            ->set('estimatedCost', '-5')
-            ->set('service', 'web')
-            ->set('orderDate', '2026-08-01')
-            ->set('dueDate', '2026-08-10')
-            ->set('description', 'Descripción.')
-            ->call('guardar')
-            ->assertHasErrors(['estimatedCost' => 'min']);
     }
 
     public function test_editing_prefills_the_form_from_the_existing_project(): void
@@ -160,7 +129,6 @@ class ProyectoModalTest extends TestCase
         $component = Livewire::actingAs($user)
             ->test(ProyectoModal::class)
             ->set('name', 'Proyecto Con Cliente Nuevo')
-            ->set('estimatedCost', '2500')
             ->set('service', 'branding')
             ->set('orderDate', '2026-07-01')
             ->set('dueDate', '2026-09-01')
@@ -191,7 +159,6 @@ class ProyectoModalTest extends TestCase
             // Los campos ya llenados antes de abrir el modal de cliente
             // siguen intactos: es la misma instancia de ProyectoModal.
             ->assertSet('name', 'Proyecto Con Cliente Nuevo')
-            ->assertSet('estimatedCost', '2500')
             ->assertSet('service', 'branding')
             ->assertSet('description', 'Descripción persistente.');
 
@@ -212,7 +179,6 @@ class ProyectoModalTest extends TestCase
             ->test(ProyectoModal::class)
             ->set('name', 'Proyecto Con Responsables')
             ->set('clientId', $client->id)
-            ->set('estimatedCost', '1000')
             ->set('service', 'web')
             ->set('orderDate', '2026-07-01')
             ->set('dueDate', '2026-08-01')
@@ -270,7 +236,6 @@ class ProyectoModalTest extends TestCase
             ->test(ProyectoModal::class)
             ->set('name', 'Proyecto Con Hitos')
             ->set('clientId', $client->id)
-            ->set('estimatedCost', '1000')
             ->set('service', 'branding')
             ->set('orderDate', '2026-07-01')
             ->set('dueDate', '2026-08-01')
@@ -323,7 +288,6 @@ class ProyectoModalTest extends TestCase
             ->set('name', 'Proyecto En Tablero Especial')
             ->set('clientId', $client->id)
             ->set('boardId', $board->id)
-            ->set('estimatedCost', '1000')
             ->set('service', 'web')
             ->set('orderDate', '2026-07-01')
             ->set('dueDate', '2026-08-01')
