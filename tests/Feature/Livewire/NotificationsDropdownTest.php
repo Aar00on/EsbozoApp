@@ -55,6 +55,37 @@ class NotificationsDropdownTest extends TestCase
             ->assertViewHas('unreadCount', 2);
     }
 
+    public function test_it_does_not_dispatch_the_sound_on_initial_load_even_with_pre_existing_unread_alerts(): void
+    {
+        $user = User::factory()->create();
+        Alert::factory()->for($user)->create();
+
+        Livewire::actingAs($user)
+            ->test(NotificationsDropdown::class)
+            ->assertNotDispatched('sonido-notificacion');
+    }
+
+    public function test_it_dispatches_the_sound_when_a_new_alert_arrives(): void
+    {
+        $user = User::factory()->create();
+
+        $component = Livewire::actingAs($user)->test(NotificationsDropdown::class);
+
+        Alert::factory()->for($user)->create();
+
+        $component->call('$refresh')->assertDispatched('sonido-notificacion');
+    }
+
+    public function test_it_does_not_dispatch_the_sound_when_the_unread_count_is_unchanged(): void
+    {
+        $user = User::factory()->create();
+        Alert::factory()->for($user)->create();
+
+        $component = Livewire::actingAs($user)->test(NotificationsDropdown::class);
+
+        $component->call('$refresh')->assertNotDispatched('sonido-notificacion');
+    }
+
     public function test_eliminar_hace_soft_delete_y_no_afecta_a_otro_usuario(): void
     {
         $user = User::factory()->create();

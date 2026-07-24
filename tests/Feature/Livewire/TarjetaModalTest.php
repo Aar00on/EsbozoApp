@@ -64,6 +64,48 @@ class TarjetaModalTest extends TestCase
         $this->assertTrue($milestone->fresh()->is_completed);
     }
 
+    public function test_eliminar_hito_removes_it_for_an_admin(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $project = Project::factory()->create();
+        $milestone = Milestone::factory()->create(['project_id' => $project->id]);
+
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class, ['projectId' => $project->id])
+            ->call('eliminarHito', $milestone->id);
+
+        $this->assertSoftDeleted('milestones', ['id' => $milestone->id]);
+    }
+
+    public function test_eliminar_hito_does_nothing_for_a_non_admin(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        $project = Project::factory()->create();
+        $milestone = Milestone::factory()->create(['project_id' => $project->id]);
+
+        Livewire::actingAs($user)
+            ->test(TarjetaModal::class, ['projectId' => $project->id])
+            ->call('eliminarHito', $milestone->id);
+
+        $this->assertDatabaseHas('milestones', ['id' => $milestone->id, 'deleted_at' => null]);
+    }
+
+    public function test_only_an_admin_sees_the_delete_milestone_button(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $empleado = User::factory()->create(['role' => 'user']);
+        $project = Project::factory()->create();
+        Milestone::factory()->create(['project_id' => $project->id, 'title' => 'Boceto inicial']);
+
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class, ['projectId' => $project->id])
+            ->assertSeeHtml('Eliminar hito');
+
+        Livewire::actingAs($empleado)
+            ->test(TarjetaModal::class, ['projectId' => $project->id])
+            ->assertDontSeeHtml('Eliminar hito');
+    }
+
     /**
      * Brief: el selector de etiquetas (opciones existentes + crear nueva)
      * debe estar oculto por defecto y solo desplegarse al hacer clic en el

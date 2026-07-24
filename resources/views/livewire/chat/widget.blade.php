@@ -154,18 +154,32 @@
                                 <div class="max-w-[80%] rounded-2xl px-3 py-2 text-sm {{ $esMio ? 'bg-primary-500 text-white' : 'bg-gray-100 text-gray-900 dark:bg-gray-700 dark:text-gray-100' }}">
                                     @if ($mensaje->attachment_path)
                                         @if ($mensaje->attachmentEsImagen())
-                                            <a href="{{ route('chat.adjuntos.descargar', $mensaje) }}" target="_blank" class="block">
-                                                <img src="{{ route('chat.adjuntos.descargar', $mensaje) }}" alt="{{ $mensaje->attachment_name }}" class="max-h-40 w-full rounded-lg object-cover">
-                                            </a>
+                                            <div class="relative">
+                                                <a href="{{ route('chat.adjuntos.ver', $mensaje) }}" target="_blank" class="block">
+                                                    <img src="{{ route('chat.adjuntos.ver', $mensaje) }}" alt="{{ $mensaje->attachment_name }}" class="max-h-40 w-full rounded-lg object-cover">
+                                                </a>
+                                                <a href="{{ route('chat.adjuntos.descargar', $mensaje) }}" class="absolute top-1.5 right-1.5 rounded-full bg-black/50 p-1.5 text-white hover:bg-black/70" aria-label="Descargar imagen">
+                                                    <x-icon name="download" class="h-3.5 w-3.5" />
+                                                </a>
+                                            </div>
                                         @else
-                                            <a
-                                                href="{{ route('chat.adjuntos.descargar', $mensaje) }}"
-                                                target="_blank"
-                                                class="flex items-center gap-2 rounded-lg px-2 py-1.5 {{ $esMio ? 'bg-white/10 hover:bg-white/20' : 'bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-900' }}"
-                                            >
-                                                <x-icon name="document" class="h-4 w-4 shrink-0" />
-                                                <span class="text-xs truncate">{{ $mensaje->attachment_name }}</span>
-                                            </a>
+                                            <div class="flex items-center gap-1">
+                                                <a
+                                                    href="{{ route('chat.adjuntos.ver', $mensaje) }}"
+                                                    target="_blank"
+                                                    class="flex flex-1 min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 {{ $esMio ? 'bg-white/10 hover:bg-white/20' : 'bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-900' }}"
+                                                >
+                                                    <x-icon name="document" class="h-4 w-4 shrink-0" />
+                                                    <span class="text-xs truncate">{{ $mensaje->attachment_name }}</span>
+                                                </a>
+                                                <a
+                                                    href="{{ route('chat.adjuntos.descargar', $mensaje) }}"
+                                                    class="shrink-0 rounded-full p-1.5 {{ $esMio ? 'text-white/80 hover:bg-white/20' : 'text-gray-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700' }}"
+                                                    aria-label="Descargar archivo"
+                                                >
+                                                    <x-icon name="download" class="h-3.5 w-3.5" />
+                                                </a>
+                                            </div>
                                         @endif
                                     @endif
                                     @if ($mensaje->body !== '')

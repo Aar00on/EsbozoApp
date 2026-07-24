@@ -36,4 +36,14 @@ class ProjectAttachment extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    /**
+     * Determina si el adjunto debe mostrarse como miniatura de imagen en la
+     * tarjeta del tablero en vez de un ícono de documento genérico — mismo
+     * criterio que `Message::attachmentEsImagen()`.
+     */
+    public function esImagen(): bool
+    {
+        return $this->mime_type !== null && str_starts_with($this->mime_type, 'image/');
+    }
 }

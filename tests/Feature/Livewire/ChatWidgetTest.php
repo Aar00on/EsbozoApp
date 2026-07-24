@@ -284,6 +284,40 @@ class ChatWidgetTest extends TestCase
             ->assertSet('adjunto', null);
     }
 
+    public function test_it_does_not_dispatch_the_sound_on_initial_load_even_with_pre_existing_unread_messages(): void
+    {
+        $user = User::factory()->create();
+        $otro = User::factory()->create();
+        Message::factory()->create(['sender_id' => $otro->id, 'recipient_id' => $user->id]);
+
+        Livewire::actingAs($user)
+            ->test(Widget::class)
+            ->assertNotDispatched('sonido-notificacion');
+    }
+
+    public function test_it_dispatches_the_sound_when_a_new_message_arrives(): void
+    {
+        $user = User::factory()->create();
+        $otro = User::factory()->create();
+
+        $component = Livewire::actingAs($user)->test(Widget::class);
+
+        Message::factory()->create(['sender_id' => $otro->id, 'recipient_id' => $user->id]);
+
+        $component->call('$refresh')->assertDispatched('sonido-notificacion');
+    }
+
+    public function test_it_does_not_dispatch_the_sound_when_the_unread_count_is_unchanged(): void
+    {
+        $user = User::factory()->create();
+        $otro = User::factory()->create();
+        Message::factory()->create(['sender_id' => $otro->id, 'recipient_id' => $user->id]);
+
+        $component = Livewire::actingAs($user)->test(Widget::class);
+
+        $component->call('$refresh')->assertNotDispatched('sonido-notificacion');
+    }
+
     public function test_a_thread_does_not_leak_messages_from_a_third_user(): void
     {
         $user = User::factory()->create();

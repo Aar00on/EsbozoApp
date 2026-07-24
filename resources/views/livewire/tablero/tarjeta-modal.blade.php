@@ -98,10 +98,17 @@
                 <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Hitos</label>
                 <div class="mt-2 space-y-1.5">
                     @forelse ($project->milestones as $hito)
-                        <label wire:key="hito-{{ $hito->id }}" class="flex items-center gap-2 text-sm">
-                            <input type="checkbox" wire:click="toggleMilestone({{ $hito->id }})" @checked($hito->is_completed) class="rounded border-gray-300 text-primary-500 focus:ring-primary-400 dark:border-gray-600 dark:bg-gray-900">
-                            <span class="{{ $hito->is_completed ? 'line-through text-gray-400' : 'text-gray-700 dark:text-gray-200' }}">{{ $hito->title }}</span>
-                        </label>
+                        <div wire:key="hito-{{ $hito->id }}" class="flex items-center justify-between gap-2">
+                            <label class="flex flex-1 min-w-0 items-center gap-2 text-sm">
+                                <input type="checkbox" wire:click="toggleMilestone({{ $hito->id }})" @checked($hito->is_completed) class="shrink-0 rounded border-gray-300 text-primary-500 focus:ring-primary-400 dark:border-gray-600 dark:bg-gray-900">
+                                <span class="truncate {{ $hito->is_completed ? 'line-through text-gray-400' : 'text-gray-700 dark:text-gray-200' }}">{{ $hito->title }}</span>
+                            </label>
+                            @if (auth()->user()->role === 'admin')
+                                <button type="button" wire:click="eliminarHito({{ $hito->id }})" wire:confirm="¿Eliminar este hito?" class="shrink-0 text-gray-400 hover:text-red-600 dark:hover:text-red-400" aria-label="Eliminar hito">
+                                    <x-icon name="trash" class="h-3.5 w-3.5" />
+                                </button>
+                            @endif
+                        </div>
                     @empty
                         <p class="text-xs text-gray-400">Sin hitos todavía.</p>
                     @endforelse
@@ -118,9 +125,17 @@
                 <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Adjuntos</label>
                 <div class="mt-2 space-y-1.5">
                     @forelse ($project->attachments as $adjunto)
-                        <div wire:key="attachment-{{ $adjunto->id }}" class="flex items-center justify-between gap-2 rounded-lg border border-gray-100 dark:border-gray-700 px-3 py-2 text-sm">
-                            <a href="{{ route('proyectos.adjuntos.descargar', $adjunto) }}" class="truncate text-primary-500 hover:text-primary-600 dark:text-primary-400">
-                                {{ $adjunto->original_name }}
+                        <div wire:key="attachment-{{ $adjunto->id }}" class="flex items-center gap-2 rounded-lg border border-gray-100 dark:border-gray-700 px-3 py-2 text-sm">
+                            <a href="{{ route('proyectos.adjuntos.ver', $adjunto) }}" target="_blank" class="flex flex-1 min-w-0 items-center gap-2 truncate text-primary-500 hover:text-primary-600 dark:text-primary-400">
+                                @if ($adjunto->esImagen())
+                                    <img src="{{ route('proyectos.adjuntos.ver', $adjunto) }}" alt="{{ $adjunto->original_name }}" class="h-8 w-8 shrink-0 rounded object-cover">
+                                @else
+                                    <x-icon name="document" class="h-4 w-4 shrink-0" />
+                                @endif
+                                <span class="truncate">{{ $adjunto->original_name }}</span>
+                            </a>
+                            <a href="{{ route('proyectos.adjuntos.descargar', $adjunto) }}" class="shrink-0 text-gray-400 hover:text-primary-600 dark:hover:text-primary-400" aria-label="Descargar archivo">
+                                <x-icon name="download" class="h-4 w-4" />
                             </a>
                             <button type="button" wire:click="eliminarArchivo({{ $adjunto->id }})" wire:confirm="¿Eliminar este archivo?" class="shrink-0 text-gray-400 hover:text-red-600 dark:hover:text-red-400" aria-label="Eliminar archivo">
                                 <x-icon name="trash" class="h-4 w-4" />

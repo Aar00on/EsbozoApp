@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\FinanzasReportePdfController;
-use App\Http\Controllers\ReportesPdfController;
 use App\Http\Controllers\InvoicePdfController;
 use App\Http\Controllers\MessageAttachmentDownloadController;
+use App\Http\Controllers\MessageAttachmentPreviewController;
 use App\Http\Controllers\PayrollPaymentPdfController;
 use App\Http\Controllers\ProjectAttachmentDownloadController;
+use App\Http\Controllers\ProjectAttachmentPreviewController;
+use App\Http\Controllers\ReportesPdfController;
 use App\Livewire\Clientes\Index as ClientesIndex;
 use App\Livewire\Configuracion\Index as ConfiguracionIndex;
 use App\Livewire\Cuentas\Index as CuentasIndex;
@@ -41,6 +43,8 @@ Route::middleware('auth')->group(function () {
     // ya anotado en la ruta del reporte PDF de Finanzas).
     Route::get('/proyectos/tablero', ProyectosTableroAdmin::class)->middleware('admin')->name('proyectos.tablero');
     Route::get('/proyectos/adjuntos/{attachment}', ProjectAttachmentDownloadController::class)->name('proyectos.adjuntos.descargar');
+    // Vista previa (inline, sin forzar descarga) del mismo adjunto — ver ProjectAttachmentPreviewController.
+    Route::get('/proyectos/adjuntos/{attachment}/ver', ProjectAttachmentPreviewController::class)->name('proyectos.adjuntos.ver');
     Route::get('/proyectos/{project}', ProyectosFicha::class)->name('proyectos.show');
 
     Route::get('/facturas', FacturasIndex::class)->name('facturas.index');
@@ -88,6 +92,8 @@ Route::middleware('auth')->group(function () {
     // emisor o el destinatario del mensaje pueden acceder, ver
     // MessageAttachmentDownloadController.
     Route::get('/chat/adjuntos/{message}', MessageAttachmentDownloadController::class)->name('chat.adjuntos.descargar');
+    // Vista previa (inline) del mismo adjunto — ver MessageAttachmentPreviewController.
+    Route::get('/chat/adjuntos/{message}/ver', MessageAttachmentPreviewController::class)->name('chat.adjuntos.ver');
 });
 
 // Páginas de footer estáticas (borrador para revisión de Will — ver

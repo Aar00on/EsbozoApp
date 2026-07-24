@@ -23,7 +23,8 @@
         <div class="flex items-center justify-between gap-3 sm:justify-end">
             <div class="flex items-center gap-2 shrink-0">
                 <livewire:theme-toggle />
-                <livewire:notifications-dropdown />
+                {{-- wire:poll: antes este componente solo se refrescaba al navegar entre páginas; ahora también detecta alerts nuevas para el sonido de notificación (ver NotificationsDropdown::render()). --}}
+                <livewire:notifications-dropdown wire:poll.30s />
             </div>
 
             @isset($actions)

@@ -82,8 +82,12 @@ class MessageAttachmentDownloadControllerTest extends TestCase
         $this->actingAs($sender)->get(route('chat.adjuntos.descargar', $message))->assertNotFound();
     }
 
-    public function test_image_attachments_are_served_inline_not_as_a_forced_download(): void
+    public function test_image_attachments_also_force_a_download_on_this_route(): void
     {
+        // La vista previa inline vive en una ruta aparte — ver
+        // MessageAttachmentPreviewControllerTest — esta ruta de "descargar"
+        // siempre fuerza attachment, imágenes incluidas (brief: "agregar la
+        // opción de poder descargar los archivos" como acción explícita).
         Storage::fake('local');
         $sender = User::factory()->create();
         $recipient = User::factory()->create();
@@ -100,7 +104,7 @@ class MessageAttachmentDownloadControllerTest extends TestCase
         $response = $this->actingAs($sender)->get(route('chat.adjuntos.descargar', $message));
 
         $response->assertOk();
-        $this->assertStringNotContainsString('attachment', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('attachment', (string) $response->headers->get('Content-Disposition'));
     }
 
     public function test_non_image_attachments_force_a_download(): void

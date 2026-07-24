@@ -113,6 +113,29 @@ class TarjetaModal extends Component
     }
 
     /**
+     * Elimina un hito — solo admin (brief: "solo el administrador, el
+     * usuario normal no puede visualizar esta opción de eliminar los
+     * hitos"). El botón ya está oculto para no-admins en la vista, pero se
+     * re-valida el rol aquí porque `wire:click` es una llamada de método
+     * pública: cualquiera podría invocarla directo sin pasar por la vista.
+     * `MilestoneObserver::deleted()` ya recalcula `Project::progress`.
+     */
+    public function eliminarHito(int $milestoneId): void
+    {
+        if (auth()->user()->role !== 'admin') {
+            return;
+        }
+
+        $project = Project::findOrFail($this->projectId);
+        $milestone = $project->milestones()->find($milestoneId);
+
+        if ($milestone) {
+            $milestone->delete();
+            $project->registrarActividad("Eliminó el hito \"{$milestone->title}\".");
+        }
+    }
+
+    /**
      * Muestra/oculta el selector de etiquetas (opciones existentes + form de
      * crear una nueva) — brief: "que se acceda a través de un botón que diga
      * agregar etiquetas y que ahí sí despliegue el campo de etiqueta".

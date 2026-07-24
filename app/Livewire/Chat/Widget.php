@@ -41,11 +41,25 @@ class Widget extends Component
     public string $busqueda = '';
 
     /**
+     * Línea base de no leídos para detectar mensajes NUEVOS entre un
+     * render y el siguiente (brief: "agregar un sonido de notificación
+     * cuando... llega un nuevo mensaje en los chats") — se inicializa en
+     * `mount()` con el conteo actual para no sonar por no leídos que ya
+     * existían al cargar la página, y se actualiza en cada `render()`.
+     */
+    public int $noLeidosConocidos = 0;
+
+    /**
      * Adjunto pendiente de enviar (brief: "adjuntar documentos, imágenes y
      * demás al lado del botón de enviar"). Sin restricción de tipo — solo
      * de tamaño (10MB, mismo límite que `Tablero\TarjetaModal::$nuevoArchivo`).
      */
     public $adjunto = null;
+
+    public function mount(): void
+    {
+        $this->noLeidosConocidos = $this->noLeidosTotal();
+    }
 
     public function toggle(): void
     {
@@ -107,6 +121,11 @@ class Widget extends Component
     private function asistenteIA(): ?User
     {
         return User::where('is_bot', true)->first();
+    }
+
+    private function noLeidosTotal(): int
+    {
+        return Message::where('recipient_id', auth()->id())->whereNull('read_at')->count();
     }
 
     /**
@@ -351,6 +370,18 @@ class Widget extends Component
             $this->marcarConversacionLeida();
         }
 
+        $noLeidosTotal = $this->noLeidosTotal();
+
+        // Un mensaje nuevo de OTRO usuario es la única forma en que este
+        // conteo puede subir entre un render y el siguiente (las acciones
+        // propias del componente solo lo bajan) — dispara el sonido global
+        // (ver layouts.app) solo cuando efectivamente sube, no en cada poll.
+        if ($noLeidosTotal > $this->noLeidosConocidos) {
+            $this->dispatch('sonido-notificacion');
+        }
+
+        $this->noLeidosConocidos = $noLeidosTotal;
+
         // El gateo real de qué se le muestra al usuario ocurre en la vista
         // (`@if ($open)`) — aquí solo se evita computar lo que no aplica a
         // la vista interna activa (lista/nuevo/hilo), sin depender también
@@ -361,7 +392,7 @@ class Widget extends Component
             'conversationUser' => $this->vista === 'hilo' ? $this->conversationUser() : null,
             'mensajes' => $this->vista === 'hilo' ? $this->mensajes() : collect(),
             'resultadosBusqueda' => $this->vista === 'nuevo' ? $this->usuariosBusqueda() : collect(),
-            'noLeidosTotal' => Message::where('recipient_id', auth()->id())->whereNull('read_at')->count(),
+            'noLeidosTotal' => $noLeidosTotal,
             'noLeidosAsistente' => $this->noLeidosDelAsistente(),
         ]);
     }

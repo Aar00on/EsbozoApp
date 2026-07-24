@@ -10,6 +10,23 @@ class NotificationsDropdown extends Component
 {
     public bool $open = false;
 
+    /**
+     * Línea base de no leídas para detectar alerts NUEVAS entre un render
+     * y el siguiente (brief: "agregar un sonido de notificación cuando
+     * llega una notificación") — se inicializa en `mount()` con el conteo
+     * actual para no sonar por no leídas que ya existían al cargar la
+     * página. Este componente se monta una sola vez en `x-app-header`
+     * (persiste entre navegaciones dentro de la SPA de Livewire) y ahora
+     * hace poll cada 30s (ver la vista) para poder detectar alerts nuevas
+     * sin depender de una recarga de página.
+     */
+    public int $noLeidasConocidas = 0;
+
+    public function mount(): void
+    {
+        $this->noLeidasConocidas = $this->unreadCount();
+    }
+
     public function toggle(): void
     {
         $this->open = ! $this->open;
@@ -70,12 +87,26 @@ class NotificationsDropdown extends Component
         $alert?->delete();
     }
 
+    private function unreadCount(): int
+    {
+        return (clone $this->alertsQuery())->whereNull('read_at')->count();
+    }
+
     public function render()
     {
         /** @var Collection<int, Alert> $alerts */
         // Últimas 5 (brief Fase 6a: "mostrar solo las últimas 5").
         $alerts = $this->alertsQuery()->latest()->limit(5)->get();
-        $unreadCount = (clone $this->alertsQuery())->whereNull('read_at')->count();
+        $unreadCount = $this->unreadCount();
+
+        // Una alert nueva es la única forma en que este conteo puede subir
+        // entre un render y el siguiente — dispara el sonido global (ver
+        // layouts.app) solo cuando efectivamente sube, no en cada poll.
+        if ($unreadCount > $this->noLeidasConocidas) {
+            $this->dispatch('sonido-notificacion');
+        }
+
+        $this->noLeidasConocidas = $unreadCount;
 
         return view('livewire.notifications-dropdown', [
             'alerts' => $alerts,
