@@ -34,7 +34,7 @@ class InvoiceFactory extends Factory
             'client_country' => fake()->country(),
             'issue_date' => $issueDate,
             'due_date' => fake()->dateTimeBetween($issueDate, '+2 months'),
-            'payment_method' => fake()->randomElement(['transferencia', 'efectivo', 'tarjeta', 'otro']),
+            'payment_method' => fake()->randomElement(array_keys(Invoice::metodosPagoLabels())),
             'currency' => fake()->randomElement(['USD', 'MXN', 'COP', 'EUR']),
             'status' => 'pendiente',
             'total' => 0,

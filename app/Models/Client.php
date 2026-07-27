@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['name', 'email', 'phone', 'country', 'address', 'city', 'type', 'status', 'manual_status', 'is_vip', 'is_recurrente', 'photo_path', 'notes'])]
+#[Fillable(['name', 'identification_number', 'email', 'phone', 'country', 'address', 'city', 'type', 'status', 'manual_status', 'is_vip', 'is_recurrente', 'photo_path', 'notes'])]
 class Client extends Model
 {
     /** @use HasFactory<ClientFactory> */

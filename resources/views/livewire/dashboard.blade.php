@@ -165,55 +165,31 @@
 
             <div class="space-y-6">
                 {{--
-                    Facturas recientes: últimas cobradas / pendientes por
-                    cobrar — admin-only (brief: "los usuarios no deben tener
-                    acceso a finanzas ni a ver las facturas cobradas ni
-                    pendientes por cobrar").
+                    Facturas pendientes por cobrar (solo las 3 más recientes,
+                    brief: "elimina facturas últimas cobradas y deja solo las
+                    3 más recientes pendientes por cobrar") — admin-only
+                    (brief previo: "los usuarios no deben tener acceso a
+                    finanzas ni a ver las facturas... pendientes por cobrar").
                 --}}
                 @if (auth()->user()->role === 'admin')
                 <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
-                    <h2 class="mb-4 text-lg font-bold text-gray-900 dark:text-gray-100">Facturas recientes</h2>
+                    <h2 class="mb-4 text-lg font-bold text-gray-900 dark:text-gray-100">Facturas pendientes por cobrar</h2>
 
-                    <div class="space-y-5">
-                        <div>
-                            <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Últimas cobradas</h3>
-                            <div class="divide-y divide-gray-50 dark:divide-gray-700">
-                                @forelse ($facturasCobradas as $invoice)
-                                    <div class="flex items-center justify-between py-3">
-                                        <div class="min-w-0">
-                                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ $invoice->code }}</p>
-                                            <p class="truncate text-xs text-gray-500 dark:text-gray-400">Enviada a {{ $invoice->client_name }}</p>
-                                        </div>
-                                        <div class="shrink-0 text-right">
-                                            <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">${{ number_format((float) $invoice->total, 2) }}</p>
-                                            <div class="mt-0.5"><x-badge :status="$invoice->status" /></div>
-                                        </div>
-                                    </div>
-                                @empty
-                                    <p class="py-4 text-center text-sm text-gray-500 dark:text-gray-400">Aún no hay facturas cobradas.</p>
-                                @endforelse
+                    <div class="divide-y divide-gray-50 dark:divide-gray-700">
+                        @forelse ($facturasPendientesPorCobrar as $invoice)
+                            <div class="flex items-center justify-between py-3">
+                                <div class="min-w-0">
+                                    <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ $invoice->code }}</p>
+                                    <p class="truncate text-xs text-gray-500 dark:text-gray-400">Enviada a {{ $invoice->client_name }}</p>
+                                </div>
+                                <div class="shrink-0 text-right">
+                                    <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">${{ number_format((float) $invoice->total, 2) }}</p>
+                                    <div class="mt-0.5"><x-badge :status="$invoice->status" /></div>
+                                </div>
                             </div>
-                        </div>
-
-                        <div>
-                            <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Pendientes por cobrar</h3>
-                            <div class="divide-y divide-gray-50 dark:divide-gray-700">
-                                @forelse ($facturasPendientesPorCobrar as $invoice)
-                                    <div class="flex items-center justify-between py-3">
-                                        <div class="min-w-0">
-                                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ $invoice->code }}</p>
-                                            <p class="truncate text-xs text-gray-500 dark:text-gray-400">Enviada a {{ $invoice->client_name }}</p>
-                                        </div>
-                                        <div class="shrink-0 text-right">
-                                            <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">${{ number_format((float) $invoice->total, 2) }}</p>
-                                            <div class="mt-0.5"><x-badge :status="$invoice->status" /></div>
-                                        </div>
-                                    </div>
-                                @empty
-                                    <p class="py-4 text-center text-sm text-gray-500 dark:text-gray-400">No hay facturas pendientes por cobrar.</p>
-                                @endforelse
-                            </div>
-                        </div>
+                        @empty
+                            <p class="py-4 text-center text-sm text-gray-500 dark:text-gray-400">No hay facturas pendientes por cobrar.</p>
+                        @endforelse
                     </div>
 
                     {{-- Placeholder de navegación: el formulario completo de creación de facturas es Fase 5. --}}

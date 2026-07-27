@@ -2,263 +2,274 @@
 
 namespace App\Livewire\Tablero;
 
+use App\Models\BoardColumn;
+use App\Models\Card;
+use App\Models\Client;
 use App\Models\Label;
-use App\Models\Milestone;
-use App\Models\Project;
-use App\Models\ProjectAttachment;
-use Illuminate\Support\Facades\Storage;
-use Livewire\Attributes\Validate;
+use App\Models\User;
+use Illuminate\Support\Collection;
 use Livewire\Component;
-use Livewire\WithFileUploads;
 
 /**
- * Modal de detalle de tarjeta (hijo de `App\Livewire\Tablero\Index` o del
- * tablero macro del admin) — brief: "agregar detalle en las tarjetas, notas
- * en la misma y agregar un historial de modificaciones, se deben añadir los
- * hitos a las tarjetas, también poderse adjuntar archivos de distintos
- * formatos, agregar opción de crear etiquetas máximo 3".
+ * Crear/editar una tarjeta del tablero (brief: "las tarjetas son tareas
+ * asignadas que se deben crear desde mi tablero como administrador") —
+ * admin-only, `App\Livewire\Tablero\Index` ya gatea `crearTarjeta()`/
+ * `editarTarjeta()`, pero se re-valida aquí también (una llamada directa a
+ * este componente sin pasar por esos métodos no debe colarse).
  *
- * Mismo footgun de nesting que el resto del tablero: el bloque que abre este
- * componente debe vivir DENTRO del `<div>` raíz del padre.
+ * Deliberadamente simple: sin hitos, sin adjuntos, sin historial — eso es
+ * gestión de proyecto (`App\Livewire\Proyectos\Ficha`), una tarjeta es una
+ * tarea rápida, no un proyecto formal.
  */
 class TarjetaModal extends Component
 {
-    use WithFileUploads;
+    public ?int $cardId = null;
 
-    public int $projectId;
+    public ?int $boardColumnId = null;
 
-    public string $cardNotes = '';
+    public string $title = '';
 
-    public string $newMilestoneTitle = '';
+    public string $description = '';
 
-    #[Validate('nullable|file|max:10240')] // 10MB
-    public $nuevoArchivo = null;
+    public string $dueDate = '';
 
-    public string $nuevaEtiquetaNombre = '';
+    public string $clienteId = '';
 
-    public string $nuevaEtiquetaColor = '';
+    /** @var array<int, int> */
+    public array $selectedUserIds = [];
+
+    /** @var array<int, int> */
+    public array $selectedLabelIds = [];
 
     /**
-     * Color libre opcional (brief: "más variado elegir el color... paleta
-     * rgb") — vacío usa `nuevaEtiquetaColor` (paleta curada); si se llena
-     * (vía `<input type="color">`), manda sobre la paleta.
+     * Crear/editar/eliminar etiquetas — antes solo se podían SELECCIONAR
+     * etiquetas ya existentes (creadas desde la Ficha de un proyecto), sin
+     * ninguna forma de gestionarlas desde una tarjeta. `editingLabelId` null
+     * = el form crea una etiqueta nueva; con valor = edita esa etiqueta
+     * existente (afecta a TODAS las tarjetas/proyectos que ya la usan, no
+     * solo a esta).
      */
-    public string $nuevaEtiquetaHex = '';
+    public bool $mostrarFormEtiqueta = false;
 
-    public bool $mostrarAgregarEtiqueta = false;
+    public ?int $editingLabelId = null;
+
+    public string $etiquetaNombre = '';
+
+    public string $etiquetaColor = '';
+
+    public string $etiquetaHex = '';
 
     public ?string $flashMessage = null;
 
-    public function mount(int $projectId): void
+    public function mount(?int $cardId = null, ?int $boardColumnId = null): void
     {
-        $this->projectId = $projectId;
+        abort_if(auth()->user()->role !== 'admin', 403);
 
-        $project = Project::findOrFail($projectId);
-        $this->cardNotes = (string) $project->card_notes;
-        $this->nuevaEtiquetaColor = array_key_first(Label::colorOptions());
-    }
+        $this->cardId = $cardId;
+        $this->boardColumnId = $boardColumnId;
+        $this->etiquetaColor = array_key_first(Label::colorOptions());
 
-    public function project(): Project
-    {
-        return Project::with(['client', 'milestones', 'labels', 'attachments', 'activityLogs.user'])->findOrFail($this->projectId);
+        if ($cardId) {
+            $card = Card::with(['assignedUsers', 'labels'])->findOrFail($cardId);
+            $this->boardColumnId = $card->board_column_id;
+            $this->title = $card->title;
+            $this->description = (string) $card->description;
+            $this->dueDate = $card->due_date?->format('Y-m-d') ?? '';
+            $this->clienteId = $card->client_id ? (string) $card->client_id : '';
+            $this->selectedUserIds = $card->assignedUsers->pluck('id')->all();
+            $this->selectedLabelIds = $card->labels->pluck('id')->all();
+        }
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, Label>
+     * @return Collection<int, BoardColumn>
      */
-    public function etiquetasDisponibles(): \Illuminate\Support\Collection
+    public function columnasDisponibles(): Collection
+    {
+        return BoardColumn::orderBy('position')->get();
+    }
+
+    /**
+     * @return Collection<int, Client>
+     */
+    public function clientesDisponibles(): Collection
+    {
+        return Client::query()->orderBy('name')->get(['id', 'name']);
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    public function usuariosDisponibles(): Collection
+    {
+        return User::where('is_bot', false)->orderBy('name')->get(['id', 'name']);
+    }
+
+    /**
+     * @return Collection<int, Label>
+     */
+    public function etiquetasDisponibles(): Collection
     {
         return Label::orderBy('name')->get();
     }
 
-    public function guardarNotas(): void
+    /**
+     * @return array<string, mixed>
+     */
+    protected function rules(): array
     {
-        $this->validate(['cardNotes' => ['nullable', 'string', 'max:5000']]);
-
-        $project = Project::findOrFail($this->projectId);
-        $project->update(['card_notes' => $this->cardNotes !== '' ? $this->cardNotes : null]);
-        $project->registrarActividad('Actualizó las notas de la tarjeta.');
-
-        $this->flashMessage = 'Notas guardadas.';
-    }
-
-    public function agregarHito(): void
-    {
-        $this->validate([
-            'newMilestoneTitle' => ['required', 'string', 'max:255'],
-        ], [
-            'newMilestoneTitle.required' => 'Escribe el nombre del hito.',
-        ]);
-
-        $project = Project::findOrFail($this->projectId);
-        $nextPosition = ((int) $project->milestones()->max('position')) + 1;
-
-        Milestone::create([
-            'project_id' => $project->id,
-            'title' => $this->newMilestoneTitle,
-            'is_completed' => false,
-            'position' => $nextPosition,
-        ]);
-
-        $project->registrarActividad("Agregó el hito \"{$this->newMilestoneTitle}\".");
-        $this->newMilestoneTitle = '';
+        return [
+            'title' => ['required', 'string', 'max:255'],
+            'boardColumnId' => ['required', 'exists:board_columns,id'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'dueDate' => ['nullable', 'date'],
+            'clienteId' => ['nullable', 'exists:clients,id'],
+            'selectedUserIds' => ['array'],
+            'selectedUserIds.*' => ['exists:users,id'],
+            'selectedLabelIds' => ['array', 'max:3'],
+            'selectedLabelIds.*' => ['exists:labels,id'],
+        ];
     }
 
     /**
-     * Mismo patrón que `App\Livewire\Proyectos\Ficha::toggleMilestone()`:
-     * `MilestoneObserver` ya recalcula `Project::progress` al guardar.
+     * @return array<string, string>
      */
-    public function toggleMilestone(int $milestoneId): void
+    protected function messages(): array
     {
-        $project = Project::findOrFail($this->projectId);
-        $milestone = $project->milestones()->find($milestoneId);
-
-        if ($milestone) {
-            $milestone->update(['is_completed' => ! $milestone->is_completed]);
-            $project->registrarActividad(($milestone->is_completed ? 'Completó' : 'Reabrió')." el hito \"{$milestone->title}\".");
-        }
+        return [
+            'title.required' => 'Escribe un título para la tarjeta.',
+            'boardColumnId.required' => 'Elige una columna.',
+            'selectedLabelIds.max' => 'Una tarjeta admite máximo 3 etiquetas.',
+        ];
     }
 
     /**
-     * Elimina un hito — solo admin (brief: "solo el administrador, el
-     * usuario normal no puede visualizar esta opción de eliminar los
-     * hitos"). El botón ya está oculto para no-admins en la vista, pero se
-     * re-valida el rol aquí porque `wire:click` es una llamada de método
-     * pública: cualquiera podría invocarla directo sin pasar por la vista.
-     * `MilestoneObserver::deleted()` ya recalcula `Project::progress`.
+     * Abre el form en modo "crear etiqueta nueva".
      */
-    public function eliminarHito(int $milestoneId): void
+    public function toggleFormEtiqueta(): void
     {
-        if (auth()->user()->role !== 'admin') {
+        if ($this->mostrarFormEtiqueta) {
+            $this->mostrarFormEtiqueta = false;
+
             return;
         }
 
-        $project = Project::findOrFail($this->projectId);
-        $milestone = $project->milestones()->find($milestoneId);
-
-        if ($milestone) {
-            $milestone->delete();
-            $project->registrarActividad("Eliminó el hito \"{$milestone->title}\".");
-        }
+        $this->editingLabelId = null;
+        $this->etiquetaNombre = '';
+        $this->etiquetaHex = '';
+        $this->etiquetaColor = array_key_first(Label::colorOptions());
+        $this->mostrarFormEtiqueta = true;
     }
 
     /**
-     * Muestra/oculta el selector de etiquetas (opciones existentes + form de
-     * crear una nueva) — brief: "que se acceda a través de un botón que diga
-     * agregar etiquetas y que ahí sí despliegue el campo de etiqueta".
+     * Abre el form pre-cargado con los datos de una etiqueta existente.
      */
-    public function toggleAgregarEtiqueta(): void
+    public function editarEtiqueta(int $labelId): void
     {
-        $this->mostrarAgregarEtiqueta = ! $this->mostrarAgregarEtiqueta;
-    }
-
-    /**
-     * Etiquetas existentes: máximo 3 por tarjeta (brief). No se valida aparte
-     * con `rules()` porque es un simple toggle, no un formulario tradicional.
-     */
-    public function toggleEtiqueta(int $labelId): void
-    {
-        $project = Project::findOrFail($this->projectId);
         $label = Label::findOrFail($labelId);
 
-        if ($project->labels()->where('labels.id', $labelId)->exists()) {
-            $project->labels()->detach($labelId);
-            $project->registrarActividad("Quitó la etiqueta \"{$label->name}\".");
+        $this->editingLabelId = $label->id;
+        $this->etiquetaNombre = $label->name;
+        $this->etiquetaColor = $label->hex_color ? array_key_first(Label::colorOptions()) : $label->color_classes;
+        $this->etiquetaHex = (string) $label->hex_color;
+        $this->mostrarFormEtiqueta = true;
+    }
 
-            return;
-        }
+    /**
+     * @return array<string, mixed>
+     */
+    protected function etiquetaRules(): array
+    {
+        return [
+            'etiquetaNombre' => ['required', 'string', 'max:50'],
+            'etiquetaHex' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+        ];
+    }
 
-        if ($project->labels()->count() >= 3) {
+    public function guardarEtiqueta(): void
+    {
+        abort_if(auth()->user()->role !== 'admin', 403);
+
+        $this->validate($this->etiquetaRules(), [
+            'etiquetaNombre.required' => 'Escribe el nombre de la etiqueta.',
+            'etiquetaHex.regex' => 'El color libre debe ser un hex válido.',
+        ]);
+
+        if ($this->editingLabelId === null && count($this->selectedLabelIds) >= 3) {
             $this->flashMessage = 'Una tarjeta admite máximo 3 etiquetas.';
 
             return;
         }
 
-        $project->labels()->attach($labelId);
-        $project->registrarActividad("Agregó la etiqueta \"{$label->name}\".");
-    }
+        $label = Label::updateOrCreate(
+            ['id' => $this->editingLabelId],
+            [
+                'name' => $this->etiquetaNombre,
+                'color_classes' => $this->etiquetaColor,
+                'hex_color' => $this->etiquetaHex !== '' ? $this->etiquetaHex : null,
+            ]
+        );
 
-    public function crearEtiqueta(): void
-    {
-        $this->validate([
-            'nuevaEtiquetaNombre' => ['required', 'string', 'max:50'],
-            'nuevaEtiquetaHex' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
-        ], [
-            'nuevaEtiquetaNombre.required' => 'Escribe el nombre de la etiqueta.',
-            'nuevaEtiquetaHex.regex' => 'El color libre debe ser un hex válido.',
-        ]);
-
-        $project = Project::findOrFail($this->projectId);
-
-        if ($project->labels()->count() >= 3) {
-            $this->flashMessage = 'Una tarjeta admite máximo 3 etiquetas.';
-
-            return;
+        if ($this->editingLabelId === null) {
+            $this->selectedLabelIds[] = $label->id;
         }
 
-        $label = Label::create([
-            'name' => $this->nuevaEtiquetaNombre,
-            'color_classes' => $this->nuevaEtiquetaColor,
-            'hex_color' => $this->nuevaEtiquetaHex !== '' ? $this->nuevaEtiquetaHex : null,
-        ]);
-
-        $project->labels()->attach($label->id);
-        $project->registrarActividad("Creó y agregó la etiqueta \"{$label->name}\".");
-
-        $this->nuevaEtiquetaNombre = '';
-        $this->nuevaEtiquetaHex = '';
+        $this->mostrarFormEtiqueta = false;
+        $this->editingLabelId = null;
+        $this->etiquetaNombre = '';
+        $this->etiquetaHex = '';
     }
 
-    public function subirArchivo(): void
+    /**
+     * Elimina la etiqueta por completo (no solo de esta tarjeta) — afecta a
+     * cualquier tarjeta/proyecto que ya la use, mismo criterio que borrar
+     * una columna: es un recurso compartido, no algo exclusivo de esta
+     * tarjeta.
+     */
+    public function eliminarEtiqueta(int $labelId): void
     {
+        abort_if(auth()->user()->role !== 'admin', 403);
+
+        Label::whereKey($labelId)->delete();
+
+        $this->selectedLabelIds = array_values(array_diff($this->selectedLabelIds, [$labelId]));
+
+        if ($this->editingLabelId === $labelId) {
+            $this->mostrarFormEtiqueta = false;
+            $this->editingLabelId = null;
+        }
+    }
+
+    public function guardar(): void
+    {
+        abort_if(auth()->user()->role !== 'admin', 403);
+
         $this->validate();
 
-        if (! $this->nuevoArchivo) {
-            return;
-        }
+        $card = Card::updateOrCreate(
+            ['id' => $this->cardId],
+            [
+                'board_column_id' => $this->boardColumnId,
+                'client_id' => $this->clienteId !== '' ? $this->clienteId : null,
+                'title' => $this->title,
+                'description' => $this->description !== '' ? $this->description : null,
+                'due_date' => $this->dueDate !== '' ? $this->dueDate : null,
+            ]
+        );
 
-        $project = Project::findOrFail($this->projectId);
-        $path = $this->nuevoArchivo->store("project-attachments/{$project->id}", 'local');
+        $card->assignedUsers()->sync($this->selectedUserIds);
+        $card->labels()->sync($this->selectedLabelIds);
 
-        ProjectAttachment::create([
-            'project_id' => $project->id,
-            'user_id' => auth()->id(),
-            'original_name' => $this->nuevoArchivo->getClientOriginalName(),
-            'path' => $path,
-            'mime_type' => $this->nuevoArchivo->getMimeType(),
-            'size' => $this->nuevoArchivo->getSize(),
-        ]);
-
-        $project->registrarActividad("Adjuntó el archivo \"{$this->nuevoArchivo->getClientOriginalName()}\".");
-        $this->nuevoArchivo = null;
-        $this->flashMessage = 'Archivo adjuntado correctamente.';
-    }
-
-    public function eliminarArchivo(int $attachmentId): void
-    {
-        $attachment = ProjectAttachment::where('project_id', $this->projectId)->find($attachmentId);
-
-        if (! $attachment) {
-            return;
-        }
-
-        Storage::disk('local')->delete($attachment->path);
-        $nombre = $attachment->original_name;
-        $attachment->delete();
-
-        Project::findOrFail($this->projectId)->registrarActividad("Eliminó el archivo \"{$nombre}\".");
+        $this->dispatch('card-guardada');
     }
 
     public function cerrar(): void
     {
-        $this->dispatch('cerrar-modal-tarjeta');
+        $this->dispatch('cerrar-modal-card-suelta');
     }
 
     public function render()
     {
-        return view('livewire.tablero.tarjeta-modal', [
-            'project' => $this->project(),
-            'etiquetas' => $this->etiquetasDisponibles(),
-        ]);
+        return view('livewire.tablero.tarjeta-modal');
     }
 }

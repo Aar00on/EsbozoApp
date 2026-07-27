@@ -4,6 +4,7 @@ namespace App\Livewire\Contratos;
 
 use App\Models\Client;
 use App\Models\ClientContract;
+use App\Models\ContractFolder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
@@ -14,12 +15,13 @@ use Livewire\WithFileUploads;
 
 /**
  * Sección de contratos de clientes (ruta `/contratos`, admin-only — brief:
- * "solo visible para el administrador"). Alcance elegido (ver
- * AskUserQuestion de esta fase): "una carpeta automática por cliente" — cada
- * `Client` YA ES su propia carpeta, no hay un árbol de carpetas manual. La
- * vista alterna entre una grilla de "carpetas" (un cliente = una carpeta) y,
- * al entrar a una, la lista de contratos de ese cliente con
- * subir/descargar/eliminar.
+ * "solo visible para el administrador"). Alcance actualizado (brief: "no
+ * debe crearse una carpeta por cada cliente creado, el mismo administrador
+ * debe tener la opción de agregar carpeta") — las carpetas
+ * (`App\Models\ContractFolder`) las crea el admin a mano, ya no se derivan
+ * automáticamente de la lista de clientes. La vista alterna entre una
+ * grilla de carpetas y, al entrar a una, la lista de contratos de esa
+ * carpeta con subir/descargar/eliminar.
  */
 #[Layout('layouts.app')]
 class Index extends Component
@@ -29,44 +31,98 @@ class Index extends Component
     #[Url(as: 'q', except: '')]
     public string $search = '';
 
-    #[Url(as: 'cliente', except: '')]
-    public ?int $selectedClientId = null;
+    #[Url(as: 'carpeta', except: '')]
+    public ?int $selectedFolderId = null;
+
+    public bool $showCarpetaForm = false;
+
+    public string $nuevaCarpetaNombre = '';
 
     #[Validate('nullable|file|max:20480')] // 20MB
     public $nuevoContrato = null;
 
+    public string $contratoClienteId = '';
+
     public ?string $flashMessage = null;
 
-    public function abrirCarpeta(int $clientId): void
+    public function crearCarpeta(): void
     {
-        $this->selectedClientId = $clientId;
+        $this->validate([
+            'nuevaCarpetaNombre' => ['required', 'string', 'max:255'],
+        ], [
+            'nuevaCarpetaNombre.required' => 'Escribe el nombre de la carpeta.',
+        ]);
+
+        $carpeta = ContractFolder::create([
+            'name' => $this->nuevaCarpetaNombre,
+            'created_by' => auth()->id(),
+        ]);
+
+        $this->nuevaCarpetaNombre = '';
+        $this->showCarpetaForm = false;
+        $this->selectedFolderId = $carpeta->id;
+    }
+
+    public function eliminarCarpeta(int $folderId): void
+    {
+        $carpeta = ContractFolder::find($folderId);
+
+        if (! $carpeta) {
+            return;
+        }
+
+        foreach ($carpeta->contracts as $contrato) {
+            Storage::disk('local')->delete($contrato->path);
+            $contrato->delete();
+        }
+
+        $carpeta->delete();
+
+        if ($this->selectedFolderId === $folderId) {
+            $this->selectedFolderId = null;
+        }
+    }
+
+    public function abrirCarpeta(int $folderId): void
+    {
+        $this->selectedFolderId = $folderId;
     }
 
     public function volverACarpetas(): void
     {
-        $this->selectedClientId = null;
+        $this->selectedFolderId = null;
         $this->nuevoContrato = null;
+        $this->contratoClienteId = '';
     }
 
-    public function clienteSeleccionado(): ?Client
+    public function carpetaSeleccionada(): ?ContractFolder
     {
-        return $this->selectedClientId ? Client::find($this->selectedClientId) : null;
+        return $this->selectedFolderId ? ContractFolder::find($this->selectedFolderId) : null;
+    }
+
+    /**
+     * @return Collection<int, Client>
+     */
+    public function clientesDisponibles(): Collection
+    {
+        return Client::query()->orderBy('name')->get(['id', 'name']);
     }
 
     public function subirContrato(): void
     {
         $this->validate();
 
-        $client = $this->clienteSeleccionado();
+        $carpeta = $this->carpetaSeleccionada();
 
-        if (! $client || ! $this->nuevoContrato) {
+        if (! $carpeta || ! $this->nuevoContrato) {
             return;
         }
 
-        $path = $this->nuevoContrato->store("client-contracts/{$client->id}", 'local');
+        $path = $this->nuevoContrato->store("client-contracts/{$carpeta->id}", 'local');
 
         ClientContract::create([
-            'client_id' => $client->id,
+            'folder_id' => $carpeta->id,
+            'client_id' => $this->contratoClienteId !== '' ? $this->contratoClienteId : null,
             'user_id' => auth()->id(),
             'original_name' => $this->nuevoContrato->getClientOriginalName(),
             'path' => $path,
@@ -75,12 +131,13 @@ class Index extends Component
         ]);
 
         $this->nuevoContrato = null;
+        $this->contratoClienteId = '';
         $this->flashMessage = 'Contrato subido correctamente.';
     }
 
     public function eliminarContrato(int $contractId): void
     {
-        $contract = ClientContract::where('client_id', $this->selectedClientId)->find($contractId);
+        $contract = ClientContract::where('folder_id', $this->selectedFolderId)->find($contractId);
 
         if (! $contract) {
             return;
@@ -93,11 +150,11 @@ class Index extends Component
     }
 
     /**
-     * @return Collection<int, Client>
+     * @return Collection<int, ContractFolder>
      */
     public function carpetas(): Collection
     {
-        $query = Client::query()->withCount('contracts')->orderBy('name');
+        $query = ContractFolder::query()->withCount('contracts')->orderBy('name');
 
         if ($this->search !== '') {
             $query->where('name', 'like', '%'.$this->search.'%');
@@ -108,12 +165,13 @@ class Index extends Component
 
     public function render()
     {
-        $cliente = $this->clienteSeleccionado();
+        $carpeta = $this->carpetaSeleccionada();
 
         return view('livewire.contratos.index', [
             'carpetas' => $this->carpetas(),
-            'cliente' => $cliente,
-            'contratos' => $cliente?->contracts ?? collect(),
+            'carpeta' => $carpeta,
+            'contratos' => $carpeta?->contracts()->with('client')->get() ?? collect(),
+            'clientes' => $this->clientesDisponibles(),
         ]);
     }
 }

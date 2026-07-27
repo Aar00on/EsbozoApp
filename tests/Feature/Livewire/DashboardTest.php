@@ -3,7 +3,6 @@
 namespace Tests\Feature\Livewire;
 
 use App\Livewire\Dashboard;
-use App\Models\BoardColumn;
 use App\Models\Card;
 use App\Models\Client;
 use App\Models\Invoice;
@@ -141,10 +140,28 @@ class DashboardTest extends TestCase
             });
     }
 
+    public function test_proyectos_activos_widget_only_shows_a_summary_of_3_but_keeps_the_full_count(): void
+    {
+        // Brief: "un resumen de tres en esa sección de proyectos activos de
+        // escritorio antes de desplegar el ver todos" — el link "Ver todos"
+        // ya navega a /proyectos (lista completa), la métrica de arriba
+        // debe seguir mostrando el total real, no 3.
+        $admin = User::factory()->admin()->create();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->projectWithProgress(50);
+        }
+
+        Livewire::actingAs($admin)
+            ->test(Dashboard::class)
+            ->assertViewHas('proyectosActivosCount', 5)
+            ->assertViewHas('proyectosActivos', fn ($proyectos) => $proyectos->count() === 3);
+    }
+
     public function test_a_non_admin_does_not_see_financial_widgets(): void
     {
         // Brief: "los usuarios no deben tener acceso a finanzas ni a ver las
-        // facturas cobradas ni pendientes por cobrar".
+        // facturas... pendientes por cobrar".
         $user = User::factory()->create(['role' => 'user']);
         Invoice::factory()->pagada()->create();
 
@@ -152,7 +169,7 @@ class DashboardTest extends TestCase
             ->test(Dashboard::class)
             ->assertDontSee('Pagos pendientes')
             ->assertDontSee('Ingresos mensuales')
-            ->assertDontSee('Facturas recientes');
+            ->assertDontSee('Facturas pendientes por cobrar');
     }
 
     public function test_an_admin_sees_financial_widgets(): void
@@ -163,7 +180,7 @@ class DashboardTest extends TestCase
             ->test(Dashboard::class)
             ->assertSee('Pagos pendientes')
             ->assertSee('Ingresos mensuales')
-            ->assertSee('Facturas recientes');
+            ->assertSee('Facturas pendientes por cobrar');
     }
 
     public function test_pagos_pendientes_sums_only_pendiente_y_vencida(): void
@@ -205,21 +222,22 @@ class DashboardTest extends TestCase
             ->assertViewHas('ingresosVariacion', null);
     }
 
-    public function test_facturas_cobradas_returns_only_the_latest_4_paid_by_issue_date(): void
+    public function test_facturas_pendientes_por_cobrar_returns_only_the_latest_3(): void
     {
+        // Brief: "deja solo las 3 más recientes pendientes por cobrar en
+        // escritorio" (antes eran 4, y también existía un widget de
+        // "últimas cobradas" que se quitó del todo).
         $user = User::factory()->create();
 
-        $viejas = collect(range(1, 5))->map(
-            fn (int $i) => $this->invoiceWithTotal('pagada', 10, issueDate: now()->subDays(10 + $i))
+        $viejas = collect(range(1, 4))->map(
+            fn (int $i) => $this->invoiceWithTotal('pendiente', 10, issueDate: now()->subDays(10 + $i))
         );
-        $masReciente = $this->invoiceWithTotal('pagada', 10, issueDate: now());
+        $masReciente = $this->invoiceWithTotal('pendiente', 10, issueDate: now());
 
         Livewire::actingAs($user)
             ->test(Dashboard::class)
-            ->assertViewHas('facturasCobradas', function ($facturas) use ($masReciente) {
-                return $facturas->count() === 4
-                    && $facturas->first()->is($masReciente)
-                    && $facturas->every(fn ($f) => $f->status === 'pagada');
+            ->assertViewHas('facturasPendientesPorCobrar', function ($facturas) use ($masReciente) {
+                return $facturas->count() === 3 && $facturas->first()->is($masReciente);
             });
     }
 
@@ -238,45 +256,59 @@ class DashboardTest extends TestCase
             });
     }
 
-    public function test_meta_semanal_only_counts_tasks_completed_monday_to_friday(): void
+    public function test_meta_semanal_only_counts_cards_completed_monday_to_friday(): void
     {
         // Brief: "la meta semanal... debe ser por las tareas realizadas
         // durante la semana, de lunes a viernes" — sábado/domingo NO cuentan.
+        // Solo App\Models\Card (Proyecto y Tarjeta están separados, ver
+        // App\Livewire\Dashboard::metaSemanal()).
         $admin = User::factory()->admin()->create();
 
         $lunes = $this->diaDeEstaSemana(0);
         $viernes = $this->diaDeEstaSemana(4);
         $sabado = $this->diaDeEstaSemana(5);
 
-        $this->completedProject($lunes);
-        $this->completedProject($viernes);
-        $this->completedProject($sabado);
+        Card::factory()->create(['completed_at' => $lunes]);
+        Card::factory()->create(['completed_at' => $viernes]);
+        Card::factory()->create(['completed_at' => $sabado]);
 
         Livewire::actingAs($admin)
             ->test(Dashboard::class)
             ->assertViewHas('metaSemanal', fn ($meta) => $meta['total'] === 2);
     }
 
-    public function test_meta_semanal_ignores_projects_that_are_not_completed(): void
+    public function test_meta_semanal_ignores_cards_that_are_not_completed(): void
     {
         $admin = User::factory()->admin()->create();
 
-        $this->completedProject($this->diaDeEstaSemana(2));
-        $this->projectWithProgress(50); // en progreso, sin completed_at
+        Card::factory()->create(['completed_at' => $this->diaDeEstaSemana(2)]);
+        Card::factory()->create(['completed_at' => null]);
 
         Livewire::actingAs($admin)
             ->test(Dashboard::class)
             ->assertViewHas('metaSemanal', fn ($meta) => $meta['total'] === 1);
     }
 
-    public function test_meta_semanal_solo_cuenta_las_tareas_del_empleado_para_un_no_admin(): void
+    public function test_meta_semanal_ignores_completed_projects(): void
+    {
+        // Brief: "se debe separar proyecto de tarjeta, no deben ser lo
+        // mismo" — completar un proyecto ya no alimenta esta métrica.
+        $admin = User::factory()->admin()->create();
+        Project::factory()->create(['completed_at' => $this->diaDeEstaSemana(1)]);
+
+        Livewire::actingAs($admin)
+            ->test(Dashboard::class)
+            ->assertViewHas('metaSemanal', fn ($meta) => $meta['total'] === 0);
+    }
+
+    public function test_meta_semanal_solo_cuenta_las_tarjetas_del_empleado_para_un_no_admin(): void
     {
         $empleado = User::factory()->create(['role' => 'user']);
 
-        $mia = $this->completedProject($this->diaDeEstaSemana(1));
+        $mia = Card::factory()->create(['completed_at' => $this->diaDeEstaSemana(1)]);
         $mia->assignedUsers()->attach($empleado);
 
-        $this->completedProject($this->diaDeEstaSemana(1)); // de otro usuario
+        Card::factory()->create(['completed_at' => $this->diaDeEstaSemana(1)]); // de otro usuario
 
         Livewire::actingAs($empleado)
             ->test(Dashboard::class)
@@ -288,51 +320,17 @@ class DashboardTest extends TestCase
         $admin = User::factory()->admin()->create();
         config(['esbozo.weekly_goal' => 4]);
 
-        $this->completedProject($this->diaDeEstaSemana(0));
-        $this->completedProject($this->diaDeEstaSemana(1));
+        Card::factory()->create(['completed_at' => $this->diaDeEstaSemana(0)]);
+        Card::factory()->create(['completed_at' => $this->diaDeEstaSemana(1)]);
 
         Livewire::actingAs($admin)
             ->test(Dashboard::class)
             ->assertViewHas('metaSemanal', fn ($meta) => $meta['goal'] === 4 && $meta['percent'] === 50);
     }
 
-    public function test_meta_semanal_also_counts_standalone_card_completions(): void
-    {
-        // Brief: una tarea es una tarea, con o sin proyecto formal detrás —
-        // ver App\Models\Card / App\Models\BoardColumn::is_closing_column.
-        $admin = User::factory()->admin()->create();
-
-        $this->completedProject($this->diaDeEstaSemana(0));
-        Card::factory()->create(['completed_at' => $this->diaDeEstaSemana(1)]);
-
-        Livewire::actingAs($admin)
-            ->test(Dashboard::class)
-            ->assertViewHas('metaSemanal', fn ($meta) => $meta['total'] === 2);
-    }
-
-    public function test_meta_semanal_solo_cuenta_las_tarjetas_sueltas_del_empleado_para_un_no_admin(): void
-    {
-        $empleado = User::factory()->create(['role' => 'user']);
-        $columna = BoardColumn::factory()->create();
-
-        $mia = Card::factory()->create(['board_column_id' => $columna->id, 'completed_at' => $this->diaDeEstaSemana(2)]);
-        $mia->assignedUsers()->attach($empleado->id);
-
-        Card::factory()->create(['board_column_id' => $columna->id, 'completed_at' => $this->diaDeEstaSemana(2)]); // de otro usuario
-
-        Livewire::actingAs($empleado)
-            ->test(Dashboard::class)
-            ->assertViewHas('metaSemanal', fn ($meta) => $meta['total'] === 1);
-    }
-
     private function diaDeEstaSemana(int $offsetDesdeLunes): Carbon
     {
         return now()->startOfWeek(Carbon::MONDAY)->addDays($offsetDesdeLunes)->setTime(10, 0);
-    }
-
-    private function completedProject(Carbon $completedAt): Project
-    {
-        return Project::factory()->create(['completed_at' => $completedAt]);
     }
 
     private function projectWithProgress(int $progress, ?Carbon $dueDate = null): Project

@@ -5,6 +5,7 @@ namespace Tests\Feature\Livewire;
 use App\Livewire\Contratos\Index;
 use App\Models\Client;
 use App\Models\ClientContract;
+use App\Models\ContractFolder;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -35,61 +36,107 @@ class ContratosIndexTest extends TestCase
         $this->actingAs($admin)->get(route('contratos.index'))->assertOk();
     }
 
-    public function test_lists_a_folder_per_client_with_its_contract_count(): void
+    public function test_no_folders_are_created_automatically_for_clients(): void
     {
+        // Brief: "no debe crearse una carpeta por cada cliente creado".
         $admin = User::factory()->admin()->create();
-        $client = Client::factory()->create(['name' => 'Acme Corp']);
-        ClientContract::factory()->count(2)->create(['client_id' => $client->id]);
+        Client::factory()->count(3)->create();
 
         Livewire::actingAs($admin)
             ->test(Index::class)
-            ->assertSee('Acme Corp')
+            ->assertSee('Aún no hay carpetas');
+
+        $this->assertDatabaseCount('contract_folders', 0);
+    }
+
+    public function test_crear_carpeta_adds_a_new_folder_created_by_the_admin(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->set('nuevaCarpetaNombre', 'Contratos 2026')
+            ->call('crearCarpeta');
+
+        $this->assertDatabaseHas('contract_folders', ['name' => 'Contratos 2026', 'created_by' => $admin->id]);
+    }
+
+    public function test_lists_folders_with_their_contract_count(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $folder = ContractFolder::factory()->create(['name' => 'Acuerdos marco']);
+        ClientContract::factory()->count(2)->create(['folder_id' => $folder->id]);
+
+        Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->assertSee('Acuerdos marco')
             ->assertSee('2 contratos');
     }
 
-    public function test_search_filters_folders_by_client_name(): void
+    public function test_search_filters_folders_by_name(): void
     {
         $admin = User::factory()->admin()->create();
-        Client::factory()->create(['name' => 'Acme Corp']);
-        Client::factory()->create(['name' => 'Otra Empresa']);
+        ContractFolder::factory()->create(['name' => 'Acuerdos marco']);
+        ContractFolder::factory()->create(['name' => 'Otros documentos']);
 
         Livewire::actingAs($admin)
             ->test(Index::class)
-            ->set('search', 'acme')
-            ->assertSee('Acme Corp')
-            ->assertDontSee('Otra Empresa');
+            ->set('search', 'acuerdos')
+            ->assertSee('Acuerdos marco')
+            ->assertDontSee('Otros documentos');
     }
 
-    public function test_abrir_carpeta_shows_that_clients_contracts(): void
+    public function test_abrir_carpeta_shows_its_contracts(): void
     {
         $admin = User::factory()->admin()->create();
-        $client = Client::factory()->create();
-        $contract = ClientContract::factory()->create(['client_id' => $client->id, 'original_name' => 'contrato-firmado.pdf']);
+        $folder = ContractFolder::factory()->create();
+        ClientContract::factory()->create(['folder_id' => $folder->id, 'original_name' => 'contrato-firmado.pdf']);
 
         Livewire::actingAs($admin)
             ->test(Index::class)
-            ->call('abrirCarpeta', $client->id)
+            ->call('abrirCarpeta', $folder->id)
             ->assertSee('contrato-firmado.pdf');
     }
 
-    public function test_subir_contrato_stores_it_and_creates_a_record(): void
+    public function test_subir_contrato_stores_it_in_the_folder(): void
     {
         Storage::fake('local');
 
         $admin = User::factory()->admin()->create();
+        $folder = ContractFolder::factory()->create();
+        $file = UploadedFile::fake()->create('contrato.pdf', 500);
+
+        Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->call('abrirCarpeta', $folder->id)
+            ->set('nuevoContrato', $file)
+            ->call('subirContrato');
+
+        $contract = ClientContract::where('folder_id', $folder->id)->firstOrFail();
+        $this->assertSame('contrato.pdf', $contract->original_name);
+        $this->assertSame($admin->id, $contract->user_id);
+        $this->assertNull($contract->client_id);
+        Storage::disk('local')->assertExists($contract->path);
+    }
+
+    public function test_subir_contrato_can_optionally_tag_a_client(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::factory()->admin()->create();
+        $folder = ContractFolder::factory()->create();
         $client = Client::factory()->create();
         $file = UploadedFile::fake()->create('contrato.pdf', 500);
 
         Livewire::actingAs($admin)
             ->test(Index::class)
-            ->call('abrirCarpeta', $client->id)
+            ->call('abrirCarpeta', $folder->id)
             ->set('nuevoContrato', $file)
+            ->set('contratoClienteId', (string) $client->id)
             ->call('subirContrato');
 
-        $contract = ClientContract::where('client_id', $client->id)->firstOrFail();
-        $this->assertSame('contrato.pdf', $contract->original_name);
-        $this->assertSame($admin->id, $contract->user_id);
-        Storage::disk('local')->assertExists($contract->path);
+        $contract = ClientContract::where('folder_id', $folder->id)->firstOrFail();
+        $this->assertSame($client->id, $contract->client_id);
     }
 
     public function test_eliminar_contrato_removes_it_from_disk_and_db(): void
@@ -97,32 +144,50 @@ class ContratosIndexTest extends TestCase
         Storage::fake('local');
 
         $admin = User::factory()->admin()->create();
-        $client = Client::factory()->create();
-        $path = UploadedFile::fake()->create('contrato.pdf', 100)->store('client-contracts/'.$client->id, 'local');
-        $contract = ClientContract::factory()->create(['client_id' => $client->id, 'path' => $path]);
+        $folder = ContractFolder::factory()->create();
+        $path = UploadedFile::fake()->create('contrato.pdf', 100)->store('client-contracts/'.$folder->id, 'local');
+        $contract = ClientContract::factory()->create(['folder_id' => $folder->id, 'path' => $path]);
 
         Livewire::actingAs($admin)
             ->test(Index::class)
-            ->call('abrirCarpeta', $client->id)
+            ->call('abrirCarpeta', $folder->id)
             ->call('eliminarContrato', $contract->id);
 
         $this->assertDatabaseMissing('client_contracts', ['id' => $contract->id]);
         Storage::disk('local')->assertMissing($path);
     }
 
-    public function test_eliminar_contrato_ignores_a_contract_from_a_different_client(): void
+    public function test_eliminar_contrato_ignores_a_contract_from_a_different_folder(): void
     {
         $admin = User::factory()->admin()->create();
-        $clienteA = Client::factory()->create();
-        $clienteB = Client::factory()->create();
-        $contract = ClientContract::factory()->create(['client_id' => $clienteB->id]);
+        $folderA = ContractFolder::factory()->create();
+        $folderB = ContractFolder::factory()->create();
+        $contract = ClientContract::factory()->create(['folder_id' => $folderB->id]);
 
         Livewire::actingAs($admin)
             ->test(Index::class)
-            ->call('abrirCarpeta', $clienteA->id)
+            ->call('abrirCarpeta', $folderA->id)
             ->call('eliminarContrato', $contract->id);
 
         $this->assertDatabaseHas('client_contracts', ['id' => $contract->id]);
+    }
+
+    public function test_eliminar_carpeta_deletes_it_and_its_contracts(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::factory()->admin()->create();
+        $folder = ContractFolder::factory()->create();
+        $path = UploadedFile::fake()->create('contrato.pdf', 100)->store('client-contracts/'.$folder->id, 'local');
+        $contract = ClientContract::factory()->create(['folder_id' => $folder->id, 'path' => $path]);
+
+        Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->call('eliminarCarpeta', $folder->id);
+
+        $this->assertDatabaseMissing('contract_folders', ['id' => $folder->id]);
+        $this->assertDatabaseMissing('client_contracts', ['id' => $contract->id]);
+        Storage::disk('local')->assertMissing($path);
     }
 
     public function test_descargar_contrato_is_admin_only(): void

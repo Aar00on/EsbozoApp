@@ -91,9 +91,9 @@ class Project extends Model
     }
 
     /**
-     * Registra una entrada en el historial de modificaciones de la tarjeta —
-     * único punto de esta lógica (lo usan `Tablero\Index::moverColumna()` y
-     * `Tablero\TarjetaModal`), para no duplicar el formato de la entrada.
+     * Registra una entrada en el historial de modificaciones del proyecto —
+     * único punto de esta lógica (lo usa `Proyectos\Ficha`), para no
+     * duplicar el formato de la entrada.
      */
     public function registrarActividad(string $descripcion, ?int $userId = null): void
     {
@@ -198,6 +198,29 @@ class Project extends Model
             'labels' => $estados,
             'values' => array_map(fn (string $estado): int => (int) ($conteos[$estado] ?? 0), $estados),
             'colors' => array_map(fn (string $estado): string => $colores[$estado], $estados),
+        ];
+    }
+
+    /**
+     * Color de acento Tailwind por `Project::status` — usado por las 5
+     * tarjetas de "Proyectos por estado" en `Proyectos\Index` (antes vivía
+     * en `Tablero\Index::columnaMeta()`, reutilizado ahí solo porque el
+     * tablero Trello mostraba proyectos; ya no es el caso desde que se
+     * separó Proyecto de Tarjeta, así que el dueño natural de esta paleta es
+     * el propio `Project`). Revisión tiene violeta propio (no ámbar, como en
+     * `Badge::MAP`) porque aquí aparece ADYACENTE a Pendiente — mismo
+     * criterio que el tablero ya aplicaba.
+     *
+     * @return array<string, array{dot: string, header: string, border: string}>
+     */
+    public static function statusMeta(): array
+    {
+        return [
+            'Pendiente' => ['dot' => 'bg-amber-400', 'header' => 'text-amber-600 dark:text-amber-400', 'border' => 'border-t-amber-400'],
+            'En progreso' => ['dot' => 'bg-blue-500', 'header' => 'text-blue-600 dark:text-blue-400', 'border' => 'border-t-blue-500'],
+            'Revisión' => ['dot' => 'bg-violet-500', 'header' => 'text-violet-600 dark:text-violet-400', 'border' => 'border-t-violet-500'],
+            'Completado' => ['dot' => 'bg-emerald-500', 'header' => 'text-emerald-600 dark:text-emerald-400', 'border' => 'border-t-emerald-500'],
+            'Atrasado' => ['dot' => 'bg-red-500', 'header' => 'text-red-600 dark:text-red-400', 'border' => 'border-t-red-500'],
         ];
     }
 

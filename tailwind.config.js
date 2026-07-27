@@ -11,21 +11,17 @@ export default {
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
         './storage/framework/views/*.php',
         './resources/views/**/*.blade.php',
-        // Necesario desde Fase 3: `App\View\Components\Badge` arma sus clases de
-        // color (bg-*/text-*) como strings PHP dentro de app/View/Components,
-        // no en ningún .blade.php — sin este glob, Tailwind nunca las ve y las
-        // omite en silencio del CSS compilado (mismo footgun de JIT ya anotado
-        // en progress.md, pero a nivel de config, no solo de "falta build").
-        './app/View/Components/**/*.php',
-        // Alert::typeMeta() también arma clases de color como strings PHP
-        // (chips de tipo en notificaciones y dropdown de campana).
-        './app/Models/Alert.php',
-        // Tablero\Index::columnaMeta() (Fase 4b), mismo footgun: colores de
-        // columna armados como strings PHP, no en un .blade.php.
-        './app/Livewire/Tablero/Index.php',
-        // Label::colorOptions() (Fase G), mismo footgun: paleta de colores
-        // de etiquetas armada como strings PHP.
-        './app/Models/Label.php',
+        // Varias clases (Badge, Alert::typeMeta(), Label::colorOptions(),
+        // BoardColumn::colorOptions(), Project::statusMeta(), y quien venga
+        // después) arman sus clases Tailwind como strings PHP, no en
+        // archivos .blade.php — sin escanearlas, Tailwind las omite en
+        // silencio del CSS compilado (footgun recurrente: pasó de nuevo al
+        // agregar BoardColumn::colorOptions(), que no estaba en esta lista
+        // cuando esta lista enumeraba archivos uno por uno). Un glob amplio
+        // sobre TODO app/ elimina la necesidad de mantener esta lista al
+        // día cada vez que se agrega una paleta nueva — el costo de
+        // escanear archivos PHP sin clases Tailwind es insignificante.
+        './app/**/*.php',
     ],
 
     theme: {

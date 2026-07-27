@@ -81,6 +81,20 @@ class ClienteModalTest extends TestCase
         $this->assertNull($client->email);
     }
 
+    public function test_it_saves_the_identification_number(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class)
+            ->set('phone', '555-1111')
+            ->set('country', 'México')
+            ->set('identificationNumber', 'RFC-12345')
+            ->call('guardar');
+
+        $this->assertSame('RFC-12345', Client::where('phone', '555-1111')->firstOrFail()->identification_number);
+    }
+
     public function test_it_saves_is_recurrente(): void
     {
         $user = User::factory()->create();

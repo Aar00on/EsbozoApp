@@ -34,6 +34,17 @@
                 </div>
 
                 <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Número de identificación</label>
+                    <input
+                        type="text"
+                        wire:model="identificationNumber"
+                        placeholder="Cédula, RFC, NIT..."
+                        class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                    >
+                    @error('identificationNumber') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
                     <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Correo electrónico</label>
                     <input
                         type="email"

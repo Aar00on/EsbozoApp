@@ -49,6 +49,8 @@ class ClienteModal extends Component
 
     public string $name = '';
 
+    public string $identificationNumber = '';
+
     public string $email = '';
 
     public string $phone = '';
@@ -137,6 +139,7 @@ class ClienteModal extends Component
         $client = Client::findOrFail($clientId);
 
         $this->name = (string) $client->name;
+        $this->identificationNumber = (string) $client->identification_number;
         $this->email = (string) $client->email;
         $this->phone = $client->phone;
         $this->country = $client->country;
@@ -216,6 +219,7 @@ class ClienteModal extends Component
             // unicidad de un valor vacío (Laravel omite `unique` cuando el
             // campo está en blanco y no lleva `sometimes`/`filled`).
             'name' => ['nullable', 'string', 'max:255'],
+            'identificationNumber' => ['nullable', 'string', 'max:100'],
             'email' => [
                 'nullable', 'email', 'max:255',
                 Rule::unique('clients', 'email')->ignore($this->clientId),
@@ -302,6 +306,7 @@ class ClienteModal extends Component
 
         $client->fill([
             'name' => $this->name !== '' ? $this->name : null,
+            'identification_number' => $this->identificationNumber !== '' ? $this->identificationNumber : null,
             'email' => $this->email !== '' ? $this->email : null,
             'phone' => $this->phone,
             'country' => $this->country,

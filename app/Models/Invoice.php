@@ -34,6 +34,27 @@ class Invoice extends Model
     private const CODE_LOCK_KEY = 'invoice-code-generation-lock';
 
     /**
+     * Valores crudos de `payment_method` => etiqueta mostrada — fuente única
+     * reutilizada por `App\Livewire\Facturas\FacturaModal::metodosPago()`
+     * (selector del form) y el PDF de factura, para que "PayPal"/"ARQ" se
+     * vean con la capitalización correcta en vez de `ucfirst()` genérico.
+     *
+     * @return array<string, string>
+     */
+    public static function metodosPagoLabels(): array
+    {
+        return [
+            'transferencia' => 'Transferencia bancaria',
+            'efectivo' => 'Efectivo',
+            'paypal' => 'PayPal',
+            'binance' => 'Binance',
+            'meru' => 'Meru',
+            'arq' => 'ARQ',
+            'otro' => 'Otro',
+        ];
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

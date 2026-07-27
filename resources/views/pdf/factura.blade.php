@@ -159,7 +159,7 @@
             <p class="section-title">Detalles de facturación</p>
             <p>Fecha de emisión: {{ $invoice->issue_date->format('d/m/Y') }}</p>
             <p>Fecha de vencimiento: {{ $invoice->due_date?->format('d/m/Y') ?? 'N/A' }}</p>
-            <p>Método de pago: {{ ucfirst($invoice->payment_method) }}</p>
+            <p>Método de pago: {{ \App\Models\Invoice::metodosPagoLabels()[$invoice->payment_method] ?? ucfirst($invoice->payment_method) }}</p>
             <p>Moneda: {{ $invoice->currency }}</p>
         </div>
     </div>

@@ -3,10 +3,14 @@
 namespace Tests\Feature\Livewire;
 
 use App\Livewire\Proyectos\Ficha;
+use App\Models\Label;
 use App\Models\Milestone;
 use App\Models\Project;
+use App\Models\ProjectAttachment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -176,5 +180,139 @@ class FichaTest extends TestCase
         Livewire::actingAs($user)
             ->test(Ficha::class, ['project' => $project])
             ->assertSee('Proyecto Asignado');
+    }
+
+    /**
+     * Etiquetas/notas/adjuntos/historial vivían en
+     * App\Livewire\Tablero\TarjetaModal (detalle de tarjeta de proyecto en
+     * el tablero) — se movieron aquí al separar Proyecto de Tarjeta (brief:
+     * "se debe separar proyecto de tarjeta, no deben ser lo mismo").
+     */
+    public function test_guardar_notas_persists_and_logs_activity(): void
+    {
+        $user = User::factory()->admin()->create();
+        $project = Project::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Ficha::class, ['project' => $project])
+            ->set('cardNotes', 'Cliente pidió cambiar el logo a azul.')
+            ->call('guardarNotas');
+
+        $this->assertSame('Cliente pidió cambiar el logo a azul.', $project->fresh()->card_notes);
+        $this->assertDatabaseHas('project_activity_logs', [
+            'project_id' => $project->id,
+            'user_id' => $user->id,
+        ]);
+    }
+
+    public function test_toggle_agregar_etiqueta_shows_and_hides_the_picker(): void
+    {
+        $user = User::factory()->admin()->create();
+        $project = Project::factory()->create();
+        Label::factory()->create(['name' => 'Urgente']);
+
+        $component = Livewire::actingAs($user)
+            ->test(Ficha::class, ['project' => $project])
+            ->assertSet('mostrarAgregarEtiqueta', false)
+            ->assertDontSee('+ Urgente');
+
+        $component->call('toggleAgregarEtiqueta')
+            ->assertSet('mostrarAgregarEtiqueta', true)
+            ->assertSee('+ Urgente');
+    }
+
+    public function test_toggle_etiqueta_attaches_and_detaches(): void
+    {
+        $user = User::factory()->admin()->create();
+        $project = Project::factory()->create();
+        $label = Label::factory()->create();
+
+        $component = Livewire::actingAs($user)->test(Ficha::class, ['project' => $project]);
+
+        $component->call('toggleEtiqueta', $label->id);
+        $this->assertTrue($project->labels()->where('labels.id', $label->id)->exists());
+
+        $component->call('toggleEtiqueta', $label->id);
+        $this->assertFalse($project->labels()->where('labels.id', $label->id)->exists());
+    }
+
+    public function test_a_project_cannot_have_more_than_3_labels(): void
+    {
+        $user = User::factory()->admin()->create();
+        $project = Project::factory()->create();
+        $labels = Label::factory()->count(4)->create();
+
+        $component = Livewire::actingAs($user)->test(Ficha::class, ['project' => $project]);
+
+        foreach ($labels as $label) {
+            $component->call('toggleEtiqueta', $label->id);
+        }
+
+        $this->assertSame(3, $project->labels()->count());
+    }
+
+    public function test_crear_etiqueta_creates_and_attaches_it(): void
+    {
+        $user = User::factory()->admin()->create();
+        $project = Project::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Ficha::class, ['project' => $project])
+            ->set('nuevaEtiquetaNombre', 'Urgente')
+            ->call('crearEtiqueta');
+
+        $label = Label::where('name', 'Urgente')->firstOrFail();
+        $this->assertTrue($project->labels()->where('labels.id', $label->id)->exists());
+    }
+
+    public function test_crear_etiqueta_can_use_a_free_hex_color(): void
+    {
+        $user = User::factory()->admin()->create();
+        $project = Project::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Ficha::class, ['project' => $project])
+            ->set('nuevaEtiquetaNombre', 'Prioridad')
+            ->set('nuevaEtiquetaHex', '#ff5733')
+            ->call('crearEtiqueta');
+
+        $label = Label::where('name', 'Prioridad')->firstOrFail();
+        $this->assertSame('#ff5733', $label->hex_color);
+    }
+
+    public function test_subir_archivo_stores_it_and_creates_an_attachment(): void
+    {
+        Storage::fake('local');
+
+        $user = User::factory()->admin()->create();
+        $project = Project::factory()->create();
+        $file = UploadedFile::fake()->create('documento.pdf', 100);
+
+        Livewire::actingAs($user)
+            ->test(Ficha::class, ['project' => $project])
+            ->set('nuevoArchivo', $file)
+            ->call('subirArchivo');
+
+        $attachment = ProjectAttachment::where('project_id', $project->id)->firstOrFail();
+        $this->assertSame('documento.pdf', $attachment->original_name);
+        Storage::disk('local')->assertExists($attachment->path);
+    }
+
+    public function test_eliminar_archivo_removes_it_from_disk_and_db(): void
+    {
+        Storage::fake('local');
+
+        $user = User::factory()->admin()->create();
+        $project = Project::factory()->create();
+        $path = 'project-attachments/'.$project->id.'/archivo.pdf';
+        Storage::disk('local')->put($path, 'contenido');
+        $attachment = ProjectAttachment::factory()->create(['project_id' => $project->id, 'path' => $path]);
+
+        Livewire::actingAs($user)
+            ->test(Ficha::class, ['project' => $project])
+            ->call('eliminarArchivo', $attachment->id);
+
+        $this->assertDatabaseMissing('project_attachments', ['id' => $attachment->id]);
+        Storage::disk('local')->assertMissing($path);
     }
 }

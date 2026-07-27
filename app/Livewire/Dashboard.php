@@ -48,14 +48,16 @@ class Dashboard extends Component
             'clientesVariacion' => $this->clientesVariacion(),
 
             'proyectosActivosCount' => $activeProjects->count(),
-            'proyectosActivos' => $activeProjects,
+            // Resumen de 3 en el widget del escritorio — "Ver todos" navega
+            // a /proyectos para la lista completa (brief: "un resumen de
+            // tres... antes de desplegar el ver todos").
+            'proyectosActivos' => $activeProjects->take(3),
 
             'pagosPendientes' => $this->pagosPendientes(),
 
             'ingresosMensuales' => $this->ingresosDelMes(now()),
             'ingresosVariacion' => $this->ingresosVariacion(),
 
-            'facturasCobradas' => $this->facturasCobradas(),
             'facturasPendientesPorCobrar' => $this->facturasPendientesPorCobrar(),
 
             'clientesResumen' => $this->clientesResumen(),
@@ -170,27 +172,18 @@ class Dashboard extends Component
     }
 
     /**
-     * Últimas 4 facturas ya cobradas (status pagada), por fecha de emisión
-     * (desempate por id, más reciente primero). La vista usa el snapshot
-     * `client_name` (no la relación `client`), así que no se precarga:
-     * eager-load innecesario detectado en QA final (Fase 3 lo dejó anotado
-     * como minor pendiente).
+     * Últimas 3 facturas pendientes por cobrar (cualquier status que no sea
+     * "pagada" ni "anulada" — pendiente/vencida/en_progreso), por fecha de
+     * emisión (desempate por id, más reciente primero). La vista usa el
+     * snapshot `client_name` (no la relación `client`), así que no se
+     * precarga: eager-load innecesario detectado en QA final (Fase 3 lo dejó
+     * anotado como minor pendiente).
      *
-     * @return Collection<int, Invoice>
-     */
-    private function facturasCobradas(): Collection
-    {
-        return Invoice::where('status', 'pagada')
-            ->orderByDesc('issue_date')
-            ->orderByDesc('id')
-            ->take(4)
-            ->get();
-    }
-
-    /**
-     * Últimas 4 facturas pendientes por cobrar (cualquier status que no sea
-     * "pagada" ni "anulada" — pendiente/vencida/en_progreso), mismo criterio
-     * de orden que {@see facturasCobradas()}.
+     * Brief: "elimina facturas últimas cobradas y deja solo las 3 más
+     * recientes pendientes por cobrar en escritorio" — el widget de
+     * "Últimas cobradas" se quitó del todo (ver
+     * resources/views/livewire/dashboard.blade.php), este es el único que
+     * queda.
      *
      * @return Collection<int, Invoice>
      */
@@ -202,7 +195,7 @@ class Dashboard extends Component
         return Invoice::whereNotIn('status', ['pagada', 'anulada', 'borrador'])
             ->orderByDesc('issue_date')
             ->orderByDesc('id')
-            ->take(4)
+            ->take(3)
             ->get();
     }
 
@@ -221,14 +214,14 @@ class Dashboard extends Component
     }
 
     /**
-     * Widget "Meta Semanal": tareas (tarjetas del tablero) marcadas
-     * "Completado" de lunes a viernes de la semana actual — no ingresos (brief:
-     * "la meta semanal... debe ser por las tareas realizadas durante la
-     * semana, de lunes a viernes"). Cuenta `Project::completed_at` (marcado
-     * por `Tablero\Index::aplicarColumna()` al llegar a esa columna) MÁS
-     * `Card::completed_at` (tarjetas sueltas movidas a una columna extra
-     * marcada como "de cierre", ver `App\Models\BoardColumn`) — una tarea es
-     * una tarea sin importar si tiene proyecto formal detrás o no.
+     * Widget "Meta Semanal": tarjetas del tablero (`App\Models\Card`)
+     * marcadas completadas de lunes a viernes de la semana actual — no
+     * ingresos (brief: "la meta semanal... debe ser por las tareas
+     * realizadas durante la semana, de lunes a viernes"). Solo `Card`, no
+     * `Project`: desde que se separó Proyecto de Tarjeta (brief: "no deben
+     * ser lo mismo"), completar un proyecto es un evento de negocio distinto
+     * a completar una tarea del tablero — `Project` ya no participa en esta
+     * métrica de velocidad semanal.
      *
      * Rango fijo lunes→viernes (no `startOfWeek()/endOfWeek()`, que según
      * locale puede incluir el fin de semana) — sábado/domingo quedan fuera a
@@ -247,17 +240,13 @@ class Dashboard extends Component
         $start = now()->startOfWeek(Carbon::MONDAY)->startOfDay();
         $end = now()->startOfWeek(Carbon::MONDAY)->addDays(4)->endOfDay();
 
-        $projectQuery = Project::whereBetween('completed_at', [$start, $end]);
         $cardQuery = Card::whereBetween('completed_at', [$start, $end]);
 
         if (auth()->user()->role !== 'admin') {
-            $projectQuery->whereHas('assignedUsers', fn ($q) => $q->where('users.id', auth()->id()));
             $cardQuery->whereHas('assignedUsers', fn ($q) => $q->where('users.id', auth()->id()));
         }
 
-        $fechasCompletadas = $projectQuery->pluck('completed_at')->concat($cardQuery->pluck('completed_at'));
-
-        $porDia = $fechasCompletadas
+        $porDia = $cardQuery->pluck('completed_at')
             ->groupBy(fn (Carbon $fecha) => $fecha->toDateString())
             ->map(fn (BaseCollection $fechas) => $fechas->count());
 

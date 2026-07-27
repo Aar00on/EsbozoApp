@@ -135,12 +135,7 @@ class FacturaModal extends Component
      */
     public function metodosPago(): array
     {
-        return [
-            'transferencia' => 'Transferencia bancaria',
-            'efectivo' => 'Efectivo',
-            'tarjeta' => 'Tarjeta',
-            'otro' => 'Otro',
-        ];
+        return Invoice::metodosPagoLabels();
     }
 
     /**
@@ -280,7 +275,7 @@ class FacturaModal extends Component
             'issueDate' => ['required', 'date'],
             'dueDate' => ['nullable', 'date', 'after_or_equal:issueDate'],
             'scheduledCollectionDate' => ['nullable', 'date'],
-            'paymentMethod' => ['required', Rule::in(['transferencia', 'efectivo', 'tarjeta', 'otro'])],
+            'paymentMethod' => ['required', Rule::in(array_keys(Invoice::metodosPagoLabels()))],
             'currency' => ['required', Rule::in(['USD', 'MXN', 'COP', 'EUR'])],
             'items' => ['required', 'array', 'min:1'],
             'items.*.description' => ['nullable', 'string', 'max:255'],

@@ -74,7 +74,7 @@
             <h2 class="text-lg font-bold text-gray-900 dark:text-gray-100 mb-3">Proyectos por estado</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 @foreach ($proyectosAgrupadosPorEstado as $estado => $proyectosDelEstado)
-                    @php $meta = \App\Livewire\Tablero\Index::columnaMeta()[$estado]; @endphp
+                    @php $meta = \App\Models\Project::statusMeta()[$estado]; @endphp
                     <div class="bg-white rounded-2xl shadow-sm border-t-4 {{ $meta['border'] }} dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-4 flex flex-col">
                         <div class="flex items-center justify-between mb-3">
                             <div class="flex items-center gap-2">

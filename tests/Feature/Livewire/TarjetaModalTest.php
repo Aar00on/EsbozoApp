@@ -3,14 +3,13 @@
 namespace Tests\Feature\Livewire;
 
 use App\Livewire\Tablero\TarjetaModal;
+use App\Models\BoardColumn;
+use App\Models\Card;
+use App\Models\Client;
 use App\Models\Label;
-use App\Models\Milestone;
 use App\Models\Project;
-use App\Models\ProjectAttachment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -18,237 +17,199 @@ class TarjetaModalTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guardar_notas_persists_and_logs_activity(): void
+    public function test_mount_aborts_with_403_for_a_non_admin(): void
     {
-        $user = User::factory()->create();
-        $project = Project::factory()->create();
-
-        Livewire::actingAs($user)
-            ->test(TarjetaModal::class, ['projectId' => $project->id])
-            ->set('cardNotes', 'Cliente pidió cambiar el logo a azul.')
-            ->call('guardarNotas');
-
-        $this->assertSame('Cliente pidió cambiar el logo a azul.', $project->fresh()->card_notes);
-        $this->assertDatabaseHas('project_activity_logs', [
-            'project_id' => $project->id,
-            'user_id' => $user->id,
-        ]);
-    }
-
-    public function test_agregar_hito_creates_a_milestone(): void
-    {
-        $user = User::factory()->create();
-        $project = Project::factory()->create();
-
-        Livewire::actingAs($user)
-            ->test(TarjetaModal::class, ['projectId' => $project->id])
-            ->set('newMilestoneTitle', 'Boceto inicial')
-            ->call('agregarHito');
-
-        $this->assertDatabaseHas('milestones', [
-            'project_id' => $project->id,
-            'title' => 'Boceto inicial',
-        ]);
-    }
-
-    public function test_toggle_milestone_marks_it_completed(): void
-    {
-        $user = User::factory()->create();
-        $project = Project::factory()->create();
-        $milestone = Milestone::factory()->create(['project_id' => $project->id, 'is_completed' => false]);
-
-        Livewire::actingAs($user)
-            ->test(TarjetaModal::class, ['projectId' => $project->id])
-            ->call('toggleMilestone', $milestone->id);
-
-        $this->assertTrue($milestone->fresh()->is_completed);
-    }
-
-    public function test_eliminar_hito_removes_it_for_an_admin(): void
-    {
-        $admin = User::factory()->admin()->create();
-        $project = Project::factory()->create();
-        $milestone = Milestone::factory()->create(['project_id' => $project->id]);
-
-        Livewire::actingAs($admin)
-            ->test(TarjetaModal::class, ['projectId' => $project->id])
-            ->call('eliminarHito', $milestone->id);
-
-        $this->assertSoftDeleted('milestones', ['id' => $milestone->id]);
-    }
-
-    public function test_eliminar_hito_does_nothing_for_a_non_admin(): void
-    {
+        // Brief: "las tarjetas son tareas asignadas que se deben crear
+        // desde mi tablero como administrador" — crear/editar es admin-only.
         $user = User::factory()->create(['role' => 'user']);
-        $project = Project::factory()->create();
-        $milestone = Milestone::factory()->create(['project_id' => $project->id]);
+        $columna = BoardColumn::factory()->create();
 
         Livewire::actingAs($user)
-            ->test(TarjetaModal::class, ['projectId' => $project->id])
-            ->call('eliminarHito', $milestone->id);
-
-        $this->assertDatabaseHas('milestones', ['id' => $milestone->id, 'deleted_at' => null]);
+            ->test(TarjetaModal::class, ['boardColumnId' => $columna->id])
+            ->assertForbidden();
     }
 
-    public function test_only_an_admin_sees_the_delete_milestone_button(): void
+    public function test_guardar_creates_a_new_card_with_assigned_users_and_labels(): void
     {
-        $admin = User::factory()->admin()->create();
-        $empleado = User::factory()->create(['role' => 'user']);
-        $project = Project::factory()->create();
-        Milestone::factory()->create(['project_id' => $project->id, 'title' => 'Boceto inicial']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $columna = BoardColumn::factory()->create();
+        $empleado = User::factory()->create();
+        $etiqueta = Label::factory()->create();
 
         Livewire::actingAs($admin)
-            ->test(TarjetaModal::class, ['projectId' => $project->id])
-            ->assertSeeHtml('Eliminar hito');
+            ->test(TarjetaModal::class, ['boardColumnId' => $columna->id])
+            ->set('title', 'Preparar propuesta')
+            ->set('selectedUserIds', [$empleado->id])
+            ->set('selectedLabelIds', [$etiqueta->id])
+            ->call('guardar');
 
-        Livewire::actingAs($empleado)
-            ->test(TarjetaModal::class, ['projectId' => $project->id])
-            ->assertDontSeeHtml('Eliminar hito');
+        $this->assertDatabaseHas('cards', ['title' => 'Preparar propuesta', 'board_column_id' => $columna->id]);
+        $card = Card::where('title', 'Preparar propuesta')->firstOrFail();
+        $this->assertTrue($card->assignedUsers->pluck('id')->contains($empleado->id));
+        $this->assertTrue($card->labels->pluck('id')->contains($etiqueta->id));
     }
 
-    /**
-     * Brief: el selector de etiquetas (opciones existentes + crear nueva)
-     * debe estar oculto por defecto y solo desplegarse al hacer clic en el
-     * botón "Agregar etiquetas".
-     */
-    public function test_toggle_agregar_etiqueta_shows_and_hides_the_picker(): void
+    public function test_guardar_can_optionally_link_a_client(): void
     {
-        $user = User::factory()->create();
-        $project = Project::factory()->create();
-        Label::factory()->create(['name' => 'Urgente']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $columna = BoardColumn::factory()->create();
+        $cliente = Client::factory()->create();
 
-        $component = Livewire::actingAs($user)
-            ->test(TarjetaModal::class, ['projectId' => $project->id])
-            ->assertSet('mostrarAgregarEtiqueta', false)
-            ->assertDontSee('+ Urgente');
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class, ['boardColumnId' => $columna->id])
+            ->set('title', 'Diseño de logo')
+            ->set('clienteId', (string) $cliente->id)
+            ->call('guardar');
 
-        $component->call('toggleAgregarEtiqueta')
-            ->assertSet('mostrarAgregarEtiqueta', true)
-            ->assertSee('+ Urgente');
-
-        $component->call('toggleAgregarEtiqueta')
-            ->assertSet('mostrarAgregarEtiqueta', false)
-            ->assertDontSee('+ Urgente');
+        $this->assertDatabaseHas('cards', ['title' => 'Diseño de logo', 'client_id' => $cliente->id]);
     }
 
-    public function test_toggle_etiqueta_attaches_and_detaches(): void
+    public function test_guardar_requires_a_title_and_a_column(): void
     {
-        $user = User::factory()->create();
-        $project = Project::factory()->create();
-        $label = Label::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin']);
 
-        $component = Livewire::actingAs($user)->test(TarjetaModal::class, ['projectId' => $project->id]);
-
-        $component->call('toggleEtiqueta', $label->id);
-        $this->assertTrue($project->labels()->where('labels.id', $label->id)->exists());
-
-        $component->call('toggleEtiqueta', $label->id);
-        $this->assertFalse($project->labels()->where('labels.id', $label->id)->exists());
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class)
+            ->call('guardar')
+            ->assertHasErrors(['title' => 'required', 'boardColumnId' => 'required']);
     }
 
-    public function test_a_card_cannot_have_more_than_3_labels(): void
+    public function test_guardar_rejects_more_than_3_labels(): void
     {
-        $user = User::factory()->create();
-        $project = Project::factory()->create();
-        $labels = Label::factory()->count(4)->create();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $columna = BoardColumn::factory()->create();
+        $etiquetas = Label::factory()->count(4)->create();
 
-        $component = Livewire::actingAs($user)->test(TarjetaModal::class, ['projectId' => $project->id]);
-
-        foreach ($labels as $label) {
-            $component->call('toggleEtiqueta', $label->id);
-        }
-
-        $this->assertSame(3, $project->labels()->count());
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class, ['boardColumnId' => $columna->id])
+            ->set('title', 'Tarjeta con muchas etiquetas')
+            ->set('selectedLabelIds', $etiquetas->pluck('id')->all())
+            ->call('guardar')
+            ->assertHasErrors(['selectedLabelIds']);
     }
 
-    public function test_crear_etiqueta_creates_and_attaches_it(): void
+    public function test_mount_prefills_an_existing_card_for_editing(): void
     {
-        $user = User::factory()->create();
-        $project = Project::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $columna = BoardColumn::factory()->create();
+        $card = Card::factory()->create(['board_column_id' => $columna->id, 'title' => 'Tarea existente']);
 
-        Livewire::actingAs($user)
-            ->test(TarjetaModal::class, ['projectId' => $project->id])
-            ->set('nuevaEtiquetaNombre', 'Urgente')
-            ->call('crearEtiqueta');
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class, ['cardId' => $card->id])
+            ->assertSet('title', 'Tarea existente')
+            ->assertSet('boardColumnId', $columna->id);
+    }
+
+    public function test_guardar_updates_an_existing_card(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $columna = BoardColumn::factory()->create();
+        $card = Card::factory()->create(['board_column_id' => $columna->id, 'title' => 'Título viejo']);
+
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class, ['cardId' => $card->id])
+            ->set('title', 'Título nuevo')
+            ->call('guardar');
+
+        $this->assertSame('Título nuevo', $card->fresh()->title);
+    }
+
+    public function test_guardar_etiqueta_creates_a_new_label_and_selects_it(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $columna = BoardColumn::factory()->create();
+
+        $component = Livewire::actingAs($admin)
+            ->test(TarjetaModal::class, ['boardColumnId' => $columna->id])
+            ->set('etiquetaNombre', 'Urgente')
+            ->call('guardarEtiqueta');
 
         $label = Label::where('name', 'Urgente')->firstOrFail();
-        $this->assertTrue($project->labels()->where('labels.id', $label->id)->exists());
+        $component->assertSet('selectedLabelIds', [$label->id]);
     }
 
-    public function test_crear_etiqueta_can_use_a_free_hex_color(): void
+    public function test_guardar_etiqueta_can_use_a_free_hex_color(): void
     {
-        $user = User::factory()->create();
-        $project = Project::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin']);
 
-        Livewire::actingAs($user)
-            ->test(TarjetaModal::class, ['projectId' => $project->id])
-            ->set('nuevaEtiquetaNombre', 'Prioridad')
-            ->set('nuevaEtiquetaHex', '#ff5733')
-            ->call('crearEtiqueta');
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class)
+            ->set('etiquetaNombre', 'Prioridad')
+            ->set('etiquetaHex', '#ff5733')
+            ->call('guardarEtiqueta');
 
         $label = Label::where('name', 'Prioridad')->firstOrFail();
         $this->assertSame('#ff5733', $label->hex_color);
-        $this->assertSame('', $label->chipClasses());
-        $this->assertStringContainsString('#ff5733', $label->chipStyle());
     }
 
-    public function test_crear_etiqueta_rejects_an_invalid_hex_color(): void
+    public function test_guardar_etiqueta_refuses_a_4th_label_when_creating(): void
     {
-        $user = User::factory()->create();
-        $project = Project::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $etiquetas = Label::factory()->count(3)->create();
 
-        Livewire::actingAs($user)
-            ->test(TarjetaModal::class, ['projectId' => $project->id])
-            ->set('nuevaEtiquetaNombre', 'Prioridad')
-            ->set('nuevaEtiquetaHex', 'no-es-un-hex')
-            ->call('crearEtiqueta')
-            ->assertHasErrors(['nuevaEtiquetaHex' => 'regex']);
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class)
+            ->set('selectedLabelIds', $etiquetas->pluck('id')->all())
+            ->set('etiquetaNombre', 'Cuarta')
+            ->call('guardarEtiqueta');
+
+        $this->assertDatabaseMissing('labels', ['name' => 'Cuarta']);
     }
 
-    public function test_subir_archivo_stores_it_and_creates_an_attachment(): void
+    public function test_editar_etiqueta_prefills_the_form(): void
     {
-        Storage::fake('local');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $etiqueta = Label::factory()->create(['name' => 'Vieja', 'hex_color' => '#123456']);
 
-        $user = User::factory()->create();
-        $project = Project::factory()->create();
-        $file = UploadedFile::fake()->create('documento.pdf', 100);
-
-        Livewire::actingAs($user)
-            ->test(TarjetaModal::class, ['projectId' => $project->id])
-            ->set('nuevoArchivo', $file)
-            ->call('subirArchivo');
-
-        $attachment = ProjectAttachment::where('project_id', $project->id)->firstOrFail();
-        $this->assertSame('documento.pdf', $attachment->original_name);
-        Storage::disk('local')->assertExists($attachment->path);
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class)
+            ->call('editarEtiqueta', $etiqueta->id)
+            ->assertSet('editingLabelId', $etiqueta->id)
+            ->assertSet('etiquetaNombre', 'Vieja')
+            ->assertSet('etiquetaHex', '#123456')
+            ->assertSet('mostrarFormEtiqueta', true);
     }
 
-    public function test_eliminar_archivo_removes_it_from_disk_and_db(): void
+    public function test_guardar_etiqueta_updates_an_existing_label_in_place(): void
     {
-        Storage::fake('local');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $etiqueta = Label::factory()->create(['name' => 'Vieja']);
 
-        $user = User::factory()->create();
-        $project = Project::factory()->create();
-        $path = 'project-attachments/'.$project->id.'/archivo.pdf';
-        Storage::disk('local')->put($path, 'contenido');
-        $attachment = ProjectAttachment::factory()->create(['project_id' => $project->id, 'path' => $path]);
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class)
+            ->call('editarEtiqueta', $etiqueta->id)
+            ->set('etiquetaNombre', 'Nueva')
+            ->call('guardarEtiqueta');
 
-        Livewire::actingAs($user)
-            ->test(TarjetaModal::class, ['projectId' => $project->id])
-            ->call('eliminarArchivo', $attachment->id);
-
-        $this->assertDatabaseMissing('project_attachments', ['id' => $attachment->id]);
-        Storage::disk('local')->assertMissing($path);
+        $this->assertSame('Nueva', $etiqueta->fresh()->name);
+        $this->assertSame(1, Label::count());
     }
 
-    public function test_cerrar_dispatches_the_close_event(): void
+    public function test_eliminar_etiqueta_deletes_it_and_unselects_it(): void
     {
-        $user = User::factory()->create();
-        $project = Project::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $etiqueta = Label::factory()->create();
 
-        Livewire::actingAs($user)
-            ->test(TarjetaModal::class, ['projectId' => $project->id])
-            ->call('cerrar')
-            ->assertDispatched('cerrar-modal-tarjeta');
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class)
+            ->set('selectedLabelIds', [$etiqueta->id])
+            ->call('eliminarEtiqueta', $etiqueta->id)
+            ->assertSet('selectedLabelIds', []);
+
+        $this->assertDatabaseMissing('labels', ['id' => $etiqueta->id]);
+    }
+
+    public function test_eliminar_etiqueta_also_detaches_it_from_a_project(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $etiqueta = Label::factory()->create();
+        $project = Project::factory()->create();
+        $project->labels()->attach($etiqueta->id);
+
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class)
+            ->call('eliminarEtiqueta', $etiqueta->id);
+
+        $this->assertDatabaseMissing('label_project', ['label_id' => $etiqueta->id]);
     }
 }

@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Models\Client;
 use App\Models\ClientContract;
+use App\Models\ContractFolder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -19,7 +19,8 @@ class ClientContractFactory extends Factory
     public function definition(): array
     {
         return [
-            'client_id' => Client::factory(),
+            'folder_id' => ContractFolder::factory(),
+            'client_id' => null,
             'user_id' => null,
             'original_name' => fake()->word().'.pdf',
             'path' => 'client-contracts/'.fake()->uuid().'.pdf',
