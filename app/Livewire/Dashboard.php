@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\Card;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Project;
@@ -71,12 +72,22 @@ class Dashboard extends Component
      * cliente precargado y se filtra en memoria. Ordenados por fecha límite
      * más próxima primero (más urgentes arriba).
      *
+     * Admin ve los de todos (mismo criterio que el tablero admin); un
+     * empleado solo ve los proyectos donde aparece como asignado — antes
+     * esto no filtraba por usuario en absoluto y cualquiera veía los
+     * proyectos activos de todos.
+     *
      * @return BaseCollection<int, Project>
      */
     private function activeProjects(): BaseCollection
     {
-        return Project::with('client')
-            ->get()
+        $query = Project::with('client');
+
+        if (auth()->user()->role !== 'admin') {
+            $query->whereHas('assignedUsers', fn ($q) => $q->where('users.id', auth()->id()));
+        }
+
+        return $query->get()
             ->filter(fn (Project $project): bool => in_array($project->status, self::ACTIVE_PROJECT_STATUSES, true))
             ->sortBy(fn (Project $project) => $project->due_date)
             ->values();
@@ -185,7 +196,10 @@ class Dashboard extends Component
      */
     private function facturasPendientesPorCobrar(): Collection
     {
-        return Invoice::whereNotIn('status', ['pagada', 'anulada'])
+        // 'borrador' excluida a propósito: todavía no se emitió (ver
+        // App\Models\Invoice::borradorDelMes()), no es un cobro pendiente
+        // real todavía.
+        return Invoice::whereNotIn('status', ['pagada', 'anulada', 'borrador'])
             ->orderByDesc('issue_date')
             ->orderByDesc('id')
             ->take(4)
@@ -207,26 +221,45 @@ class Dashboard extends Component
     }
 
     /**
-     * Widget "Meta Semanal": ingresos pagados de la semana actual (lunes a
-     * domingo) vs `config('esbozo.weekly_goal')` (constante configurable sin
-     * spec de datos, ver Fase 3 — Decisión #6), más la serie diaria para la
-     * mini-gráfica de barras.
+     * Widget "Meta Semanal": tareas (tarjetas del tablero) marcadas
+     * "Completado" de lunes a viernes de la semana actual — no ingresos (brief:
+     * "la meta semanal... debe ser por las tareas realizadas durante la
+     * semana, de lunes a viernes"). Cuenta `Project::completed_at` (marcado
+     * por `Tablero\Index::aplicarColumna()` al llegar a esa columna) MÁS
+     * `Card::completed_at` (tarjetas sueltas movidas a una columna extra
+     * marcada como "de cierre", ver `App\Models\BoardColumn`) — una tarea es
+     * una tarea sin importar si tiene proyecto formal detrás o no.
+     *
+     * Rango fijo lunes→viernes (no `startOfWeek()/endOfWeek()`, que según
+     * locale puede incluir el fin de semana) — sábado/domingo quedan fuera a
+     * propósito, tal como pide el brief.
+     *
+     * Mismo criterio de visibilidad que {@see activeProjects()}: un admin ve
+     * las tareas completadas de todos, un empleado solo las suyas.
      *
      * `chart` ya viene pre-armado (labels/values/colors) para que la vista
      * solo tenga que pasarlo a Chart.js sin recalcular nada.
      *
-     * @return array{total: float, goal: float, percent: int, chart: array{labels: array<int, string>, values: array<int, float>, colors: array<int, string>}}
+     * @return array{total: int, goal: int, percent: int, chart: array{labels: array<int, string>, values: array<int, int>, colors: array<int, string>}}
      */
     private function metaSemanal(): array
     {
-        $start = now()->startOfWeek();
-        $end = now()->endOfWeek();
+        $start = now()->startOfWeek(Carbon::MONDAY)->startOfDay();
+        $end = now()->startOfWeek(Carbon::MONDAY)->addDays(4)->endOfDay();
 
-        $porDia = Invoice::where('status', 'pagada')
-            ->whereBetween('issue_date', [$start, $end])
-            ->get()
-            ->groupBy(fn (Invoice $invoice) => $invoice->issue_date->toDateString())
-            ->map(fn (Collection $invoices) => (float) $invoices->sum('total'));
+        $projectQuery = Project::whereBetween('completed_at', [$start, $end]);
+        $cardQuery = Card::whereBetween('completed_at', [$start, $end]);
+
+        if (auth()->user()->role !== 'admin') {
+            $projectQuery->whereHas('assignedUsers', fn ($q) => $q->where('users.id', auth()->id()));
+            $cardQuery->whereHas('assignedUsers', fn ($q) => $q->where('users.id', auth()->id()));
+        }
+
+        $fechasCompletadas = $projectQuery->pluck('completed_at')->concat($cardQuery->pluck('completed_at'));
+
+        $porDia = $fechasCompletadas
+            ->groupBy(fn (Carbon $fecha) => $fecha->toDateString())
+            ->map(fn (BaseCollection $fechas) => $fechas->count());
 
         $labels = [];
         $values = [];
@@ -234,12 +267,12 @@ class Dashboard extends Component
 
         foreach (CarbonPeriod::create($start, $end) as $day) {
             $labels[] = $day->translatedFormat('D');
-            $values[] = (float) ($porDia[$day->toDateString()] ?? 0);
+            $values[] = (int) ($porDia[$day->toDateString()] ?? 0);
             $colors[] = $day->isToday() ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.35)';
         }
 
         $total = array_sum($values);
-        $goal = (float) config('esbozo.weekly_goal');
+        $goal = (int) config('esbozo.weekly_goal');
 
         return [
             'total' => $total,

@@ -43,6 +43,16 @@ class NominaIndexTest extends TestCase
             ->assertSee($admin->name);
     }
 
+    public function test_the_ai_assistant_never_appears_in_the_employee_directory(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $asistente = User::where('is_bot', true)->firstOrFail();
+
+        Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->assertViewHas('empleados', fn ($empleados) => ! $empleados->pluck('id')->contains($asistente->id));
+    }
+
     public function test_actualizar_salario_updates_the_employee_salary(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
@@ -109,5 +119,45 @@ class NominaIndexTest extends TestCase
             ->assertViewHas('nominaMensualEstimada', 3000.0)
             ->assertViewHas('pagadoEsteMes', 300.0)
             ->assertViewHas('pagadoHistorico', 1000.0);
+    }
+
+    public function test_filters_pagos_by_anio_and_mes(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $deJulio2026 = PayrollPayment::factory()->create(['payment_date' => '2026-07-15']);
+        PayrollPayment::factory()->create(['payment_date' => '2026-08-15']);
+        PayrollPayment::factory()->create(['payment_date' => '2025-07-15']);
+
+        Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->set('anioFiltro', '2026')
+            ->set('mesFiltro', '7')
+            ->assertViewHas('pagos', fn ($pagos) => $pagos->pluck('id')->all() === [$deJulio2026->id]);
+    }
+
+    public function test_limpiar_filtros_resets_anio_and_mes(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->set('anioFiltro', '2026')
+            ->set('mesFiltro', '7')
+            ->call('limpiarFiltros')
+            ->assertSet('anioFiltro', '')
+            ->assertSet('mesFiltro', '');
+    }
+
+    public function test_toggle_montos_ocultos_masks_the_salary_summary(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        User::factory()->create(['status' => 'activo', 'salary' => 1234]);
+
+        Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->assertSee('1,234.00')
+            ->call('toggleMontosOcultos')
+            ->assertDontSee('1,234.00')
+            ->assertSee('••••••');
     }
 }

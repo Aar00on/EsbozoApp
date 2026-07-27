@@ -33,13 +33,27 @@ class SidebarTest extends TestCase
             ->assertSee('Escritorio');
     }
 
-    public function test_everyone_sees_finanzas_link_instead_of_facturas(): void
+    public function test_only_admin_sees_the_finanzas_link(): void
     {
+        // Brief: "los usuarios no deben tener acceso a finanzas" — el link
+        // ahora es admin-only (antes lo veía cualquiera), mismo criterio que
+        // routes/web.php (middleware 'admin' en facturas.index).
         $admin = User::factory()->create(['role' => 'admin']);
         $user = User::factory()->create(['role' => 'user']);
 
         Livewire::actingAs($admin)->test(Sidebar::class)->assertSee('Finanzas')->assertDontSee('Facturas');
-        Livewire::actingAs($user)->test(Sidebar::class)->assertSee('Finanzas')->assertDontSee('Facturas');
+        Livewire::actingAs($user)->test(Sidebar::class)->assertDontSee('Finanzas');
+    }
+
+    public function test_only_admin_sees_the_contratos_link(): void
+    {
+        // Brief: "sección de contratos de clientes solo visible para el
+        // administrador".
+        $admin = User::factory()->create(['role' => 'admin']);
+        $user = User::factory()->create(['role' => 'user']);
+
+        Livewire::actingAs($admin)->test(Sidebar::class)->assertSee('Contratos');
+        Livewire::actingAs($user)->test(Sidebar::class)->assertDontSee('Contratos');
     }
 
     public function test_reportes_is_no_longer_a_standalone_sidebar_item(): void

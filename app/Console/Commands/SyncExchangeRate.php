@@ -8,8 +8,11 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Sincroniza el tipo de cambio USD→COP desde una API pública gratuita (sin
- * API key, open.er-api.com — se actualiza ~diario del lado del proveedor).
+ * Sincroniza el tipo de cambio USD→COP/EUR/MXN desde una API pública
+ * gratuita (sin API key, open.er-api.com — se actualiza ~diario del lado
+ * del proveedor). Las 3 tasas salen de la MISMA respuesta (no hace falta una
+ * llamada HTTP por divisa) — se usan para la conversión real de montos al
+ * crear/editar una factura en otra divisa (ver `App\Models\ExchangeRate`).
  * Corre a diario vía el scheduler (ver `routes/console.php`), igual que
  * `invoices:mark-overdue`/`notifications:scan`.
  *
@@ -22,7 +25,7 @@ class SyncExchangeRate extends Command
 {
     protected $signature = 'exchange-rate:sync';
 
-    protected $description = 'Sincroniza el tipo de cambio USD→COP desde una API pública gratuita.';
+    protected $description = 'Sincroniza el tipo de cambio USD→COP/EUR/MXN desde una API pública gratuita.';
 
     public function handle(): int
     {
@@ -35,17 +38,21 @@ class SyncExchangeRate extends Command
 
             $rate = $response->json('rates.COP');
 
-            if (! is_numeric($rate)) {
+            if (! is_numeric($cop)) {
                 throw new \RuntimeException('La respuesta no incluyó una tasa COP numérica.');
             }
 
-            ExchangeRate::create(['usd_to_cop' => $rate]);
+            ExchangeRate::create([
+                'usd_to_cop' => $cop,
+                'usd_to_eur' => is_numeric($eur) ? $eur : null,
+                'usd_to_mxn' => is_numeric($mxn) ? $mxn : null,
+            ]);
 
-            $this->info("Tipo de cambio actualizado: 1 USD = {$rate} COP.");
+            $this->info("Tipo de cambio actualizado: 1 USD = {$cop} COP, {$eur} EUR, {$mxn} MXN.");
 
             return self::SUCCESS;
         } catch (\Throwable $e) {
-            Log::warning('No se pudo sincronizar el tipo de cambio USD→COP.', ['error' => $e->getMessage()]);
+            Log::warning('No se pudo sincronizar el tipo de cambio USD→COP/EUR/MXN.', ['error' => $e->getMessage()]);
             $this->error('No se pudo sincronizar el tipo de cambio: '.$e->getMessage());
 
             return self::SUCCESS;

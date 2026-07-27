@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ClientContractDownloadController;
 use App\Http\Controllers\FinanzasReportePdfController;
 use App\Http\Controllers\InvoicePdfController;
 use App\Http\Controllers\MessageAttachmentDownloadController;
@@ -8,8 +9,10 @@ use App\Http\Controllers\PayrollPaymentPdfController;
 use App\Http\Controllers\ProjectAttachmentDownloadController;
 use App\Http\Controllers\ProjectAttachmentPreviewController;
 use App\Http\Controllers\ReportesPdfController;
+use App\Livewire\Archivo\Index as ArchivoIndex;
 use App\Livewire\Clientes\Index as ClientesIndex;
 use App\Livewire\Configuracion\Index as ConfiguracionIndex;
+use App\Livewire\Contratos\Index as ContratosIndex;
 use App\Livewire\Cuentas\Index as CuentasIndex;
 use App\Livewire\Dashboard;
 use App\Livewire\Facturas\Index as FacturasIndex;
@@ -47,15 +50,18 @@ Route::middleware('auth')->group(function () {
     Route::get('/proyectos/adjuntos/{attachment}/ver', ProjectAttachmentPreviewController::class)->name('proyectos.adjuntos.ver');
     Route::get('/proyectos/{project}', ProyectosFicha::class)->name('proyectos.show');
 
-    Route::get('/facturas', FacturasIndex::class)->name('facturas.index');
+    // Finanzas (Ingresos/Egresos/Nómina) y Reportes: admin-only (brief: "los
+    // usuarios no deben tener acceso a finanzas ni a ver las facturas
+    // cobradas ni pendientes por cobrar").
+    Route::get('/facturas', FacturasIndex::class)->middleware('admin')->name('facturas.index');
     // Ruta estática ANTES de la wildcard {invoice}: si quedara después,
     // Laravel intentaría resolver "reporte" como {invoice} (route model
     // binding) y devolvería 404 antes de llegar aquí.
-    Route::get('/facturas/reporte/pdf', FinanzasReportePdfController::class)->name('facturas.reporte.pdf');
-    Route::get('/facturas/{invoice}/pdf', InvoicePdfController::class)->name('facturas.pdf');
+    Route::get('/facturas/reporte/pdf', FinanzasReportePdfController::class)->middleware('admin')->name('facturas.reporte.pdf');
+    Route::get('/facturas/{invoice}/pdf', InvoicePdfController::class)->middleware('admin')->name('facturas.pdf');
 
-    Route::get('/reportes', ReportesIndex::class)->name('reportes.index');
-    Route::get('/reportes/pdf', ReportesPdfController::class)->name('reportes.pdf');
+    Route::get('/reportes', ReportesIndex::class)->middleware('admin')->name('reportes.index');
+    Route::get('/reportes/pdf', ReportesPdfController::class)->middleware('admin')->name('reportes.pdf');
 
     // Fase 6b: reemplaza el flujo estándar de Breeze (`/profile`, en inglés)
     // — ver decisión de spec en `.superpowers/sdd/phase-6b-report.md`. La
@@ -87,6 +93,19 @@ Route::middleware('auth')->group(function () {
     // usuario ve el suyo por defecto; ver el de otro (parámetro {user})
     // requiere ser admin, verificado dentro de Tablero\Index::mount().
     Route::get('/tablero/{user?}', TableroIndex::class)->name('tablero.index');
+
+    // Archivo de tareas completadas y archivadas, organizado por cliente
+    // (brief: "un archivo de tareas... se deba buscar con un filtro"). Sin
+    // middleware 'admin' — cada usuario ve las suyas, admin ve todas (ver
+    // Archivo\Index::render()).
+    Route::get('/archivo', ArchivoIndex::class)->name('archivo.index');
+
+    // Contratos de clientes (brief: "sección de contratos de clientes solo
+    // visible para el administrador") — la carpeta admin-only del middleware
+    // cubre la Livewire; el controlador de descarga vuelve a validar el rol
+    // por su cuenta (mismo criterio defensivo que ProjectAttachmentDownloadController).
+    Route::get('/contratos', ContratosIndex::class)->middleware('admin')->name('contratos.index');
+    Route::get('/contratos/{contract}', ClientContractDownloadController::class)->middleware('admin')->name('contratos.descargar');
 
     // Adjuntos de la burbuja de chat (App\Livewire\Chat\Widget) — solo el
     // emisor o el destinatario del mensaje pueden acceder, ver

@@ -23,9 +23,7 @@ class Sidebar extends Component
             // No confundir con "Escritorio" de arriba (Dashboard) — este es
             // el tablero "Trello" personal de tareas (Fase 4).
             ['label' => 'Mi tablero', 'route' => 'tablero.index', 'icon' => 'compass'],
-            // "Finanzas" agrupa Ingresos/Egresos/Reportes/Nómina como
-            // pestañas internas — ya no son ítems de sidebar aparte.
-            ['label' => 'Finanzas', 'route' => 'facturas.index', 'icon' => 'invoice'],
+            ['label' => 'Archivo', 'route' => 'archivo.index', 'icon' => 'archive'],
         ];
     }
 
@@ -35,6 +33,13 @@ class Sidebar extends Component
         $items = $this->baseItems();
 
         if ($user?->role === 'admin') {
+            // "Finanzas" agrupa Ingresos/Egresos/Reportes/Nómina como
+            // pestañas internas — admin-only (brief: "los usuarios no deben
+            // tener acceso a finanzas"), así que se agrega aquí en vez de
+            // en baseItems().
+            $items[] = ['label' => 'Finanzas', 'route' => 'facturas.index', 'icon' => 'invoice'];
+            // Admin-only (brief: "solo visible para el administrador").
+            $items[] = ['label' => 'Contratos', 'route' => 'contratos.index', 'icon' => 'folder'];
             $items[] = ['label' => 'Usuarios', 'route' => 'usuarios.index', 'icon' => 'user-group'];
         } else {
             // "Mis pagos" es la vista personal del empleado — el admin

@@ -26,11 +26,12 @@ use Livewire\Component;
 class Index extends Component
 {
     /**
-     * Los 5 valores crudos de la columna `Invoice.status`, mismo criterio.
+     * Los 6 valores crudos de la columna `Invoice.status`, mismo criterio
+     * ('borrador' agregada — ver `App\Models\Invoice::borradorDelMes()`).
      *
      * @var array<int, string>
      */
-    private const INVOICE_STATUSES = ['pagada', 'pendiente', 'vencida', 'en_progreso', 'anulada'];
+    private const INVOICE_STATUSES = ['pagada', 'pendiente', 'vencida', 'en_progreso', 'anulada', 'borrador'];
 
     /**
      * Colores hex por estado — deben mantenerse sincronizados manualmente con
@@ -49,6 +50,7 @@ class Index extends Component
         'vencida' => '#dc2626',       // red-600
         'en_progreso' => '#2563eb',   // blue-600 (mismo azul que "En progreso" de Project — mezcla de semántica ya anotada desde Fase 3)
         'anulada' => '#6b7280',       // gray-500
+        'borrador' => '#7c3aed',      // violet-600 (mismo violeta que Badge::MAP para 'borrador')
     ];
 
     /**
@@ -65,6 +67,7 @@ class Index extends Component
         'vencida' => 'Vencida',
         'en_progreso' => 'En progreso',
         'anulada' => 'Anulada',
+        'borrador' => 'Borrador',
     ];
 
     /**
@@ -107,10 +110,11 @@ class Index extends Component
         return [
             'ingresosTotales' => (float) Invoice::where('status', 'pagada')->sum('total'),
             // Misma regla de negocio que Client::total_facturado (excluye
-            // anuladas), pero a nivel global — no existe un accessor global
-            // equivalente, así que se agrega directo en vez de sumar el
-            // accessor por-cliente en un loop (misma fórmula, sin loop N+1).
-            'totalFacturadoHistorico' => (float) Invoice::where('status', '!=', 'anulada')->sum('total'),
+            // anuladas y borradores), pero a nivel global — no existe un
+            // accessor global equivalente, así que se agrega directo en vez
+            // de sumar el accessor por-cliente en un loop (misma fórmula,
+            // sin loop N+1).
+            'totalFacturadoHistorico' => (float) Invoice::whereNotIn('status', ['anulada', 'borrador'])->sum('total'),
             'clienteTopNombre' => $clienteTop?->name,
             'clienteTopMonto' => $clienteTop?->total_facturado ?? 0.0,
             'egresosTotales' => (float) Expense::sum('amount'),

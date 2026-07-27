@@ -161,7 +161,10 @@ class ReportesIndexTest extends TestCase
 
     public function test_la_pagina_renderiza_correctamente_para_un_usuario_autenticado(): void
     {
-        $this->login();
+        // Ruta real (con middleware 'admin', ver routes/web.php) — a
+        // diferencia del resto de tests de este archivo, que prueban el
+        // componente Livewire directo y no pasan por el middleware de ruta.
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
 
         $response = $this->get(route('reportes.index'));
 

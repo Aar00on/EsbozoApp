@@ -56,9 +56,12 @@
                 <button
                     type="button"
                     wire:click="$set('filtro', '{{ $chip['value'] }}')"
-                    class="rounded-full px-4 py-2 text-sm font-semibold transition {{ $filtro === $chip['value'] ? 'bg-primary-500 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700 dark:hover:bg-gray-700/50' }}"
+                    class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition {{ $filtro === $chip['value'] ? 'bg-primary-500 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700 dark:hover:bg-gray-700/50' }}"
                 >
                     {{ $chip['label'] }}
+                    @if (array_key_exists($chip['value'], $conteos))
+                        <span class="rounded-full px-1.5 py-0.5 text-xs font-bold {{ $filtro === $chip['value'] ? 'bg-white/20' : 'bg-gray-100 dark:bg-gray-700' }}">{{ $conteos[$chip['value']] }}</span>
+                    @endif
                 </button>
             @endforeach
 
@@ -80,8 +83,6 @@
                 <thead>
                     <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-400 border-b border-gray-100 dark:text-gray-500 dark:border-gray-700">
                         <th class="px-6 py-3">Cliente</th>
-                        <th class="px-6 py-3">Teléfono</th>
-                        <th class="px-6 py-3">Correo</th>
                         <th class="px-6 py-3">Proyectos</th>
                         <th class="px-6 py-3">Estado</th>
                         <th class="px-6 py-3">Total facturado</th>
@@ -101,7 +102,7 @@
                     @endphp
                     @forelse ($clients as $client)
                         @php
-                            $initials = collect(explode(' ', trim($client->name)))
+                            $initials = collect(explode(' ', trim((string) $client->name)))
                                 ->filter()
                                 ->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))
                                 ->take(2)
@@ -111,18 +112,24 @@
                         <tr wire:key="client-row-{{ $client->id }}">
                             <td class="px-6 py-4">
                                 <div class="flex items-center gap-3">
-                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold {{ $avatarColor }}">{{ $initials }}</span>
+                                    @if ($client->photo_path)
+                                        <img src="{{ Illuminate\Support\Facades\Storage::url($client->photo_path) }}" alt="{{ $client->name }}" class="h-9 w-9 shrink-0 rounded-full object-cover">
+                                    @else
+                                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold {{ $avatarColor }}">{{ $initials ?: '?' }}</span>
+                                    @endif
                                     <div class="min-w-0">
-                                        <p class="truncate font-semibold text-gray-900 dark:text-gray-100">{{ $client->name }}</p>
-                                        <p class="truncate text-xs text-gray-400 dark:text-gray-500">{{ $client->email }}</p>
-                                        @if ($client->is_vip)
-                                            <span class="text-xs font-semibold text-primary-500 dark:text-primary-400">VIP</span>
-                                        @endif
+                                        <p class="truncate font-semibold text-gray-900 dark:text-gray-100">{{ $client->name ?: 'Sin nombre' }}</p>
+                                        <div class="flex items-center gap-1.5">
+                                            @if ($client->is_vip)
+                                                <span class="text-xs font-semibold text-primary-500 dark:text-primary-400">VIP</span>
+                                            @endif
+                                            @if ($client->is_recurrente)
+                                                <span class="text-xs font-semibold text-emerald-500 dark:text-emerald-400">Recurrente</span>
+                                            @endif
+                                        </div>
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 text-gray-500 dark:text-gray-400">{{ $client->phone }}</td>
-                            <td class="px-6 py-4 text-gray-500 dark:text-gray-400">{{ $client->email }}</td>
                             <td class="px-6 py-4 font-semibold text-gray-900 dark:text-gray-100">{{ $client->projects_count }}</td>
                             <td class="px-6 py-4"><x-badge :status="$client->status" /></td>
                             <td class="px-6 py-4 font-semibold {{ $client->status === 'con_deuda' ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-100' }}">
@@ -141,7 +148,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-6 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                            <td colspan="5" class="px-6 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
                                 No se encontraron clientes con estos filtros.
                             </td>
                         </tr>

@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Tablero;
 
-use App\Models\Alert;
+use App\Models\BoardColumn;
+use App\Models\Card;
+use App\Models\Invoice;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -55,6 +57,35 @@ class Index extends Component
     public int $formNonce = 0;
 
     public ?string $flashMessage = null;
+
+    /**
+     * Tarjeta suelta (sin proyecto, ver `App\Models\Card`) — brief: "debe
+     * agregarse la opción de añadir más columnas y tarjetas sin que dependa
+     * de crear un nuevo proyecto". Las columnas EXTRA (`board_columns`) las
+     * gestiona el admin desde el tablero macro
+     * (`App\Livewire\Proyectos\TableroAdmin`); aquí solo se listan/arrastran
+     * y se crean/editan/eliminan tarjetas sueltas dentro de ellas.
+     */
+    public bool $showCardModal = false;
+
+    public ?int $editingCardId = null;
+
+    public ?int $preselectedBoardColumnId = null;
+
+    public int $cardModalNonce = 0;
+
+    /**
+     * Modal de eliminar unificado: cubre tanto tarjetas de proyecto
+     * (soft-delete del `Project`) como tarjetas sueltas (soft-delete del
+     * `Card`) — un solo flujo de confirmación de marca para ambos tipos.
+     *
+     * @var 'proyecto'|'card'|null
+     */
+    public ?string $deletingTarjetaTipo = null;
+
+    public ?int $deletingTarjetaId = null;
+
+    public bool $showDeleteTarjetaModal = false;
 
     /**
      * Las 4 columnas, en el orden en que deben aparecer de izquierda a
@@ -111,7 +142,7 @@ class Index extends Component
      */
     public function usuariosDisponibles(): Collection
     {
-        return User::orderBy('name')->get(['id', 'name']);
+        return User::where('is_bot', false)->orderBy('name')->get(['id', 'name']);
     }
 
     /**
@@ -142,13 +173,19 @@ class Index extends Component
         }
 
         match ($columna) {
-            'Pendiente' => $project->fill(['progress' => 0, 'in_review' => false]),
+            'Pendiente' => $project->fill(['progress' => 0, 'in_review' => false, 'completed_at' => null]),
             'En progreso' => $project->fill([
                 'progress' => in_array($project->progress, [0, 100], true) ? 50 : $project->progress,
                 'in_review' => false,
+                'completed_at' => null,
             ]),
-            'Revisión' => $project->fill(['in_review' => true]),
-            'Completado' => $project->fill(['progress' => 100, 'in_review' => false]),
+            'Revisión' => $project->fill(['in_review' => true, 'completed_at' => null]),
+            // `completed_at` es lo que alimenta el widget "Meta Semanal" del
+            // escritorio (brief: "por las tareas realizadas durante la
+            // semana, de lunes a viernes") — necesita saber CUÁNDO se marcó
+            // completada la tarjeta, algo que `progress = 100` por sí solo no
+            // registra.
+            'Completado' => $project->fill(['progress' => 100, 'in_review' => false, 'completed_at' => now()]),
         };
 
         $project->save();
@@ -174,20 +211,12 @@ class Index extends Component
         self::aplicarColumna($project, $columna);
 
         $mover = auth()->user();
+        // Brief: "que solo lleguen notificaciones al emitirse una factura...
+        // no en cada movimiento o acción realizada" — antes esto notificaba
+        // a todos los admins en cada movimiento de tarjeta; queda el
+        // historial de actividad (auditable dentro de la tarjeta), pero sin
+        // disparar una alert/notificación push por cada drag & drop.
         $project->registrarActividad("Movió la tarjeta a \"{$columna}\".", $mover->id);
-
-        if ($mover->role !== 'admin') {
-            User::where('role', 'admin')->get(['id'])->each(function (User $admin) use ($mover, $project, $columna) {
-                Alert::create([
-                    'user_id' => $admin->id,
-                    'title' => 'Proyecto actualizado',
-                    'body' => "{$mover->name} movió el proyecto \"{$project->name}\" a \"{$columna}\".",
-                    'type' => 'cambios_solicitados',
-                    'related_type' => Project::class,
-                    'related_id' => $project->id,
-                ]);
-            });
-        }
     }
 
     public function abrirTarjeta(int $projectId): void
@@ -201,6 +230,183 @@ class Index extends Component
     public function cerrarTarjetaModal(): void
     {
         $this->showTarjetaModal = false;
+    }
+
+    /**
+     * Columnas EXTRA (100% personalizadas, ver docblock de la clase) con las
+     * tarjetas sueltas asignadas al dueño de este tablero — mismo criterio
+     * de visibilidad que `assignedProjects()` para las 4 columnas fijas.
+     *
+     * @return Collection<int, BoardColumn>
+     */
+    public function boardColumnas(): Collection
+    {
+        return BoardColumn::orderBy('position')->with(['cards' => function ($query) {
+            // `archived_at` fuera del tablero activo (brief: "que al momento
+            // de archivar una tarea ya hecha aparezca dentro del archivo") —
+            // ver App\Livewire\Archivo\Index para dónde SÍ se listan.
+            $query->whereNull('archived_at')
+                ->whereHas('assignedUsers', fn ($q) => $q->where('users.id', $this->boardOwner->id))
+                ->with(['client', 'assignedUsers', 'labels']);
+        }])->get();
+    }
+
+    /**
+     * Arrastrar una tarjeta suelta entre columnas extra — mismo patrón que
+     * `moverColumna()`, pero aquí el destino es un `BoardColumn` real (id),
+     * no uno de los 4 nombres fijos.
+     */
+    public function moverTarjetaSuelta(int $cardId, int $boardColumnId): void
+    {
+        $card = $this->boardOwner->assignedCards()->find($cardId);
+        $boardColumn = BoardColumn::find($boardColumnId);
+
+        if (! $card || ! $boardColumn) {
+            return;
+        }
+
+        $card->board_column_id = $boardColumn->id;
+        $card->completed_at = $boardColumn->is_closing_column ? now() : null;
+        $card->save();
+    }
+
+    public function crearTarjetaSuelta(int $boardColumnId): void
+    {
+        $this->editingCardId = null;
+        $this->preselectedBoardColumnId = $boardColumnId;
+        $this->cardModalNonce++;
+        $this->showCardModal = true;
+    }
+
+    public function editarTarjetaSuelta(int $cardId): void
+    {
+        $this->editingCardId = $cardId;
+        $this->preselectedBoardColumnId = null;
+        $this->cardModalNonce++;
+        $this->showCardModal = true;
+    }
+
+    #[On('card-guardada')]
+    public function onCardGuardada(): void
+    {
+        $this->showCardModal = false;
+        $this->editingCardId = null;
+        $this->flashMessage = 'Tarjeta guardada correctamente.';
+    }
+
+    #[On('cerrar-modal-card-suelta')]
+    public function cerrarModalCardSuelta(): void
+    {
+        $this->showCardModal = false;
+    }
+
+    /**
+     * @param  'proyecto'|'card'  $tipo
+     */
+    public function confirmarEliminarTarjeta(string $tipo, int $id): void
+    {
+        $this->deletingTarjetaTipo = $tipo;
+        $this->deletingTarjetaId = $id;
+        $this->showDeleteTarjetaModal = true;
+    }
+
+    public function cancelarEliminarTarjeta(): void
+    {
+        $this->showDeleteTarjetaModal = false;
+        $this->deletingTarjetaTipo = null;
+        $this->deletingTarjetaId = null;
+    }
+
+    /**
+     * Soft delete real, ya sea del `Project` (mismo mecanismo que
+     * `Proyectos\Index::eliminar()`) o del `Card` suelto — brief: "debe
+     * permitirse eliminar las tarjetas del trello".
+     */
+    public function eliminarTarjeta(): void
+    {
+        if ($this->deletingTarjetaTipo === 'proyecto') {
+            $this->boardOwner->assignedProjects()->find($this->deletingTarjetaId)?->delete();
+        } elseif ($this->deletingTarjetaTipo === 'card') {
+            $this->boardOwner->assignedCards()->find($this->deletingTarjetaId)?->delete();
+        }
+
+        $this->showDeleteTarjetaModal = false;
+        $this->deletingTarjetaTipo = null;
+        $this->deletingTarjetaId = null;
+        $this->flashMessage = 'Tarjeta eliminada correctamente.';
+    }
+
+    /**
+     * Botón "Facturable" de una tarjeta (brief: "que al hacer click se
+     * agregue a la factura del mes de ese cliente, que no se emita la
+     * factura, solo sería agregar ese concepto") — admin-only, mismo
+     * criterio que el resto de acciones de Finanzas.
+     *
+     * @param  'proyecto'|'card'  $tipo
+     */
+    public function marcarFacturable(string $tipo, int $id): void
+    {
+        abort_if(auth()->user()->role !== 'admin', 403);
+
+        if ($tipo === 'proyecto') {
+            $project = Project::find($id);
+
+            if (! $project || ! $project->client) {
+                return;
+            }
+
+            $invoice = Invoice::borradorDelMes($project->client);
+            $invoice->items()->create([
+                'description' => $project->name,
+                'quantity' => 1,
+                'unit_price' => (float) ($project->estimated_cost ?? 0),
+            ]);
+        } elseif ($tipo === 'card') {
+            $card = Card::find($id);
+
+            if (! $card || ! $card->client) {
+                return;
+            }
+
+            $invoice = Invoice::borradorDelMes($card->client);
+            $invoice->items()->create([
+                'description' => $card->title,
+                'quantity' => 1,
+                'unit_price' => 0,
+            ]);
+        } else {
+            return;
+        }
+
+        $this->flashMessage = "Agregado a la factura borrador de {$invoice->client_name} de este mes.";
+    }
+
+    /**
+     * Archiva una tarjeta ya completada (brief: "al momento de archivar una
+     * tarea ya hecha aparezca dentro del archivo") — solo aplica a tarjetas
+     * con `completed_at` ya marcado; una tarea a medias no se puede
+     * archivar. Reversible desde `App\Livewire\Archivo\Index`
+     * (`desarchivar()`), a diferencia de eliminar (soft delete real).
+     *
+     * @param  'proyecto'|'card'  $tipo
+     */
+    public function archivarTarjeta(string $tipo, int $id): void
+    {
+        if ($tipo === 'proyecto') {
+            $project = $this->boardOwner->assignedProjects()->find($id);
+
+            if ($project && $project->completed_at) {
+                $project->update(['archived_at' => now()]);
+            }
+        } elseif ($tipo === 'card') {
+            $card = $this->boardOwner->assignedCards()->find($id);
+
+            if ($card && $card->completed_at) {
+                $card->update(['archived_at' => now()]);
+            }
+        }
+
+        $this->flashMessage = 'Tarjeta archivada correctamente.';
     }
 
     /**
@@ -233,7 +439,7 @@ class Index extends Component
 
     public function render()
     {
-        $projects = $this->boardOwner->assignedProjects()->with(['client', 'assignedUsers', 'labels'])->get();
+        $projects = $this->boardOwner->assignedProjects()->whereNull('archived_at')->with(['client', 'assignedUsers', 'labels'])->get();
 
         if ($this->search !== '') {
             $projects = $projects->filter(fn (Project $p) => str_contains(mb_strtolower($p->name), mb_strtolower($this->search)))->values();
@@ -248,6 +454,7 @@ class Index extends Component
         return view('livewire.tablero.index', [
             'columnas' => $columnas,
             'usuarios' => $esAdmin ? $this->usuariosDisponibles() : null,
+            'boardColumnas' => $this->boardColumnas(),
         ]);
     }
 }

@@ -132,6 +132,51 @@ class Invoice extends Model
     }
 
     /**
+     * Crea o reutiliza la factura BORRADOR del mes en curso para `$client`
+     * — brief: "que al hacer click [botón Facturable de una tarjeta] se
+     * agregue a la factura del mes de ese cliente, que no se emita la
+     * factura, solo sería agregar ese concepto". Un cliente tiene como
+     * máximo una factura `borrador` por mes calendario (`issue_date`); si ya
+     * existe, se reutiliza en vez de crear una nueva cada vez que se marca
+     * otra tarjeta como facturable.
+     *
+     * El admin sigue teniendo control total: la factura queda en `borrador`
+     * (no cuenta como pendiente/pagada en ningún widget) hasta que la revise
+     * y la emita manualmente desde Facturas — ver
+     * `App\Livewire\Facturas\Index::emitirBorrador()`.
+     */
+    public static function borradorDelMes(Client $client): self
+    {
+        $existente = static::where('client_id', $client->id)
+            ->where('status', 'borrador')
+            ->whereBetween('issue_date', [now()->startOfMonth(), now()->endOfMonth()])
+            ->first();
+
+        if ($existente) {
+            return $existente;
+        }
+
+        return static::crearFacturaConItems([
+            'client_id' => $client->id,
+            'client_name' => $client->name,
+            // `client_tax_id` es NOT NULL en el esquema (nunca se hizo
+            // nullable, a diferencia de address/city) — el form normal
+            // (FacturaModal) siempre lo manda como '' cuando queda en
+            // blanco, nunca null; mismo criterio aquí.
+            'client_tax_id' => '',
+            'client_address' => $client->address,
+            'client_city' => $client->city,
+            'client_phone' => $client->phone,
+            'client_email' => $client->email,
+            'client_country' => $client->country,
+            'issue_date' => now(),
+            'payment_method' => 'transferencia',
+            'currency' => 'USD',
+            'status' => 'borrador',
+        ], []);
+    }
+
+    /**
      * Recalcula `total` como la suma de `line_total` de sus items actuales.
      */
     public function recalculateTotal(): void

@@ -135,6 +135,18 @@
             <path d="M7 3h7l4 4v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
             <path d="M13 3v5h5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
             @break
+        @case('eye')
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6" />
+            @break
+        @case('eye-off')
+            <path d="M2 12s3.6-7 10-7c1.6 0 3 .3 4.2.8M22 12s-1.5 2.9-4.4 4.9M9.9 9.9a3 3 0 004.2 4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M3 3l18 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            @break
+        @case('archive')
+            <rect x="3" y="4" width="18" height="4" rx="1" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8M10 12h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            @break
         @case('sparkle')
             {{-- Glifo del Asistente IA (burbuja de acceso rápido en Chat\Widget) --}}
             <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />

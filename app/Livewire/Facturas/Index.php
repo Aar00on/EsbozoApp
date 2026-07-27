@@ -63,6 +63,38 @@ class Index extends Component
     #[Url(as: 'hasta', except: '')]
     public string $fechaHasta = '';
 
+    /**
+     * Orden de la tabla de facturas (brief: "el filtro de facturas debe
+     * tener la opción de ordenar por número de factura, por cliente,
+     * fecha, estado y monto, pero el más importante es por factura ID...
+     * este debe ser el orden predeterminado").
+     *
+     * @var 'id'|'cliente'|'fecha'|'estado'|'monto'
+     */
+    #[Url(as: 'orden', except: 'id')]
+    public string $orden = 'id';
+
+    /**
+     * Histórico por año/mes (brief: "agregar un histórico de facturas por
+     * año y por mes para que sea más fácil encontrarlas") — filtran sobre
+     * `issue_date` igual que fechaDesde/fechaHasta, pero como selects en vez
+     * de tener que escoger un rango de fechas exacto.
+     */
+    #[Url(as: 'anio', except: '')]
+    public string $anioFiltro = '';
+
+    #[Url(as: 'mes', except: '')]
+    public string $mesFiltro = '';
+
+    /**
+     * "Debe haber una opción en cada pestaña que permita ocultar los montos"
+     * — un solo toggle (persistido por sesión) porque Ingresos/Egresos viven
+     * en el mismo componente; oculta todas las cifras monetarias de ambas
+     * pestañas sin afectar el resto de los datos (fechas, clientes, estado).
+     */
+    #[Session]
+    public bool $montosOcultos = false;
+
     public bool $showFormModal = false;
 
     public ?int $editingInvoiceId = null;
@@ -98,6 +130,7 @@ class Index extends Component
     public function estadosDisponibles(): array
     {
         return [
+            'borrador' => 'Borrador',
             'pagada' => 'Pagada',
             'pendiente' => 'Pendiente',
             'vencida' => 'Vencida',
@@ -114,12 +147,59 @@ class Index extends Component
         return Client::query()->orderBy('name')->get(['id', 'name']);
     }
 
+    /**
+     * Años con al menos una factura emitida, más reciente primero — para el
+     * select del histórico por año.
+     *
+     * @return array<int, int>
+     */
+    public function aniosDisponibles(): array
+    {
+        // En memoria (no DISTINCT/YEAR() por SQL) para no depender de una
+        // función de fecha específica de MySQL vs SQLite (tests) — el
+        // volumen de facturas de esta agencia hace el costo irrelevante.
+        return Invoice::query()
+            ->pluck('issue_date')
+            ->map(fn ($fecha) => $fecha->year)
+            ->unique()
+            ->sortDesc()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function mesesDisponibles(): array
+    {
+        return [
+            1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril',
+            5 => 'Mayo', 6 => 'Junio', 7 => 'Julio', 8 => 'Agosto',
+            9 => 'Septiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre',
+        ];
+    }
+
     public function updatedSearch(): void
     {
         $this->resetPage();
     }
 
     public function updatedEstado(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedOrden(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedAnioFiltro(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedMesFiltro(): void
     {
         $this->resetPage();
     }
@@ -141,7 +221,7 @@ class Index extends Component
 
     public function limpiarFiltros(): void
     {
-        $this->reset(['search', 'estado', 'clienteId', 'fechaDesde', 'fechaHasta']);
+        $this->reset(['search', 'estado', 'clienteId', 'fechaDesde', 'fechaHasta', 'orden', 'anioFiltro', 'mesFiltro']);
         $this->resetPage();
     }
 
@@ -163,6 +243,21 @@ class Index extends Component
     public function usarCop(): void
     {
         $this->moneda = 'COP';
+    }
+
+    public function toggleMontosOcultos(): void
+    {
+        $this->montosOcultos = ! $this->montosOcultos;
+    }
+
+    /**
+     * Envuelve un monto ya formateado (p. ej. el resultado de
+     * `formatearMonto()` o un `number_format(...)` manual) y lo reemplaza por
+     * una máscara mientras `montosOcultos` esté activo.
+     */
+    public function mostrarOMascara(string $montoFormateado): string
+    {
+        return $this->montosOcultos ? '••••••' : $montoFormateado;
     }
 
     /**
@@ -279,6 +374,29 @@ class Index extends Component
     }
 
     /**
+     * Saca una factura BORRADOR (ver `Invoice::borradorDelMes()`, alimentada
+     * por el botón "Facturable" de las tarjetas del tablero) del estado de
+     * borrador — pasa a `pendiente`, el mismo punto de partida que una
+     * factura creada normalmente desde este módulo. Acción manual y
+     * explícita: una tarjeta marcada "Facturable" nunca emite la factura por
+     * sí sola (brief: "que no se emita la factura, solo sería agregar ese
+     * concepto").
+     */
+    public function emitirBorrador(int $invoiceId): void
+    {
+        $invoice = Invoice::find($invoiceId);
+
+        if (! $invoice || $invoice->status !== 'borrador') {
+            return;
+        }
+
+        $invoice->status = 'pendiente';
+        $invoice->save();
+
+        $this->flashMessage = 'Factura emitida correctamente.';
+    }
+
+    /**
      * Marca la factura como pagada y genera la Alert `pago_recibido`
      * correspondiente (brief Fase 5, punto 6). `InvoiceObserver::saved()`
      * (ya cableado desde Fase 1) recalcula el estado de deuda del cliente en
@@ -387,6 +505,14 @@ class Index extends Component
             $query->whereDate('issue_date', '<=', $this->fechaHasta);
         }
 
+        if ($this->anioFiltro !== '') {
+            $query->whereYear('issue_date', $this->anioFiltro);
+        }
+
+        if ($this->mesFiltro !== '') {
+            $query->whereMonth('issue_date', $this->mesFiltro);
+        }
+
         if ($this->search !== '') {
             $query->where(function ($q) {
                 $q->where('code', 'like', '%'.$this->search.'%')
@@ -399,7 +525,17 @@ class Index extends Component
 
     public function render()
     {
-        $invoices = $this->baseQuery()->orderByDesc('issue_date')->paginate(10);
+        $invoicesQuery = $this->baseQuery();
+
+        match ($this->orden) {
+            'cliente' => $invoicesQuery->orderBy('client_name'),
+            'fecha' => $invoicesQuery->orderByDesc('issue_date'),
+            'estado' => $invoicesQuery->orderBy('status'),
+            'monto' => $invoicesQuery->orderByDesc('total'),
+            default => $invoicesQuery->orderByDesc('id'),
+        };
+
+        $invoices = $invoicesQuery->paginate(10);
 
         $ingresosTotales = (float) Invoice::where('status', 'pagada')->sum('total');
         $ultimaFacturaPagada = Invoice::where('status', 'pagada')->latest('updated_at')->first();
@@ -407,10 +543,13 @@ class Index extends Component
             ? $ultimaFacturaPagada->updated_at->locale('es')->diffForHumans()
             : 'sin pagos registrados aún';
 
-        // "Del mes" = facturas marcadas pagadas dentro del mes en curso (mismo
-        // criterio temporal — updated_at — que ya usa $ingresosActualizadoHace).
+        // "Del mes" = facturas pagadas cuya FECHA DE EMISIÓN (issue_date) cae
+        // en el mes en curso — no `updated_at` (cuándo se guardó/marcó
+        // pagada), porque eso rompía el conteo al cargar facturas atrasadas
+        // de meses anteriores: todas quedaban con updated_at de hoy y se
+        // contaban como ingreso del mes actual sin serlo.
         $ingresosDelMes = (float) Invoice::where('status', 'pagada')
-            ->whereBetween('updated_at', [now()->startOfMonth(), now()->endOfMonth()])
+            ->whereBetween('issue_date', [now()->startOfMonth(), now()->endOfMonth()])
             ->sum('total');
 
         $egresosTotales = (float) Expense::sum('amount');
@@ -424,6 +563,17 @@ class Index extends Component
             ->orderByDesc('date')
             ->get();
 
+        // Histórico completo de egresos (brief: "crea un listado de facturas
+        // de egresos en la sección de egresos") — $egresosRecientes de arriba
+        // solo muestra el mes en curso; esta tabla paginada es la única forma
+        // de ver/editar/eliminar egresos de meses anteriores. Nombre de
+        // página propio (`egresosPage`) porque este mismo componente también
+        // pagina la tabla de facturas con el parámetro `page` por defecto.
+        $expenses = Expense::query()
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->paginate(10, ['*'], 'egresosPage');
+
         // Resumen de nómina solo para admin (brief: "en egresos debe estar
         // el apartado de nómina" — pero la nómina sigue siendo admin-only,
         // ver Fase 3). Un empleado ve Gastos en Egresos pero no este resumen.
@@ -431,7 +581,7 @@ class Index extends Component
         $nominaPagadaEsteMes = null;
 
         if (auth()->user()->role === 'admin') {
-            $nominaMensualEstimada = (float) User::where('status', 'activo')->sum('salary');
+            $nominaMensualEstimada = (float) User::where('status', 'activo')->where('is_bot', false)->sum('salary');
             $nominaPagadaEsteMes = (float) PayrollPayment::whereBetween('payment_date', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount');
         }
 
@@ -443,6 +593,7 @@ class Index extends Component
             'egresosTotales' => $egresosTotales,
             'egresosDelMes' => $egresosDelMes,
             'egresosRecientes' => $egresosRecientes,
+            'expenses' => $expenses,
             'nominaMensualEstimada' => $nominaMensualEstimada,
             'nominaPagadaEsteMes' => $nominaPagadaEsteMes,
             'tasaCambio' => ExchangeRate::latestRate(),

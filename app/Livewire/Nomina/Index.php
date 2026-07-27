@@ -7,6 +7,8 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Session;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -21,6 +23,24 @@ use Livewire\WithPagination;
 class Index extends Component
 {
     use WithPagination;
+
+    /**
+     * Histórico de pagos por año/mes (brief: "debe crearse un histórico de
+     * nóminas por mes y año"), mismo patrón que el histórico de facturas en
+     * `App\Livewire\Facturas\Index`.
+     */
+    #[Url(as: 'anio', except: '')]
+    public string $anioFiltro = '';
+
+    #[Url(as: 'mes', except: '')]
+    public string $mesFiltro = '';
+
+    /**
+     * "Debe haber una opción en cada pestaña que permita ocultar los montos"
+     * — mismo toggle que en Finanzas, aquí aplicado a los salarios y pagos.
+     */
+    #[Session]
+    public bool $montosOcultos = false;
 
     public bool $showPagoModal = false;
 
@@ -41,7 +61,63 @@ class Index extends Component
      */
     public function empleados(): Collection
     {
-        return User::orderBy('name')->get(['id', 'name', 'role', 'status', 'salary']);
+        // El "Asistente IA" (App\Services\AsistenteIA) es una cuenta de
+        // sistema, no un empleado — no debe aparecer en nómina.
+        return User::where('is_bot', false)->orderBy('name')->get(['id', 'name', 'role', 'status', 'salary']);
+    }
+
+    /**
+     * Años con al menos un pago de nómina registrado, más reciente primero.
+     *
+     * @return array<int, int>
+     */
+    public function aniosDisponibles(): array
+    {
+        return PayrollPayment::query()
+            ->pluck('payment_date')
+            ->map(fn ($fecha) => $fecha->year)
+            ->unique()
+            ->sortDesc()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function mesesDisponibles(): array
+    {
+        return [
+            1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril',
+            5 => 'Mayo', 6 => 'Junio', 7 => 'Julio', 8 => 'Agosto',
+            9 => 'Septiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre',
+        ];
+    }
+
+    public function updatedAnioFiltro(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedMesFiltro(): void
+    {
+        $this->resetPage();
+    }
+
+    public function limpiarFiltros(): void
+    {
+        $this->reset(['anioFiltro', 'mesFiltro']);
+        $this->resetPage();
+    }
+
+    public function toggleMontosOcultos(): void
+    {
+        $this->montosOcultos = ! $this->montosOcultos;
+    }
+
+    public function mostrarOMascara(string $montoFormateado): string
+    {
+        return $this->montosOcultos ? '••••••' : $montoFormateado;
     }
 
     /**
@@ -122,9 +198,19 @@ class Index extends Component
 
     public function render()
     {
-        $pagos = PayrollPayment::query()->with('user')->orderByDesc('payment_date')->paginate(10);
+        $pagosQuery = PayrollPayment::query()->with('user');
 
-        $nominaMensualEstimada = (float) User::where('status', 'activo')->sum('salary');
+        if ($this->anioFiltro !== '') {
+            $pagosQuery->whereYear('payment_date', $this->anioFiltro);
+        }
+
+        if ($this->mesFiltro !== '') {
+            $pagosQuery->whereMonth('payment_date', $this->mesFiltro);
+        }
+
+        $pagos = $pagosQuery->orderByDesc('payment_date')->paginate(10);
+
+        $nominaMensualEstimada = (float) User::where('status', 'activo')->where('is_bot', false)->sum('salary');
 
         $pagadoEsteMes = (float) PayrollPayment::query()
             ->whereBetween('payment_date', [now()->startOfMonth(), now()->endOfMonth()])

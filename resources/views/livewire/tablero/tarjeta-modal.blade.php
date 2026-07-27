@@ -44,7 +44,7 @@
                 </div>
                 <div class="mt-2 flex flex-wrap items-center gap-2">
                     @foreach ($project->labels as $label)
-                        <span wire:key="label-chip-{{ $label->id }}" class="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold {{ $label->color_classes }}">
+                        <span wire:key="label-chip-{{ $label->id }}" class="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold {{ $label->chipClasses() }}" style="{{ $label->chipStyle() }}">
                             {{ $label->name }}
                             <button type="button" wire:click="toggleEtiqueta({{ $label->id }})" aria-label="Quitar etiqueta">
                                 <x-icon name="x" class="h-3 w-3" />
@@ -62,7 +62,7 @@
                         @if ($disponibles->isNotEmpty())
                             <div class="flex flex-wrap gap-2">
                                 @foreach ($disponibles as $etiqueta)
-                                    <button type="button" wire:key="label-option-{{ $etiqueta->id }}" wire:click="toggleEtiqueta({{ $etiqueta->id }})" class="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold border border-dashed {{ $etiqueta->color_classes }}">
+                                    <button type="button" wire:key="label-option-{{ $etiqueta->id }}" wire:click="toggleEtiqueta({{ $etiqueta->id }})" class="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold border border-dashed {{ $etiqueta->chipClasses() }}" style="{{ $etiqueta->chipStyle() }}">
                                         + {{ $etiqueta->name }}
                                     </button>
                                 @endforeach
@@ -76,9 +76,12 @@
                                     <option value="{{ $classes }}">{{ $label }}</option>
                                 @endforeach
                             </select>
+                            {{-- Color libre (brief: "paleta rgb") — opcional, manda sobre el select de arriba cuando se elige. --}}
+                            <input type="color" wire:model="nuevaEtiquetaHex" title="Color libre (opcional)" class="h-8 w-8 shrink-0 rounded-lg border border-gray-200 dark:border-gray-600 bg-transparent p-0.5">
                             <button type="submit" class="rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-600">Crear</button>
                         </form>
                         @error('nuevaEtiquetaNombre') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                        @error('nuevaEtiquetaHex') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                     </div>
                 @endif
             </div>

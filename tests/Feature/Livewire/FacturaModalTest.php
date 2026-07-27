@@ -5,6 +5,7 @@ namespace Tests\Feature\Livewire;
 use App\Livewire\Clientes\ClienteModal;
 use App\Livewire\Facturas\FacturaModal;
 use App\Models\Client;
+use App\Models\ExchangeRate;
 use App\Models\Invoice;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -87,8 +88,6 @@ class FacturaModalTest extends TestCase
             ->set('clientId', $client->id)
             ->set('clientName', 'Cliente de Prueba')
             ->set('clientTaxId', 'TAX-999')
-            ->set('clientAddress', 'Av. Siempre Viva 123')
-            ->set('clientCity', 'Springfield')
             ->set('clientPhone', '555-0000')
             ->set('clientEmail', 'cliente@prueba.com')
             ->set('clientCountry', 'México')
@@ -111,8 +110,66 @@ class FacturaModalTest extends TestCase
         $this->assertSame(1300.0, (float) $invoice->fresh()->total);
     }
 
+    public function test_cambiar_de_divisa_convierte_los_montos_ya_escritos(): void
+    {
+        // Regresión: antes el número se quedaba igual al cambiar de divisa
+        // (250 seguía siendo "250" aunque cambiara la etiqueta USD -> EUR).
+        ExchangeRate::factory()->create(['usd_to_eur' => 0.90]);
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(FacturaModal::class)
+            ->set('items.0.unit_price', '250')
+            ->set('currency', 'EUR')
+            ->assertSet('items.0.unit_price', '225');
+    }
+
+    public function test_guardar_convierte_el_monto_de_la_divisa_seleccionada_a_usd(): void
+    {
+        ExchangeRate::factory()->create(['usd_to_eur' => 0.90]);
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(FacturaModal::class)
+            ->set('clientId', $client->id)
+            ->set('clientName', 'Cliente EUR')
+            ->set('clientTaxId', 'TAX-1')
+            ->set('clientPhone', '555')
+            ->set('clientEmail', 'cliente@eur.com')
+            ->set('clientCountry', 'España')
+            ->set('issueDate', '2026-06-01')
+            ->set('currency', 'EUR')
+            ->set('items.0.description', 'Servicio')
+            ->set('items.0.quantity', '1')
+            ->set('items.0.unit_price', '90')
+            ->call('guardar');
+
+        $invoice = Invoice::where('client_name', 'Cliente EUR')->firstOrFail();
+
+        // 90 EUR / 0.90 = 100 USD guardados internamente.
+        $this->assertSame(100.0, (float) $invoice->fresh()->total);
+        $this->assertSame('EUR', $invoice->currency);
+    }
+
+    public function test_editar_una_factura_en_otra_divisa_muestra_el_monto_ya_convertido(): void
+    {
+        ExchangeRate::factory()->create(['usd_to_eur' => 0.90]);
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+        $invoice = Invoice::factory()->create(['client_id' => $client->id, 'currency' => 'EUR']);
+        $invoice->items()->create(['description' => 'Servicio', 'quantity' => 1, 'unit_price' => 100]);
+
+        Livewire::actingAs($user)
+            ->test(FacturaModal::class, ['invoiceId' => $invoice->id])
+            ->assertSet('items.0.unit_price', '90');
+    }
+
     public function test_requiere_los_campos_obligatorios(): void
     {
+        // Solo clientId/issueDate/items siguen siendo obligatorios (brief:
+        // "el form de facturas tampoco debe tener campos obligatorios") —
+        // clientName y la descripción del item ya no son obligatorios.
         $user = User::factory()->create();
 
         Livewire::actingAs($user)
@@ -121,7 +178,29 @@ class FacturaModalTest extends TestCase
             ->set('clientName', '')
             ->set('items.0.description', '')
             ->call('guardar')
-            ->assertHasErrors(['clientId', 'clientName', 'items.0.description']);
+            ->assertHasErrors(['clientId'])
+            ->assertHasNoErrors(['clientName', 'items.0.description']);
+    }
+
+    public function test_puede_guardarse_sin_los_campos_snapshot_opcionales(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(FacturaModal::class)
+            ->set('clientId', $client->id)
+            ->set('clientName', '')
+            ->set('clientTaxId', '')
+            ->set('clientPhone', '')
+            ->set('clientEmail', '')
+            ->set('clientCountry', '')
+            ->set('issueDate', '2026-06-01')
+            ->set('items.0.description', '')
+            ->set('items.0.quantity', '1')
+            ->set('items.0.unit_price', '100')
+            ->call('guardar')
+            ->assertHasNoErrors();
     }
 
     public function test_editar_precarga_la_factura_existente_y_sus_items(): void
@@ -221,8 +300,6 @@ class FacturaModalTest extends TestCase
             ->set('clientId', $client->id)
             ->set('clientName', 'Cliente de Prueba')
             ->set('clientTaxId', 'TAX-999')
-            ->set('clientAddress', 'Av. Siempre Viva 123')
-            ->set('clientCity', 'Springfield')
             ->set('clientPhone', '555-0000')
             ->set('clientEmail', 'cliente@prueba.com')
             ->set('clientCountry', 'México')
@@ -249,8 +326,6 @@ class FacturaModalTest extends TestCase
             ->set('clientId', $client->id)
             ->set('clientName', 'Cliente de Prueba')
             ->set('clientTaxId', 'TAX-999')
-            ->set('clientAddress', 'Av. Siempre Viva 123')
-            ->set('clientCity', 'Springfield')
             ->set('clientPhone', '555-0000')
             ->set('clientEmail', 'cliente@prueba.com')
             ->set('clientCountry', 'México')

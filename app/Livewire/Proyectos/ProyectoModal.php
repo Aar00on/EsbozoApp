@@ -116,7 +116,7 @@ class ProyectoModal extends Component
         $this->boardId = $project->board_id;
         $this->service = $project->service;
         $this->orderDate = $project->order_date->format('Y-m-d');
-        $this->dueDate = $project->due_date->format('Y-m-d');
+        $this->dueDate = $project->due_date?->format('Y-m-d') ?? '';
         $this->description = (string) $project->description;
         $this->assignedUserIds = $project->assignedUsers()->pluck('users.id')->all();
     }
@@ -245,7 +245,9 @@ class ProyectoModal extends Component
             'boardId' => ['required', Rule::exists('boards', 'id')],
             'service' => ['required', Rule::in(array_keys(Project::serviceLabels()))],
             'orderDate' => ['required', 'date'],
-            'dueDate' => ['required', 'date', 'after_or_equal:orderDate'],
+            // Brief: "la fecha de entrega no debe ser obligatoria, debido a
+            // que hay tareas que no tienen fecha límite".
+            'dueDate' => ['nullable', 'date', 'after_or_equal:orderDate'],
             'description' => ['required', 'string'],
             'assignedUserIds' => ['array'],
             'assignedUserIds.*' => [Rule::exists('users', 'id')],
@@ -266,7 +268,6 @@ class ProyectoModal extends Component
             'service.required' => 'Selecciona el tipo de servicio.',
             'orderDate.required' => 'La fecha de pedido es obligatoria.',
             'orderDate.date' => 'Ingresa una fecha de pedido válida.',
-            'dueDate.required' => 'La fecha de entrega es obligatoria.',
             'dueDate.date' => 'Ingresa una fecha de entrega válida.',
             'dueDate.after_or_equal' => 'La fecha de entrega no puede ser anterior a la fecha de pedido.',
             'description.required' => 'La descripción del proyecto es obligatoria.',
@@ -321,7 +322,7 @@ class ProyectoModal extends Component
             'board_id' => $this->boardId,
             'service' => $this->service,
             'order_date' => $this->orderDate,
-            'due_date' => $this->dueDate,
+            'due_date' => $this->dueDate !== '' ? $this->dueDate : null,
             'description' => $this->description,
         ]);
 

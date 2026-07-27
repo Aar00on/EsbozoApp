@@ -18,7 +18,7 @@ test('normaliza un status humanizado con acentos (Project::status)', function ()
 test('normaliza un status crudo en snake_case (Client::status)', function () {
     $badge = new Badge('con_deuda');
 
-    expect($badge->label)->toBe('Con Deuda')
+    expect($badge->label)->toBe('Con deuda')
         ->and($badge->classes)->toContain('red');
 });
 

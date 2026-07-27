@@ -146,8 +146,12 @@
             <p class="section-title">Datos del cliente</p>
             <p><strong>{{ $invoice->client_name }}</strong></p>
             <p>{{ $invoice->client_tax_id }}</p>
-            <p>{{ $invoice->client_address }}</p>
-            <p>{{ $invoice->client_city }}, {{ $invoice->client_country }}</p>
+            @if ($invoice->client_address)
+                <p>{{ $invoice->client_address }}</p>
+            @endif
+            @if ($invoice->client_city || $invoice->client_country)
+                <p>{{ $invoice->client_city }}{{ $invoice->client_city && $invoice->client_country ? ', ' : '' }}{{ $invoice->client_country }}</p>
+            @endif
             <p>{{ $invoice->client_phone }}</p>
             <p>{{ $invoice->client_email }}</p>
         </div>
@@ -171,12 +175,16 @@
             </tr>
         </thead>
         <tbody>
+            {{-- unit_price/line_total se guardan siempre en USD (ver
+                 Invoice::total) — se muestran convertidos a la divisa de la
+                 factura con la tasa más reciente disponible (mismo criterio
+                 que App\Livewire\Facturas\Index::formatearMonto()). --}}
             @foreach ($invoice->items as $item)
                 <tr>
                     <td>{{ $item->description }}</td>
                     <td class="num">{{ number_format((float) $item->quantity, 2) }}</td>
-                    <td class="num">${{ number_format((float) $item->unit_price, 2) }}</td>
-                    <td class="num">${{ number_format((float) $item->line_total, 2) }}</td>
+                    <td class="num">${{ number_format(\App\Models\ExchangeRate::convertFromUsd((float) $item->unit_price, $invoice->currency), 2) }}</td>
+                    <td class="num">${{ number_format(\App\Models\ExchangeRate::convertFromUsd((float) $item->line_total, $invoice->currency), 2) }}</td>
                 </tr>
             @endforeach
         </tbody>
@@ -186,7 +194,7 @@
         <div class="spacer"></div>
         <div class="amount">
             <div class="label">Total ({{ $invoice->currency }})</div>
-            <div class="value">${{ number_format((float) $invoice->total, 2) }}</div>
+            <div class="value">${{ number_format(\App\Models\ExchangeRate::convertFromUsd((float) $invoice->total, $invoice->currency), 2) }}</div>
         </div>
     </div>
 

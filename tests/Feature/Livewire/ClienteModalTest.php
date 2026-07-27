@@ -4,10 +4,13 @@ namespace Tests\Feature\Livewire;
 
 use App\Livewire\Clientes\ClienteModal;
 use App\Models\Client;
+use App\Models\ClientContact;
 use App\Models\Invoice;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -55,7 +58,89 @@ class ClienteModalTest extends TestCase
             ->set('phone', '')
             ->set('country', '')
             ->call('guardar')
-            ->assertHasErrors(['name', 'email', 'phone', 'country']);
+            ->assertHasErrors(['phone', 'country']);
+    }
+
+    public function test_it_can_be_saved_without_name_or_email(): void
+    {
+        // Brief: "no debería ser obligatorio... que sea posible registrar
+        // sin esos datos".
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class)
+            ->set('name', '')
+            ->set('email', '')
+            ->set('phone', '555-0000')
+            ->set('country', 'México')
+            ->call('guardar')
+            ->assertHasNoErrors();
+
+        $client = Client::where('phone', '555-0000')->firstOrFail();
+        $this->assertNull($client->name);
+        $this->assertNull($client->email);
+    }
+
+    public function test_it_saves_is_recurrente(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class)
+            ->set('phone', '555')
+            ->set('country', 'México')
+            ->set('isRecurrente', true)
+            ->call('guardar');
+
+        $this->assertTrue(Client::where('phone', '555')->firstOrFail()->is_recurrente);
+    }
+
+    public function test_it_uploads_a_profile_photo(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+        $file = UploadedFile::fake()->image('cliente.jpg');
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class)
+            ->set('phone', '555')
+            ->set('country', 'México')
+            ->set('photo', $file)
+            ->call('guardar');
+
+        $client = Client::where('phone', '555')->firstOrFail();
+        $this->assertNotNull($client->photo_path);
+        Storage::disk('public')->assertExists($client->photo_path);
+    }
+
+    public function test_it_saves_multiple_contacts(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class)
+            ->set('phone', '555')
+            ->set('country', 'México')
+            ->set('contacts.0.name', 'Ana Contacto')
+            ->set('contacts.0.email', 'ana@contacto.com')
+            ->call('agregarContacto')
+            ->set('contacts.1.name', 'Beto Contacto')
+            ->call('guardar');
+
+        $client = Client::where('phone', '555')->firstOrFail();
+        $this->assertCount(2, $client->contacts);
+        $this->assertSame('Ana Contacto', $client->contacts()->orderBy('id')->first()->name);
+    }
+
+    public function test_editing_prefills_existing_contacts(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+        ClientContact::factory()->create(['client_id' => $client->id, 'name' => 'Contacto Existente']);
+
+        Livewire::actingAs($user)
+            ->test(ClienteModal::class, ['clientId' => $client->id])
+            ->assertSet('contacts.0.name', 'Contacto Existente');
     }
 
     public function test_it_rejects_a_duplicate_email_on_create(): void

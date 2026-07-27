@@ -4,6 +4,10 @@ namespace Tests\Feature\Livewire;
 
 use App\Livewire\Tablero\Index;
 use App\Models\Alert;
+use App\Models\BoardColumn;
+use App\Models\Card;
+use App\Models\Client;
+use App\Models\Invoice;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,6 +45,24 @@ class TableroIndexTest extends TestCase
                     && $columnas['Completado']->pluck('id')->contains($completado->id)
                     && ! $columnas->flatten()->pluck('id')->contains($ajeno->id);
             });
+    }
+
+    public function test_shows_the_board_owners_avatar_when_set(): void
+    {
+        $user = User::factory()->create(['avatar_path' => 'avatars/foto.jpg']);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->assertSee('avatars/foto.jpg', false);
+    }
+
+    public function test_falls_back_to_an_initial_when_the_board_owner_has_no_avatar(): void
+    {
+        $user = User::factory()->create(['name' => 'Zoe Diseñadora', 'avatar_path' => null]);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->assertSee('Z');
     }
 
     public function test_a_non_admin_cannot_view_another_users_board(): void
@@ -135,13 +157,34 @@ class TableroIndexTest extends TestCase
         $project->refresh();
         $this->assertSame(100, $project->progress);
         $this->assertFalse($project->in_review);
+        $this->assertNotNull($project->completed_at);
     }
 
-    public function test_a_non_admin_moving_a_card_notifies_every_admin(): void
+    public function test_moving_a_card_out_of_completado_clears_completed_at(): void
     {
+        // El widget "Meta Semanal" del escritorio cuenta por `completed_at`
+        // (ver App\Livewire\Dashboard::metaSemanal) — si una tarjeta se
+        // regresa de Completado, ya no debe seguir contando como completada.
+        $user = User::factory()->create();
+        $project = Project::factory()->create(['progress' => 100, 'in_review' => false, 'completed_at' => now()]);
+        $project->assignedUsers()->attach($user->id);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('moverColumna', $project->id, 'En progreso');
+
+        $this->assertNull($project->fresh()->completed_at);
+    }
+
+    public function test_moving_a_card_no_longer_notifies_admins(): void
+    {
+        // Brief: "que solo lleguen notificaciones al emitirse una factura...
+        // no en cada movimiento o acción realizada" — antes esto notificaba
+        // a todos los admins en cada movimiento; ahora solo queda el
+        // historial de actividad (ver registrarActividad más abajo), sin
+        // generar una Alert.
         $user = User::factory()->create(['name' => 'Empleado Prueba']);
-        $admin1 = User::factory()->create(['role' => 'admin']);
-        $admin2 = User::factory()->create(['role' => 'admin']);
+        User::factory()->create(['role' => 'admin']);
         $project = Project::factory()->create(['name' => 'Proyecto Notificable']);
         $project->assignedUsers()->attach($user->id);
 
@@ -149,17 +192,11 @@ class TableroIndexTest extends TestCase
             ->test(Index::class)
             ->call('moverColumna', $project->id, 'Completado');
 
-        $this->assertDatabaseHas('alerts', [
-            'user_id' => $admin1->id,
-            'related_type' => Project::class,
-            'related_id' => $project->id,
+        $this->assertSame(0, Alert::where('type', 'cambios_solicitados')->count());
+        $this->assertDatabaseHas('project_activity_logs', [
+            'project_id' => $project->id,
+            'description' => 'Movió la tarjeta a "Completado".',
         ]);
-        $this->assertDatabaseHas('alerts', [
-            'user_id' => $admin2->id,
-            'related_type' => Project::class,
-            'related_id' => $project->id,
-        ]);
-        $this->assertStringContainsString('Empleado Prueba', Alert::where('user_id', $admin1->id)->firstOrFail()->body);
     }
 
     public function test_an_admin_moving_a_card_does_not_notify_anyone(): void
@@ -172,11 +209,6 @@ class TableroIndexTest extends TestCase
             ->test(Index::class)
             ->call('moverColumna', $project->id, 'Completado');
 
-        // Project::factory() encadena la creación de un Client, que dispara
-        // su propia alert global ('cliente_nuevo') vía ClientObserver — no
-        // relacionada con moverColumna. Se verifica específicamente que NO
-        // se creó la alert de "movimiento de tarjeta" (tipo
-        // 'cambios_solicitados', ver Tablero\Index::moverColumna()).
         $this->assertSame(0, Alert::where('type', 'cambios_solicitados')->count());
     }
 
@@ -267,5 +299,244 @@ class TableroIndexTest extends TestCase
             ->test(Index::class)
             ->call('crear')
             ->assertForbidden();
+    }
+
+    public function test_board_columnas_only_shows_cards_assigned_to_the_board_owner(): void
+    {
+        $user = User::factory()->create();
+        $columna = BoardColumn::factory()->create();
+
+        $mia = Card::factory()->create(['board_column_id' => $columna->id]);
+        $mia->assignedUsers()->attach($user->id);
+
+        Card::factory()->create(['board_column_id' => $columna->id]); // de otro usuario
+
+        $ids = Livewire::actingAs($user)
+            ->test(Index::class)
+            ->instance()
+            ->boardColumnas()
+            ->first()
+            ->cards
+            ->pluck('id')
+            ->all();
+
+        $this->assertSame([$mia->id], $ids);
+    }
+
+    public function test_mover_tarjeta_suelta_requires_the_card_to_be_assigned_to_the_board_owner(): void
+    {
+        $user = User::factory()->create();
+        $origen = BoardColumn::factory()->create();
+        $destino = BoardColumn::factory()->create();
+        $ajena = Card::factory()->create(['board_column_id' => $origen->id]); // sin asignar a $user
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('moverTarjetaSuelta', $ajena->id, $destino->id);
+
+        $this->assertSame($origen->id, $ajena->fresh()->board_column_id);
+    }
+
+    public function test_crear_tarjeta_suelta_opens_the_card_modal(): void
+    {
+        $user = User::factory()->create();
+        $columna = BoardColumn::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('crearTarjetaSuelta', $columna->id)
+            ->assertSet('showCardModal', true)
+            ->assertSet('preselectedBoardColumnId', $columna->id);
+    }
+
+    public function test_eliminar_tarjeta_soft_deletes_a_standalone_card_assigned_to_the_owner(): void
+    {
+        $user = User::factory()->create();
+        $card = Card::factory()->create();
+        $card->assignedUsers()->attach($user->id);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('confirmarEliminarTarjeta', 'card', $card->id)
+            ->call('eliminarTarjeta');
+
+        $this->assertSoftDeleted('cards', ['id' => $card->id]);
+    }
+
+    public function test_eliminar_tarjeta_ignores_a_standalone_card_not_assigned_to_the_owner(): void
+    {
+        $user = User::factory()->create();
+        $card = Card::factory()->create(); // de otro usuario
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('confirmarEliminarTarjeta', 'card', $card->id)
+            ->call('eliminarTarjeta');
+
+        $this->assertNotSoftDeleted('cards', ['id' => $card->id]);
+    }
+
+    public function test_eliminar_tarjeta_soft_deletes_a_project_assigned_to_the_owner(): void
+    {
+        $user = User::factory()->create();
+        $project = Project::factory()->create();
+        $project->assignedUsers()->attach($user->id);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('confirmarEliminarTarjeta', 'proyecto', $project->id)
+            ->call('eliminarTarjeta');
+
+        $this->assertSoftDeleted('projects', ['id' => $project->id]);
+    }
+
+    public function test_marcar_facturable_adds_a_project_to_the_clients_draft_invoice(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $client = Client::factory()->create();
+        $project = Project::factory()->create(['client_id' => $client->id, 'name' => 'Rediseño de marca', 'estimated_cost' => 300]);
+
+        Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->call('marcarFacturable', 'proyecto', $project->id);
+
+        $invoice = Invoice::where('client_id', $client->id)->where('status', 'borrador')->firstOrFail();
+        $this->assertDatabaseHas('invoice_items', [
+            'invoice_id' => $invoice->id,
+            'description' => 'Rediseño de marca',
+        ]);
+        $this->assertSame(300.0, (float) $invoice->fresh()->total);
+    }
+
+    public function test_marcar_facturable_adds_a_standalone_card_to_the_clients_draft_invoice(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $client = Client::factory()->create();
+        $card = Card::factory()->create(['client_id' => $client->id, 'title' => 'Ajustes de landing']);
+
+        Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->call('marcarFacturable', 'card', $card->id);
+
+        $invoice = Invoice::where('client_id', $client->id)->where('status', 'borrador')->firstOrFail();
+        $this->assertDatabaseHas('invoice_items', [
+            'invoice_id' => $invoice->id,
+            'description' => 'Ajustes de landing',
+        ]);
+    }
+
+    public function test_marcar_facturable_ignores_a_standalone_card_without_a_client(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $card = Card::factory()->create(['client_id' => null]);
+
+        Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->call('marcarFacturable', 'card', $card->id);
+
+        $this->assertDatabaseCount('invoices', 0);
+    }
+
+    public function test_marcar_facturable_aborts_with_403_for_a_non_admin(): void
+    {
+        $user = User::factory()->create();
+        $project = Project::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('marcarFacturable', 'proyecto', $project->id)
+            ->assertForbidden();
+    }
+
+    public function test_archivar_tarjeta_hides_a_completed_project_from_the_active_board(): void
+    {
+        $user = User::factory()->create();
+        $project = Project::factory()->create(['completed_at' => now()]);
+        $project->assignedUsers()->attach($user->id);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('archivarTarjeta', 'proyecto', $project->id);
+
+        $this->assertNotNull($project->fresh()->archived_at);
+    }
+
+    public function test_archivar_tarjeta_ignores_a_project_that_is_not_completed_yet(): void
+    {
+        $user = User::factory()->create();
+        $project = Project::factory()->create(['completed_at' => null]);
+        $project->assignedUsers()->attach($user->id);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('archivarTarjeta', 'proyecto', $project->id);
+
+        $this->assertNull($project->fresh()->archived_at);
+    }
+
+    public function test_archivar_tarjeta_archives_a_completed_standalone_card(): void
+    {
+        $user = User::factory()->create();
+        $card = Card::factory()->create(['completed_at' => now()]);
+        $card->assignedUsers()->attach($user->id);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('archivarTarjeta', 'card', $card->id);
+
+        $this->assertNotNull($card->fresh()->archived_at);
+    }
+
+    public function test_archived_projects_are_excluded_from_the_active_board(): void
+    {
+        $user = User::factory()->create();
+        $activo = Project::factory()->create();
+        $activo->assignedUsers()->attach($user->id);
+        $archivado = Project::factory()->create(['completed_at' => now(), 'archived_at' => now()]);
+        $archivado->assignedUsers()->attach($user->id);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->assertViewHas('columnas', function ($columnas) use ($activo, $archivado) {
+                $ids = $columnas->flatten()->pluck('id')->all();
+
+                return in_array($activo->id, $ids, true) && ! in_array($archivado->id, $ids, true);
+            });
+    }
+
+    public function test_archived_standalone_cards_are_excluded_from_the_active_board(): void
+    {
+        $user = User::factory()->create();
+        $columna = BoardColumn::factory()->create();
+        $activa = Card::factory()->create(['board_column_id' => $columna->id]);
+        $activa->assignedUsers()->attach($user->id);
+        $archivada = Card::factory()->create(['board_column_id' => $columna->id, 'completed_at' => now(), 'archived_at' => now()]);
+        $archivada->assignedUsers()->attach($user->id);
+
+        $ids = Livewire::actingAs($user)
+            ->test(Index::class)
+            ->instance()
+            ->boardColumnas()
+            ->first()
+            ->cards
+            ->pluck('id')
+            ->all();
+
+        $this->assertContains($activa->id, $ids);
+        $this->assertNotContains($archivada->id, $ids);
+    }
+
+    public function test_marcar_facturable_reuses_the_same_draft_invoice_for_a_second_card(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $client = Client::factory()->create();
+        $project = Project::factory()->create(['client_id' => $client->id]);
+        $card = Card::factory()->create(['client_id' => $client->id]);
+
+        $component = Livewire::actingAs($admin)->test(Index::class);
+        $component->call('marcarFacturable', 'proyecto', $project->id);
+        $component->call('marcarFacturable', 'card', $card->id);
+
+        $this->assertSame(1, Invoice::where('client_id', $client->id)->where('status', 'borrador')->count());
     }
 }

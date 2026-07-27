@@ -18,7 +18,7 @@ class FinanzasReportePdfControllerTest extends TestCase
 
     public function test_it_returns_a_valid_pdf_with_invoice_data(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
         Invoice::factory()->create(['status' => 'pagada', 'total' => 500]);
 
         $response = $this->actingAs($user)->get(route('facturas.reporte.pdf'));

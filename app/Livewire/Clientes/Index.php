@@ -65,8 +65,29 @@ class Index extends Component
         return [
             ['value' => 'todos', 'label' => 'Todos'],
             ['value' => 'activo', 'label' => 'Activo'],
-            ['value' => 'con_deuda', 'label' => 'Con Deuda'],
+            ['value' => 'con_deuda', 'label' => 'Con deuda'],
             ['value' => 'inactivo', 'label' => 'Inactivo'],
+            ['value' => 'recurrente', 'label' => 'Recurrentes'],
+        ];
+    }
+
+    /**
+     * Total de clientes para cada chip (brief: "que aparezca un total de
+     * clientes activos, si hay clientes con deuda o inactivos, igualmente
+     * debe aparecer el total") — independiente de `$search`/`$filtro`
+     * actuales, para que el número no cambie según qué chip esté
+     * seleccionado.
+     *
+     * @return array<string, int>
+     */
+    public function conteos(): array
+    {
+        return [
+            'todos' => Client::count(),
+            'activo' => Client::where('status', 'activo')->count(),
+            'con_deuda' => Client::where('status', 'con_deuda')->count(),
+            'inactivo' => Client::where('status', 'inactivo')->count(),
+            'recurrente' => Client::where('is_recurrente', true)->count(),
         ];
     }
 
@@ -153,6 +174,7 @@ class Index extends Component
         match ($this->filtro) {
             'activo', 'con_deuda', 'inactivo' => $query->where('status', $this->filtro),
             'vip' => $query->where('is_vip', true),
+            'recurrente' => $query->where('is_recurrente', true),
             'nuevos' => $query->where('created_at', '>=', now()->subDays(90)),
             default => null,
         };
@@ -177,6 +199,7 @@ class Index extends Component
 
         return view('livewire.clientes.index', [
             'clients' => $clients,
+            'conteos' => $this->conteos(),
         ]);
     }
 }

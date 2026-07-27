@@ -175,6 +175,36 @@ class TarjetaModalTest extends TestCase
         $this->assertTrue($project->labels()->where('labels.id', $label->id)->exists());
     }
 
+    public function test_crear_etiqueta_can_use_a_free_hex_color(): void
+    {
+        $user = User::factory()->create();
+        $project = Project::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(TarjetaModal::class, ['projectId' => $project->id])
+            ->set('nuevaEtiquetaNombre', 'Prioridad')
+            ->set('nuevaEtiquetaHex', '#ff5733')
+            ->call('crearEtiqueta');
+
+        $label = Label::where('name', 'Prioridad')->firstOrFail();
+        $this->assertSame('#ff5733', $label->hex_color);
+        $this->assertSame('', $label->chipClasses());
+        $this->assertStringContainsString('#ff5733', $label->chipStyle());
+    }
+
+    public function test_crear_etiqueta_rejects_an_invalid_hex_color(): void
+    {
+        $user = User::factory()->create();
+        $project = Project::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(TarjetaModal::class, ['projectId' => $project->id])
+            ->set('nuevaEtiquetaNombre', 'Prioridad')
+            ->set('nuevaEtiquetaHex', 'no-es-un-hex')
+            ->call('crearEtiqueta')
+            ->assertHasErrors(['nuevaEtiquetaHex' => 'regex']);
+    }
+
     public function test_subir_archivo_stores_it_and_creates_an_attachment(): void
     {
         Storage::fake('local');

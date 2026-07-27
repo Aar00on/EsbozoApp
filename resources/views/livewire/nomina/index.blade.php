@@ -13,10 +13,17 @@
 <div class="space-y-6">
     {{-- Nómina ya no es una pestaña hermana de Finanzas — se llega aquí
          desde Finanzas → Egresos → "Ver nómina completa". --}}
-    <a href="{{ route('facturas.index', ['tab' => 'egresos']) }}" class="inline-flex items-center gap-2 text-sm font-semibold text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
-        <x-icon name="chevron-right" class="h-4 w-4 rotate-180" />
-        Volver a Finanzas
-    </a>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <a href="{{ route('facturas.index', ['tab' => 'egresos']) }}" class="inline-flex items-center gap-2 text-sm font-semibold text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+            <x-icon name="chevron-right" class="h-4 w-4 rotate-180" />
+            Volver a Finanzas
+        </a>
+
+        <button type="button" wire:click="toggleMontosOcultos" class="inline-flex items-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700/50">
+            <x-icon :name="$montosOcultos ? 'eye-off' : 'eye'" class="h-4 w-4" />
+            {{ $montosOcultos ? 'Mostrar montos' : 'Ocultar montos' }}
+        </button>
+    </div>
 
     @if ($flashMessage)
         <div
@@ -35,7 +42,7 @@
                 <x-icon name="wallet" class="h-5 w-5" />
             </span>
             <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Nómina mensual estimada</p>
-            <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">${{ number_format($nominaMensualEstimada, 2) }}</p>
+            <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara('$'.number_format($nominaMensualEstimada, 2)) }}</p>
             <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Suma de salarios de empleados activos</p>
         </div>
 
@@ -44,7 +51,7 @@
                 <x-icon name="wallet" class="h-5 w-5" />
             </span>
             <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Pagado este mes</p>
-            <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">${{ number_format($pagadoEsteMes, 2) }}</p>
+            <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara('$'.number_format($pagadoEsteMes, 2)) }}</p>
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-6">
@@ -52,7 +59,7 @@
                 <x-icon name="wallet" class="h-5 w-5" />
             </span>
             <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Pagado histórico</p>
-            <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">${{ number_format($pagadoHistorico, 2) }}</p>
+            <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara('$'.number_format($pagadoHistorico, 2)) }}</p>
         </div>
     </div>
 
@@ -80,17 +87,21 @@
                             <td class="px-6 py-4 text-gray-500 dark:text-gray-400">{{ $empleado->role === 'admin' ? 'Administrador' : 'Empleado' }}</td>
                             <td class="px-6 py-4 text-gray-500 dark:text-gray-400 capitalize">{{ $empleado->status }}</td>
                             <td class="px-6 py-4">
-                                <div class="relative w-32">
-                                    <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">$</span>
-                                    <input
-                                        type="number"
-                                        step="0.01"
-                                        min="0"
-                                        value="{{ $empleado->salary }}"
-                                        x-on:change="$wire.actualizarSalario({{ $empleado->id }}, $event.target.value)"
-                                        class="w-full rounded-xl border-gray-200 pl-6 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:focus:border-primary-500 dark:focus:ring-primary-500"
-                                    >
-                                </div>
+                                @if ($montosOcultos)
+                                    <span class="text-gray-900 dark:text-gray-100">••••••</span>
+                                @else
+                                    <div class="relative w-32">
+                                        <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">$</span>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            value="{{ $empleado->salary }}"
+                                            x-on:change="$wire.actualizarSalario({{ $empleado->id }}, $event.target.value)"
+                                            class="w-full rounded-xl border-gray-200 pl-6 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                                        >
+                                    </div>
+                                @endif
                             </td>
                             <td class="px-6 py-4">
                                 <div class="flex items-center justify-end">
@@ -109,8 +120,29 @@
 
     {{-- Historial de pagos --}}
     <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 overflow-hidden">
-        <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
+        <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <h2 class="text-base font-bold text-gray-900 dark:text-gray-100">Historial de pagos</h2>
+
+            <div class="flex items-center gap-2">
+                <select wire:model.live="anioFiltro" class="rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:focus:border-primary-500 dark:focus:ring-primary-500">
+                    <option value="">Todos los años</option>
+                    @foreach ($this->aniosDisponibles() as $anio)
+                        <option value="{{ $anio }}">{{ $anio }}</option>
+                    @endforeach
+                </select>
+                <select wire:model.live="mesFiltro" class="rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:focus:border-primary-500 dark:focus:ring-primary-500">
+                    <option value="">Todos los meses</option>
+                    @foreach ($this->mesesDisponibles() as $numero => $nombre)
+                        <option value="{{ $numero }}">{{ $nombre }}</option>
+                    @endforeach
+                </select>
+                @if ($anioFiltro !== '' || $mesFiltro !== '')
+                    <button type="button" wire:click="limpiarFiltros" class="inline-flex items-center gap-1 rounded-full border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700/50">
+                        <x-icon name="x" class="h-3.5 w-3.5" />
+                        Limpiar
+                    </button>
+                @endif
+            </div>
         </div>
 
         <div class="-mx-0 overflow-x-auto">
@@ -130,7 +162,7 @@
                             <td class="px-6 py-4 font-semibold text-gray-900 dark:text-gray-100">{{ $pago->user->name }}</td>
                             <td class="px-6 py-4 text-gray-500 dark:text-gray-400">{{ $pago->concept }}</td>
                             <td class="px-6 py-4 text-gray-500 dark:text-gray-400">{{ $pago->payment_date->format('d M Y') }}</td>
-                            <td class="px-6 py-4 font-semibold text-gray-900 dark:text-gray-100">${{ number_format((float) $pago->amount, 2) }}</td>
+                            <td class="px-6 py-4 font-semibold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara('$'.number_format((float) $pago->amount, 2)) }}</td>
                             <td class="px-6 py-4">
                                 <div class="flex items-center justify-end gap-1">
                                     <a href="{{ route('nomina.pagos.pdf', $pago) }}" class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-50 hover:text-gray-700 dark:hover:bg-gray-700/50 dark:hover:text-gray-200" aria-label="Descargar comprobante PDF">

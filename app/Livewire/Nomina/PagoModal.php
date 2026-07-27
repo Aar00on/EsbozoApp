@@ -52,7 +52,7 @@ class PagoModal extends Component
      */
     public function empleados(): Collection
     {
-        return User::orderBy('name')->get(['id', 'name']);
+        return User::where('is_bot', false)->orderBy('name')->get(['id', 'name']);
     }
 
     /**

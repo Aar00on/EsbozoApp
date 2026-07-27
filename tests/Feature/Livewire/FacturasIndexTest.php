@@ -65,9 +65,114 @@ class FacturasIndexTest extends TestCase
             ->test(Index::class)
             ->set('estado', 'pagada')
             ->set('search', 'algo')
+            ->set('orden', 'monto')
+            ->set('anioFiltro', '2025')
+            ->set('mesFiltro', '3')
             ->call('limpiarFiltros')
             ->assertSet('estado', '')
-            ->assertSet('search', '');
+            ->assertSet('search', '')
+            ->assertSet('orden', 'id')
+            ->assertSet('anioFiltro', '')
+            ->assertSet('mesFiltro', '');
+    }
+
+    public function test_orders_by_id_desc_by_default(): void
+    {
+        $user = User::factory()->create();
+        $primera = Invoice::factory()->create();
+        $segunda = Invoice::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->assertViewHas('invoices', fn ($invoices) => $invoices->pluck('id')->all() === [$segunda->id, $primera->id]);
+    }
+
+    public function test_can_order_by_monto(): void
+    {
+        $user = User::factory()->create();
+        $barata = Invoice::factory()->create(['total' => 50]);
+        $cara = Invoice::factory()->create(['total' => 500]);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->set('orden', 'monto')
+            ->assertViewHas('invoices', fn ($invoices) => $invoices->pluck('id')->all() === [$cara->id, $barata->id]);
+    }
+
+    public function test_can_order_by_cliente(): void
+    {
+        $user = User::factory()->create();
+        $zeta = Invoice::factory()->create(['client_id' => Client::factory()->create(['name' => 'Zeta Corp'])]);
+        $alfa = Invoice::factory()->create(['client_id' => Client::factory()->create(['name' => 'Alfa Corp'])]);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->set('orden', 'cliente')
+            ->assertViewHas('invoices', fn ($invoices) => $invoices->pluck('id')->all() === [$alfa->id, $zeta->id]);
+    }
+
+    public function test_filters_by_anio_and_mes(): void
+    {
+        $user = User::factory()->create();
+        $deJulio2026 = Invoice::factory()->create(['issue_date' => '2026-07-15']);
+        Invoice::factory()->create(['issue_date' => '2026-08-15']);
+        Invoice::factory()->create(['issue_date' => '2025-07-15']);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->set('anioFiltro', '2026')
+            ->set('mesFiltro', '7')
+            ->assertViewHas('invoices', fn ($invoices) => $invoices->pluck('id')->all() === [$deJulio2026->id]);
+    }
+
+    public function test_emitir_borrador_moves_it_to_pendiente(): void
+    {
+        $user = User::factory()->create();
+        $invoice = Invoice::factory()->create(['status' => 'borrador']);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('emitirBorrador', $invoice->id);
+
+        $this->assertSame('pendiente', $invoice->fresh()->status);
+    }
+
+    public function test_emitir_borrador_does_nothing_to_a_non_draft_invoice(): void
+    {
+        $user = User::factory()->create();
+        $invoice = Invoice::factory()->pagada()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('emitirBorrador', $invoice->id);
+
+        $this->assertSame('pagada', $invoice->fresh()->status);
+    }
+
+    public function test_toggle_montos_ocultos_masks_ingresos_totales(): void
+    {
+        $user = User::factory()->create();
+        $invoice = Invoice::factory()->pagada()->create();
+        $invoice->items()->create(['description' => 'x', 'quantity' => 1, 'unit_price' => 500]);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->assertSee('500.00')
+            ->call('toggleMontosOcultos')
+            ->assertDontSee('500.00')
+            ->assertSee('••••••');
+    }
+
+    public function test_anios_disponibles_lists_distinct_years_with_invoices(): void
+    {
+        $user = User::factory()->create();
+        Invoice::factory()->create(['issue_date' => '2026-01-10']);
+        Invoice::factory()->create(['issue_date' => '2025-05-10']);
+        Invoice::factory()->create(['issue_date' => '2025-11-10']);
+
+        $component = Livewire::actingAs($user)->test(Index::class);
+
+        $this->assertSame([2026, 2025], $component->instance()->aniosDisponibles());
     }
 
     public function test_eliminar_hace_soft_delete_real(): void
@@ -191,6 +296,25 @@ class FacturasIndexTest extends TestCase
             ->assertViewHas('ingresosTotales', 500.0);
     }
 
+    public function test_ingresos_del_mes_usa_la_fecha_de_emision_no_la_de_actualizacion(): void
+    {
+        // Regresión: una factura de un mes ANTERIOR marcada pagada HOY (p. ej.
+        // al cargar facturas atrasadas) no debe contar como ingreso del mes en
+        // curso solo porque su `updated_at` quedó en hoy.
+        $user = User::factory()->create();
+
+        $delMesPasado = Invoice::factory()->pagada()->create(['issue_date' => now()->subMonths(2)]);
+        $delMesPasado->items()->create(['description' => 'x', 'quantity' => 1, 'unit_price' => 900]);
+
+        $delMesActual = Invoice::factory()->pagada()->create(['issue_date' => now()]);
+        $delMesActual->items()->create(['description' => 'x', 'quantity' => 1, 'unit_price' => 100]);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->assertViewHas('ingresosDelMes', 100.0)
+            ->assertViewHas('ingresosTotales', 1000.0);
+    }
+
     public function test_la_tarjeta_de_egresos_suma_solo_el_mes_actual(): void
     {
         $user = User::factory()->create();
@@ -200,6 +324,22 @@ class FacturasIndexTest extends TestCase
         Livewire::actingAs($user)
             ->test(Index::class)
             ->assertViewHas('egresosDelMes', 100.0);
+    }
+
+    public function test_el_historico_de_egresos_lista_todos_los_meses_no_solo_el_actual(): void
+    {
+        $user = User::factory()->create();
+        $delMesPasado = Expense::factory()->create(['date' => now()->subMonths(3), 'concept' => 'Gasto viejo']);
+        $deEsteMes = Expense::factory()->create(['date' => now(), 'concept' => 'Gasto nuevo']);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('verEgresos')
+            ->assertViewHas('expenses', function ($expenses) use ($delMesPasado, $deEsteMes) {
+                $ids = $expenses->pluck('id')->all();
+
+                return in_array($delMesPasado->id, $ids, true) && in_array($deEsteMes->id, $ids, true);
+            });
     }
 
     public function test_egreso_mini_crud_crear_editar_eliminar(): void
@@ -232,7 +372,7 @@ class FacturasIndexTest extends TestCase
 
     public function test_descargar_pdf_devuelve_un_pdf_valido(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
         $invoice = Invoice::factory()->create();
         $invoice->items()->create(['description' => 'Servicio', 'quantity' => 1, 'unit_price' => 100]);
 

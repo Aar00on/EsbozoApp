@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['name', 'email', 'phone', 'country', 'type', 'status', 'manual_status', 'is_vip', 'notes'])]
+#[Fillable(['name', 'email', 'phone', 'country', 'address', 'city', 'type', 'status', 'manual_status', 'is_vip', 'is_recurrente', 'photo_path', 'notes'])]
 class Client extends Model
 {
     /** @use HasFactory<ClientFactory> */
@@ -23,6 +23,7 @@ class Client extends Model
     {
         return [
             'is_vip' => 'boolean',
+            'is_recurrente' => 'boolean',
         ];
     }
 
@@ -43,6 +44,27 @@ class Client extends Model
     }
 
     /**
+     * Personas de contacto del proyecto (brief: "la persona con la que nos
+     * comunicaremos para el proyecto... agregar más de uno").
+     *
+     * @return HasMany<ClientContact, $this>
+     */
+    public function contacts(): HasMany
+    {
+        return $this->hasMany(ClientContact::class);
+    }
+
+    /**
+     * Contratos del cliente (admin-only, ver `App\Livewire\Contratos\Index`).
+     *
+     * @return HasMany<ClientContract, $this>
+     */
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(ClientContract::class)->latest();
+    }
+
+    /**
      * Cantidad de proyectos del cliente (derivado, no es columna).
      */
     protected function projectsCount(): Attribute
@@ -53,12 +75,15 @@ class Client extends Model
     }
 
     /**
-     * Suma de facturas no anuladas del cliente (derivado, no es columna).
+     * Suma de facturas no anuladas ni en borrador del cliente (derivado, no
+     * es columna) — 'borrador' excluida a propósito: todavía no se emitió
+     * (ver `App\Models\Invoice::borradorDelMes()`), no debe inflar este
+     * total hasta que el admin la revise y la emita.
      */
     protected function totalFacturado(): Attribute
     {
         return Attribute::make(
-            get: fn (): float => (float) $this->invoices()->where('status', '!=', 'anulada')->sum('total'),
+            get: fn (): float => (float) $this->invoices()->whereNotIn('status', ['anulada', 'borrador'])->sum('total'),
         );
     }
 

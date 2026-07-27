@@ -19,7 +19,7 @@ class ReportesPdfControllerTest extends TestCase
 
     public function test_it_returns_a_valid_pdf_with_reportes_data(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
         $client = Client::factory()->create(['name' => 'Cliente Rentable']);
         Invoice::factory()->create(['client_id' => $client->id, 'status' => 'pagada', 'total' => 500]);
 
@@ -32,7 +32,7 @@ class ReportesPdfControllerTest extends TestCase
 
     public function test_it_works_with_no_data_at_all(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         $response = $this->actingAs($user)->get(route('reportes.pdf'));
 

@@ -43,7 +43,7 @@ class Badge extends Component
         // Clientes (Client::status, columna enum cruda). Azul muestreado del
         // mockup Modulo de clientes/Clientes.png ("Activo" no es verde ahí).
         'activo' => ['label' => 'Activo', 'classes' => 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300'],
-        'con_deuda' => ['label' => 'Con Deuda', 'classes' => 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300'],
+        'con_deuda' => ['label' => 'Con deuda', 'classes' => 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300'],
         'inactivo' => ['label' => 'Inactivo', 'classes' => 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300'],
 
         // Facturas (Invoice::status, columna enum cruda).
@@ -51,6 +51,9 @@ class Badge extends Component
         'pendiente' => ['label' => 'Pendiente', 'classes' => 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300'],
         'vencida' => ['label' => 'Vencido', 'classes' => 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300'],
         'anulada' => ['label' => 'Anulada', 'classes' => 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300'],
+        // Factura BORRADOR (brief: botón "Facturable" de una tarjeta, ver
+        // App\Models\Invoice::borradorDelMes()) — todavía no se emitió.
+        'borrador' => ['label' => 'Borrador', 'classes' => 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300'],
 
         // Cuentas (Fase 6a): User::role y User::status (este último
         // reutiliza 'activo'/'inactivo' ya definidos arriba para Client —

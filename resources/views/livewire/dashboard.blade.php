@@ -33,8 +33,12 @@
     </x-slot>
 
     <div class="space-y-6">
-        {{-- Tarjetas de métricas --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {{--
+            Tarjetas de métricas — "Pagos pendientes"/"Ingresos mensuales" son
+            admin-only (brief: "los usuarios no deben tener acceso a
+            finanzas"), así que un empleado ve solo 2 tarjetas.
+        --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 {{ auth()->user()->role === 'admin' ? 'lg:grid-cols-4' : '' }} gap-5">
             <x-metric-card
                 icon="users"
                 icon-class="bg-orange-50 text-orange-500 dark:bg-orange-500/15 dark:text-orange-300"
@@ -48,19 +52,21 @@
                 label="Proyectos activos"
                 :value="number_format($proyectosActivosCount)"
             />
-            <x-metric-card
-                icon="wallet"
-                icon-class="bg-purple-50 text-purple-500 dark:bg-purple-500/15 dark:text-purple-300"
-                label="Pagos pendientes"
-                :value="'$'.number_format($pagosPendientes)"
-            />
-            <x-metric-card
-                icon="chart"
-                icon-class="bg-emerald-50 text-emerald-500 dark:bg-emerald-500/15 dark:text-emerald-300"
-                label="Ingresos mensuales"
-                :value="'$'.number_format($ingresosMensuales)"
-                :variacion="$ingresosVariacion"
-            />
+            @if (auth()->user()->role === 'admin')
+                <x-metric-card
+                    icon="wallet"
+                    icon-class="bg-purple-50 text-purple-500 dark:bg-purple-500/15 dark:text-purple-300"
+                    label="Pagos pendientes"
+                    :value="'$'.number_format($pagosPendientes)"
+                />
+                <x-metric-card
+                    icon="chart"
+                    icon-class="bg-emerald-50 text-emerald-500 dark:bg-emerald-500/15 dark:text-emerald-300"
+                    label="Ingresos mensuales"
+                    :value="'$'.number_format($ingresosMensuales)"
+                    :variacion="$ingresosVariacion"
+                />
+            @endif
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -158,7 +164,13 @@
             </div>
 
             <div class="space-y-6">
-                {{-- Facturas recientes: últimas cobradas / pendientes por cobrar --}}
+                {{--
+                    Facturas recientes: últimas cobradas / pendientes por
+                    cobrar — admin-only (brief: "los usuarios no deben tener
+                    acceso a finanzas ni a ver las facturas cobradas ni
+                    pendientes por cobrar").
+                --}}
+                @if (auth()->user()->role === 'admin')
                 <div class="bg-white rounded-2xl shadow-sm p-6 dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
                     <h2 class="mb-4 text-lg font-bold text-gray-900 dark:text-gray-100">Facturas recientes</h2>
 
@@ -209,13 +221,14 @@
                         + Factura
                     </a>
                 </div>
+                @endif
 
                 {{-- Meta semanal --}}
                 <div class="rounded-2xl bg-primary-500 p-6 text-white">
                     <h2 class="text-lg font-bold">Meta semanal</h2>
                     <p class="mt-1 text-sm text-white/90">
                         @if ($metaSemanal['goal'] > 0)
-                            Estás al {{ $metaSemanal['percent'] }}% de tu objetivo.
+                            {{ $metaSemanal['total'] }} de {{ $metaSemanal['goal'] }} {{ Str::plural('tarea', $metaSemanal['goal']) }} completadas esta semana (lun–vie) — {{ $metaSemanal['percent'] }}% de tu objetivo.
                         @else
                             Configura una meta semanal para ver tu avance.
                         @endif

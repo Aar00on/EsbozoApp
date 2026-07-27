@@ -26,16 +26,23 @@
     {{-- Ingresos / Egresos / Reportes — Reportes es un link a su propia
          página (gráficas Chart.js independientes); Ingresos/Egresos son
          estados del mismo componente ($tab), ver docblock de la clase. --}}
-    <div class="flex items-center gap-1 rounded-full bg-gray-100 dark:bg-gray-700/50 p-1 text-sm font-semibold w-fit">
-        <button type="button" wire:click="verIngresos" class="rounded-full px-4 py-1.5 transition {{ $tab === 'ingresos' ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200' }}">
-            Ingresos
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-1 rounded-full bg-gray-100 dark:bg-gray-700/50 p-1 text-sm font-semibold w-fit">
+            <button type="button" wire:click="verIngresos" class="rounded-full px-4 py-1.5 transition {{ $tab === 'ingresos' ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200' }}">
+                Ingresos
+            </button>
+            <button type="button" wire:click="verEgresos" class="rounded-full px-4 py-1.5 transition {{ $tab === 'egresos' ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200' }}">
+                Egresos
+            </button>
+            <a href="{{ route('reportes.index') }}" class="rounded-full px-4 py-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+                Balance
+            </a>
+        </div>
+
+        <button type="button" wire:click="toggleMontosOcultos" class="inline-flex items-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700/50">
+            <x-icon :name="$montosOcultos ? 'eye-off' : 'eye'" class="h-4 w-4" />
+            {{ $montosOcultos ? 'Mostrar montos' : 'Ocultar montos' }}
         </button>
-        <button type="button" wire:click="verEgresos" class="rounded-full px-4 py-1.5 transition {{ $tab === 'egresos' ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200' }}">
-            Egresos
-        </button>
-        <a href="{{ route('reportes.index') }}" class="rounded-full px-4 py-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
-            Balance
-        </a>
     </div>
 
     @if ($flashMessage)
@@ -92,11 +99,11 @@
             </span>
         </div>
         <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Ingresos totales</p>
-        <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $this->formatearMonto($ingresosTotales) }}</p>
+        <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara($this->formatearMonto($ingresosTotales)) }}</p>
         <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Actualizado {{ $ingresosActualizadoHace }}</p>
         <div class="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-3">
             <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Ingresos del mes</span>
-            <span class="text-sm font-bold text-gray-900 dark:text-gray-100">{{ $this->formatearMonto($ingresosDelMes) }}</span>
+            <span class="text-sm font-bold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara($this->formatearMonto($ingresosDelMes)) }}</span>
         </div>
     </div>
 
@@ -129,6 +136,37 @@
                     <span class="text-gray-400 dark:text-gray-500">–</span>
                     <input type="date" wire:model.live="fechaHasta" aria-label="Fecha hasta" class="w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
                 </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Ordenar por</label>
+                <select wire:model.live="orden" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
+                    <option value="id">Factura ID</option>
+                    <option value="cliente">Cliente</option>
+                    <option value="fecha">Fecha</option>
+                    <option value="estado">Estado</option>
+                    <option value="monto">Monto</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Año</label>
+                <select wire:model.live="anioFiltro" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
+                    <option value="">Todos los años</option>
+                    @foreach ($this->aniosDisponibles() as $anio)
+                        <option value="{{ $anio }}">{{ $anio }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Mes</label>
+                <select wire:model.live="mesFiltro" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
+                    <option value="">Todos los meses</option>
+                    @foreach ($this->mesesDisponibles() as $numero => $nombre)
+                        <option value="{{ $numero }}">{{ $nombre }}</option>
+                    @endforeach
+                </select>
             </div>
         </div>
 
@@ -181,9 +219,20 @@
                             </td>
                             <td class="px-6 py-4 text-gray-500 dark:text-gray-400">{{ $invoice->issue_date->format('d M Y') }}</td>
                             <td class="px-6 py-4"><x-badge :status="$invoice->status" /></td>
-                            <td class="px-6 py-4 font-semibold text-gray-900 dark:text-gray-100">{{ $this->formatearMonto((float) $invoice->total) }}</td>
+                            <td class="px-6 py-4 font-semibold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara($this->formatearMonto((float) $invoice->total)) }}</td>
                             <td class="px-6 py-4">
                                 <div class="flex items-center justify-end gap-1">
+                                    @if ($invoice->status === 'borrador')
+                                        <button
+                                            type="button"
+                                            wire:click="emitirBorrador({{ $invoice->id }})"
+                                            wire:confirm="¿Emitir la factura #{{ $invoice->code }}? Revísala antes de emitirla."
+                                            class="rounded-lg p-1.5 text-gray-400 hover:bg-violet-50 hover:text-violet-600 dark:hover:bg-violet-500/15 dark:hover:text-violet-400"
+                                            aria-label="Emitir factura"
+                                        >
+                                            <x-icon name="arrow-up" class="h-4 w-4" />
+                                        </button>
+                                    @endif
                                     @if (in_array($invoice->status, ['pendiente', 'vencida', 'en_progreso'], true))
                                         <button
                                             type="button"
@@ -296,11 +345,11 @@
                 </button>
             </div>
             <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Gastos del mes</p>
-            <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">${{ number_format($egresosDelMes, 2) }}</p>
+            <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara('$'.number_format($egresosDelMes, 2)) }}</p>
             <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Proyectado para fin de mes</p>
             <div class="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-3">
                 <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Gastos totales</span>
-                <span class="text-sm font-bold text-gray-900 dark:text-gray-100">${{ number_format($egresosTotales, 2) }}</span>
+                <span class="text-sm font-bold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara('$'.number_format($egresosTotales, 2)) }}</span>
             </div>
 
             @if ($egresosRecientes->isNotEmpty())
@@ -309,7 +358,7 @@
                         <div wire:key="expense-row-{{ $expense->id }}" class="flex items-center justify-between gap-2 py-1.5 text-sm">
                             <span class="truncate text-gray-600 dark:text-gray-300">{{ $expense->concept }} · {{ $expense->date->format('d M') }}</span>
                             <span class="flex shrink-0 items-center gap-2">
-                                <span class="font-semibold text-gray-900 dark:text-gray-100">${{ number_format((float) $expense->amount, 2) }}</span>
+                                <span class="font-semibold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara('$'.number_format((float) $expense->amount, 2)) }}</span>
                                 <button type="button" wire:click="editarEgreso({{ $expense->id }})" class="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" aria-label="Editar egreso">
                                     <x-icon name="pencil" class="h-3.5 w-3.5" />
                                 </button>
@@ -339,11 +388,62 @@
                     </a>
                 </div>
                 <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Nómina mensual estimada</p>
-                <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">${{ number_format($nominaMensualEstimada, 2) }}</p>
+                <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara('$'.number_format($nominaMensualEstimada, 2)) }}</p>
                 <div class="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-3">
                     <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Pagado este mes</span>
-                    <span class="text-sm font-bold text-gray-900 dark:text-gray-100">${{ number_format($nominaPagadaEsteMes, 2) }}</span>
+                    <span class="text-sm font-bold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara('$'.number_format($nominaPagadaEsteMes, 2)) }}</span>
                 </div>
+            </div>
+        @endif
+    </div>
+
+    {{--
+        Histórico completo de egresos (todos los meses, no solo el actual —
+        ver App\Livewire\Facturas\Index::render()). Paginación con nombre
+        propio (`egresosPage`) para no chocar con la de la tabla de facturas.
+    --}}
+    <div class="mt-6 bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
+            <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100">Histórico de egresos</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                        <th class="px-6 py-3">Concepto</th>
+                        <th class="px-6 py-3">Fecha</th>
+                        <th class="px-6 py-3">Monto</th>
+                        <th class="px-6 py-3"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
+                    @forelse ($expenses as $expense)
+                        <tr wire:key="expense-historico-{{ $expense->id }}">
+                            <td class="px-6 py-3 text-gray-700 dark:text-gray-200">{{ $expense->concept }}</td>
+                            <td class="px-6 py-3 text-gray-500 dark:text-gray-400">{{ $expense->date->format('d M Y') }}</td>
+                            <td class="px-6 py-3 font-semibold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara('$'.number_format((float) $expense->amount, 2)) }}</td>
+                            <td class="px-6 py-3">
+                                <div class="flex items-center justify-end gap-2">
+                                    <button type="button" wire:click="editarEgreso({{ $expense->id }})" class="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" aria-label="Editar egreso">
+                                        <x-icon name="pencil" class="h-4 w-4" />
+                                    </button>
+                                    <button type="button" wire:click="confirmarEliminarEgreso({{ $expense->id }})" class="text-gray-400 hover:text-red-600 dark:hover:text-red-400" aria-label="Eliminar egreso">
+                                        <x-icon name="trash" class="h-4 w-4" />
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="px-6 py-8 text-center text-sm text-gray-400">Sin egresos registrados todavía.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if ($expenses->hasPages())
+            <div class="px-6 py-4 border-t border-gray-100 dark:border-gray-700">
+                {{ $expenses->links() }}
             </div>
         @endif
     </div>

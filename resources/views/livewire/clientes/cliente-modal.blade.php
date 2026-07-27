@@ -76,6 +76,28 @@
                     @endif
                 </div>
 
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Dirección</label>
+                    <input
+                        type="text"
+                        wire:model="address"
+                        placeholder="Calle 123 #45-67"
+                        class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                    >
+                    @error('address') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Ciudad</label>
+                    <input
+                        type="text"
+                        wire:model="city"
+                        placeholder="Bogotá"
+                        class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                    >
+                    @error('city') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                </div>
+
                 @if ($clientId)
                     <div>
                         <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Estado del cliente</label>
@@ -83,7 +105,6 @@
                             <option value="activo">Activo</option>
                             <option value="inactivo">Inactivo</option>
                         </select>
-                        <p class="mt-1 text-xs text-gray-400">"Con Deuda" no es seleccionable: lo asigna el sistema automáticamente.</p>
                         @error('estado') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                     </div>
                 @endif
@@ -99,16 +120,81 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-between rounded-2xl border border-gray-100 px-4 py-3 dark:border-gray-700">
-                <div>
-                    <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">Cliente VIP</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Márcalo si este cliente tiene prioridad o beneficios especiales.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="flex items-center justify-between rounded-2xl border border-gray-100 px-4 py-3 dark:border-gray-700">
+                    <div>
+                        <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">Cliente VIP</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">Márcalo si este cliente tiene prioridad o beneficios especiales.</p>
+                    </div>
+                    <label class="relative inline-flex cursor-pointer items-center shrink-0">
+                        <input type="checkbox" wire:model="isVip" class="peer sr-only">
+                        <div class="h-6 w-11 rounded-full bg-gray-200 transition peer-checked:bg-primary-500 dark:bg-gray-700"></div>
+                        <div class="absolute left-1 h-4 w-4 rounded-full bg-white transition peer-checked:translate-x-5"></div>
+                    </label>
                 </div>
-                <label class="relative inline-flex cursor-pointer items-center">
-                    <input type="checkbox" wire:model="isVip" class="peer sr-only">
-                    <div class="h-6 w-11 rounded-full bg-gray-200 transition peer-checked:bg-primary-500 dark:bg-gray-700"></div>
-                    <div class="absolute left-1 h-4 w-4 rounded-full bg-white transition peer-checked:translate-x-5"></div>
-                </label>
+
+                <div class="flex items-center justify-between rounded-2xl border border-gray-100 px-4 py-3 dark:border-gray-700">
+                    <div>
+                        <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">Cliente recurrente</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">Márcalo si este cliente vuelve después de cierto tiempo.</p>
+                    </div>
+                    <label class="relative inline-flex cursor-pointer items-center shrink-0">
+                        <input type="checkbox" wire:model="isRecurrente" class="peer sr-only">
+                        <div class="h-6 w-11 rounded-full bg-gray-200 transition peer-checked:bg-primary-500 dark:bg-gray-700"></div>
+                        <div class="absolute left-1 h-4 w-4 rounded-full bg-white transition peer-checked:translate-x-5"></div>
+                    </label>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Foto de perfil (opcional)</label>
+                <div class="mt-1.5 flex items-center gap-3">
+                    @if ($photo)
+                        <img src="{{ $photo->temporaryUrl() }}" alt="Vista previa" class="h-14 w-14 rounded-full object-cover">
+                    @elseif ($existingPhotoPath)
+                        <img src="{{ Illuminate\Support\Facades\Storage::url($existingPhotoPath) }}" alt="Foto del cliente" class="h-14 w-14 rounded-full object-cover">
+                    @else
+                        <span class="flex h-14 w-14 items-center justify-center rounded-full bg-gray-100 text-gray-400 dark:bg-gray-700 dark:text-gray-500">
+                            <x-icon name="user" class="h-6 w-6" />
+                        </span>
+                    @endif
+                    <div class="flex-1">
+                        <input type="file" wire:model="photo" accept="image/*" class="block w-full text-xs text-gray-600 dark:text-gray-300">
+                        <div wire:loading wire:target="photo" class="mt-1 text-xs text-gray-400">Subiendo...</div>
+                        @if ($photo || $existingPhotoPath)
+                            <button type="button" wire:click="quitarFoto" class="mt-1 text-xs font-semibold text-red-500 hover:text-red-600">Quitar foto</button>
+                        @endif
+                    </div>
+                </div>
+                @error('photo') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
+                <div class="flex items-center justify-between">
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Contacto(s) del proyecto</label>
+                    <button type="button" wire:click="agregarContacto" class="inline-flex items-center gap-1 text-xs font-semibold text-primary-500 hover:text-primary-600 dark:text-primary-400">
+                        <x-icon name="plus" class="h-3.5 w-3.5" />
+                        Agregar contacto
+                    </button>
+                </div>
+                <div class="mt-2 space-y-3">
+                    @foreach ($contacts as $index => $contacto)
+                        <div wire:key="contacto-row-{{ $index }}" class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto] gap-2 rounded-xl border border-gray-100 p-3 dark:border-gray-700">
+                            <div>
+                                <input type="text" wire:model="contacts.{{ $index }}.name" placeholder="Nombre del contacto" class="w-full rounded-lg border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                                @error("contacts.{$index}.name") <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <input type="email" wire:model="contacts.{{ $index }}.email" placeholder="Correo (opcional)" class="w-full rounded-lg border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                                @error("contacts.{$index}.email") <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                            </div>
+                            <input type="text" wire:model="contacts.{{ $index }}.phone" placeholder="Teléfono (opcional)" class="w-full rounded-lg border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                            <button type="button" wire:click="quitarContacto({{ $index }})" class="justify-self-end rounded-lg p-2 text-gray-400 hover:bg-gray-50 hover:text-red-600 dark:hover:bg-gray-700/50" aria-label="Quitar contacto">
+                                <x-icon name="trash" class="h-4 w-4" />
+                            </button>
+                        </div>
+                    @endforeach
+                </div>
             </div>
 
             @if ($clientId)

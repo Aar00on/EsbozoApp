@@ -19,17 +19,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Meta semanal de ingresos
+    | Meta semanal de tareas completadas
     |--------------------------------------------------------------------------
     |
-    | Usada por el widget "Meta Semanal" del dashboard: compara los ingresos
-    | (facturas pagadas) de la semana actual contra esta meta configurable.
-    | Sin spec de datos para este valor (ver Fase 3 — Decisión #6): es un
-    | PLACEHOLDER razonable, no una cifra provista por Will. Ajustar
-    | ESBOZO_WEEKLY_GOAL en .env cuando exista una meta real de negocio.
+    | Usada por el widget "Meta Semanal" del dashboard: compara el número de
+    | tarjetas del tablero marcadas "Completado" de lunes a viernes de la
+    | semana actual contra esta meta configurable (brief "Cambios Lunes 27 de
+    | Julio": antes comparaba ingresos, ahora tareas realizadas). Sin spec de
+    | datos exacta para este número: es un PLACEHOLDER razonable, no una
+    | cifra provista por Will. Ajustar ESBOZO_WEEKLY_GOAL en .env cuando
+    | exista una meta real de negocio.
     |
     */
 
-    'weekly_goal' => (float) env('ESBOZO_WEEKLY_GOAL', 8000),
+    'weekly_goal' => (int) env('ESBOZO_WEEKLY_GOAL', 10),
 
 ];

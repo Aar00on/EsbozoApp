@@ -5,6 +5,7 @@ namespace Tests\Feature\Livewire;
 use App\Livewire\Clientes\ClienteModal;
 use App\Livewire\Proyectos\ProyectoModal;
 use App\Models\Alert;
+use App\Models\Board;
 use App\Models\Client;
 use App\Models\Project;
 use App\Models\Service;
@@ -57,7 +58,30 @@ class ProyectoModalTest extends TestCase
             ->set('dueDate', '')
             ->set('description', '')
             ->call('guardar')
-            ->assertHasErrors(['name', 'clientId', 'service', 'orderDate', 'dueDate', 'description']);
+            ->assertHasErrors(['name', 'clientId', 'service', 'orderDate', 'description'])
+            ->assertHasNoErrors(['dueDate']);
+    }
+
+    public function test_due_date_is_optional(): void
+    {
+        // Brief: "la fecha de entrega no debe ser obligatoria, debido a que
+        // hay tareas que no tienen fecha límite".
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ProyectoModal::class)
+            ->set('name', 'Proyecto sin fecha límite')
+            ->set('clientId', $client->id)
+            ->set('service', 'web')
+            ->set('orderDate', '2026-07-01')
+            ->set('dueDate', '')
+            ->set('description', 'Sin fecha límite')
+            ->call('guardar')
+            ->assertHasNoErrors();
+
+        $project = Project::where('name', 'Proyecto sin fecha límite')->firstOrFail();
+        $this->assertNull($project->due_date);
     }
 
     public function test_due_date_before_order_date_is_rejected(): void
@@ -274,14 +298,14 @@ class ProyectoModalTest extends TestCase
             ->test(ProyectoModal::class)
             ->get('boardId');
 
-        $this->assertSame('General', \App\Models\Board::find($boardId)->name);
+        $this->assertSame('General', Board::find($boardId)->name);
     }
 
     public function test_a_project_can_be_assigned_to_a_specific_board(): void
     {
         $user = User::factory()->create();
         $client = Client::factory()->create();
-        $board = \App\Models\Board::factory()->create(['name' => 'Campaña Q3']);
+        $board = Board::factory()->create(['name' => 'Campaña Q3']);
 
         Livewire::actingAs($user)
             ->test(ProyectoModal::class)

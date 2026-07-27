@@ -3,12 +3,10 @@
 namespace App\Providers;
 
 use App\Models\Alert;
-use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Milestone;
 use App\Observers\AlertObserver;
-use App\Observers\ClientObserver;
 use App\Observers\InvoiceItemObserver;
 use App\Observers\InvoiceObserver;
 use App\Observers\MilestoneObserver;
@@ -32,7 +30,6 @@ class AppServiceProvider extends ServiceProvider
         Milestone::observe(MilestoneObserver::class);
         Invoice::observe(InvoiceObserver::class);
         InvoiceItem::observe(InvoiceItemObserver::class);
-        Client::observe(ClientObserver::class);
         Alert::observe(AlertObserver::class);
     }
 }

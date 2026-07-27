@@ -3,6 +3,7 @@
 namespace App\Livewire\Facturas;
 
 use App\Models\Client;
+use App\Models\ExchangeRate;
 use App\Models\Invoice;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -37,10 +38,6 @@ class FacturaModal extends Component
     public string $clientName = '';
 
     public string $clientTaxId = '';
-
-    public string $clientAddress = '';
-
-    public string $clientCity = '';
 
     public string $clientPhone = '';
 
@@ -94,8 +91,6 @@ class FacturaModal extends Component
         $this->clientId = $invoice->client_id;
         $this->clientName = $invoice->client_name;
         $this->clientTaxId = $invoice->client_tax_id;
-        $this->clientAddress = $invoice->client_address;
-        $this->clientCity = $invoice->client_city;
         $this->clientPhone = $invoice->client_phone;
         $this->clientEmail = $invoice->client_email;
         $this->clientCountry = $invoice->client_country;
@@ -105,10 +100,13 @@ class FacturaModal extends Component
         $this->paymentMethod = $invoice->payment_method;
         $this->currency = $invoice->currency;
 
+        // unit_price se guarda siempre en USD (ver Invoice::total); se
+        // muestra convertido a la divisa de la factura para no confundir al
+        // editar (mismo criterio que guardar()/updatingCurrency() abajo).
         $this->items = $invoice->items->map(fn ($item) => [
             'description' => $item->description,
             'quantity' => (string) $item->quantity,
-            'unit_price' => (string) $item->unit_price,
+            'unit_price' => (string) ExchangeRate::convertFromUsd((float) $item->unit_price, $invoice->currency),
         ])->all();
 
         if ($this->items === []) {
@@ -206,6 +204,28 @@ class FacturaModal extends Component
         $this->showClienteModal = false;
     }
 
+    /**
+     * Al cambiar la divisa, convierte los montos ya escritos a su
+     * equivalente real en la nueva divisa (brief: "si pongo 250 dólares y
+     * cambio a euro, siguen siendo 250... necesito que haga la conversión")
+     * — antes el número se quedaba igual, cambiando solo la etiqueta. Se
+     * dispara ANTES de que `$this->currency` cambie (hook `updating`, no
+     * `updated`), así que aquí todavía vale como divisa "de origen".
+     */
+    public function updatingCurrency($value): void
+    {
+        if ($value === $this->currency) {
+            return;
+        }
+
+        $this->items = collect($this->items)->map(function (array $item) use ($value) {
+            $montoUsd = ExchangeRate::convertToUsd((float) ($item['unit_price'] ?? 0), $this->currency);
+            $item['unit_price'] = (string) ExchangeRate::convertFromUsd($montoUsd, $value);
+
+            return $item;
+        })->all();
+    }
+
     public function agregarItem(): void
     {
         $this->items[] = $this->itemVacio();
@@ -246,21 +266,24 @@ class FacturaModal extends Component
     protected function rules(): array
     {
         return [
+            // Solo clientId/issueDate/items siguen siendo obligatorios — sin
+            // ellos la factura no tiene a quién facturar, fecha, ni
+            // contenido (brief: "el form de facturas tampoco debe tener
+            // campos obligatorios", salvo lo mínimo indispensable). El
+            // resto de campos snapshot del cliente quedan opcionales.
             'clientId' => ['required', Rule::exists('clients', 'id')],
-            'clientName' => ['required', 'string', 'max:255'],
-            'clientTaxId' => ['required', 'string', 'max:100'],
-            'clientAddress' => ['required', 'string', 'max:255'],
-            'clientCity' => ['required', 'string', 'max:255'],
-            'clientPhone' => ['required', 'string', 'max:50'],
-            'clientEmail' => ['required', 'email', 'max:255'],
-            'clientCountry' => ['required', 'string', 'max:255'],
+            'clientName' => ['nullable', 'string', 'max:255'],
+            'clientTaxId' => ['nullable', 'string', 'max:100'],
+            'clientPhone' => ['nullable', 'string', 'max:50'],
+            'clientEmail' => ['nullable', 'email', 'max:255'],
+            'clientCountry' => ['nullable', 'string', 'max:255'],
             'issueDate' => ['required', 'date'],
             'dueDate' => ['nullable', 'date', 'after_or_equal:issueDate'],
             'scheduledCollectionDate' => ['nullable', 'date'],
             'paymentMethod' => ['required', Rule::in(['transferencia', 'efectivo', 'tarjeta', 'otro'])],
             'currency' => ['required', Rule::in(['USD', 'MXN', 'COP', 'EUR'])],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.description' => ['required', 'string', 'max:255'],
+            'items.*.description' => ['nullable', 'string', 'max:255'],
             'items.*.quantity' => ['required', 'numeric', 'min:0.01'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],
         ];
@@ -274,20 +297,12 @@ class FacturaModal extends Component
         return [
             'clientId.required' => 'Selecciona un cliente.',
             'clientId.exists' => 'El cliente seleccionado no es válido.',
-            'clientName.required' => 'El nombre completo / razón social es obligatorio.',
-            'clientTaxId.required' => 'El número de identificación es obligatorio.',
-            'clientAddress.required' => 'La dirección es obligatoria.',
-            'clientCity.required' => 'La ciudad es obligatoria.',
-            'clientPhone.required' => 'El teléfono es obligatorio.',
-            'clientEmail.required' => 'El correo electrónico es obligatorio.',
             'clientEmail.email' => 'Ingresa un correo electrónico válido.',
-            'clientCountry.required' => 'El país es obligatorio.',
             'issueDate.required' => 'La fecha de pedido es obligatoria.',
             'dueDate.after_or_equal' => 'La fecha de vencimiento no puede ser anterior a la fecha de pedido.',
             'scheduledCollectionDate.date' => 'Ingresa una fecha de cobro válida.',
             'items.required' => 'Agrega al menos un servicio a facturar.',
             'items.min' => 'Agrega al menos un servicio a facturar.',
-            'items.*.description.required' => 'La descripción del servicio es obligatoria.',
             'items.*.quantity.required' => 'La cantidad es obligatoria.',
             'items.*.quantity.min' => 'La cantidad debe ser mayor a 0.',
             'items.*.unit_price.min' => 'El valor unitario no puede ser negativo.',
@@ -298,12 +313,18 @@ class FacturaModal extends Component
     {
         $this->validate();
 
+        // Dirección/ciudad ya NO se piden en este form — se toman siempre
+        // del registro del cliente (brief: "ese dato ya está registrado al
+        // crear al cliente... tomar el dato desde el registro del
+        // cliente"), incluso al editar una factura ya existente.
+        $client = Client::find($this->clientId);
+
         $attributes = [
             'client_id' => $this->clientId,
             'client_name' => $this->clientName,
             'client_tax_id' => $this->clientTaxId,
-            'client_address' => $this->clientAddress,
-            'client_city' => $this->clientCity,
+            'client_address' => $client?->address,
+            'client_city' => $client?->city,
             'client_phone' => $this->clientPhone,
             'client_email' => $this->clientEmail,
             'client_country' => $this->clientCountry,
@@ -314,10 +335,14 @@ class FacturaModal extends Component
             'currency' => $this->currency,
         ];
 
+        // Los montos escritos están en $this->currency (ver
+        // updatingCurrency()/mount()) — se convierten a USD para persistir,
+        // porque Invoice::total/InvoiceItem::unit_price siempre se guardan
+        // en USD (ver docblock de esa columna en la migración).
         $items = collect($this->items)->map(fn (array $item) => [
             'description' => $item['description'],
             'quantity' => $item['quantity'],
-            'unit_price' => $item['unit_price'],
+            'unit_price' => ExchangeRate::convertToUsd((float) $item['unit_price'], $this->currency),
         ])->all();
 
         if ($this->invoiceId === null) {

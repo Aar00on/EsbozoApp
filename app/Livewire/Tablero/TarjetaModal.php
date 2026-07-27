@@ -38,6 +38,13 @@ class TarjetaModal extends Component
 
     public string $nuevaEtiquetaColor = '';
 
+    /**
+     * Color libre opcional (brief: "más variado elegir el color... paleta
+     * rgb") — vacío usa `nuevaEtiquetaColor` (paleta curada); si se llena
+     * (vía `<input type="color">`), manda sobre la paleta.
+     */
+    public string $nuevaEtiquetaHex = '';
+
     public bool $mostrarAgregarEtiqueta = false;
 
     public ?string $flashMessage = null;
@@ -175,8 +182,10 @@ class TarjetaModal extends Component
     {
         $this->validate([
             'nuevaEtiquetaNombre' => ['required', 'string', 'max:50'],
+            'nuevaEtiquetaHex' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
         ], [
             'nuevaEtiquetaNombre.required' => 'Escribe el nombre de la etiqueta.',
+            'nuevaEtiquetaHex.regex' => 'El color libre debe ser un hex válido.',
         ]);
 
         $project = Project::findOrFail($this->projectId);
@@ -190,12 +199,14 @@ class TarjetaModal extends Component
         $label = Label::create([
             'name' => $this->nuevaEtiquetaNombre,
             'color_classes' => $this->nuevaEtiquetaColor,
+            'hex_color' => $this->nuevaEtiquetaHex !== '' ? $this->nuevaEtiquetaHex : null,
         ]);
 
         $project->labels()->attach($label->id);
         $project->registrarActividad("Creó y agregó la etiqueta \"{$label->name}\".");
 
         $this->nuevaEtiquetaNombre = '';
+        $this->nuevaEtiquetaHex = '';
     }
 
     public function subirArchivo(): void

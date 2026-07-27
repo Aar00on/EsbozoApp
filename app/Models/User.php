@@ -59,6 +59,18 @@ class User extends Authenticatable
     }
 
     /**
+     * Tarjetas sueltas (sin proyecto asociado, ver `App\Models\Card`) donde
+     * este usuario aparece como responsable — mismo criterio de visibilidad
+     * que `assignedProjects()`, tabla pivote propia `card_user`.
+     *
+     * @return BelongsToMany<Card, $this>
+     */
+    public function assignedCards(): BelongsToMany
+    {
+        return $this->belongsToMany(Card::class)->withTimestamps();
+    }
+
+    /**
      * Historial de pagos de nómina registrados para este usuario.
      *
      * @return HasMany<PayrollPayment, $this>
