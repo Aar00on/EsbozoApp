@@ -12,7 +12,10 @@ SSH_PORT=65002
 SSH_HOST="u677188557@88.223.84.100"
 SSH_KEY="$HOME/.ssh/id_ed25519"
 REMOTE_APP_DIR="/home/u677188557/esbozo-app"
-REMOTE_WEB_DIR="/home/u677188557/domains/prototipotemporal.com/public_html/control"
+# Migrado de "control" a "esbozoapp" (mismo dominio prototipotemporal.com,
+# solo cambia el subdominio) — control.prototipotemporal.com ahora solo
+# redirige aquí, ver el index.php de su document root.
+REMOTE_WEB_DIR="/home/u677188557/domains/prototipotemporal.com/public_html/esbozoapp"
 
 ssh_cmd() {
   ssh -p "$SSH_PORT" -i "$SSH_KEY" "$SSH_HOST" "$1"
@@ -62,7 +65,10 @@ rsync -avz --delete \
   public/build/ "$SSH_HOST:$REMOTE_WEB_DIR/build/"
 rsync -avz \
   -e "ssh -p $SSH_PORT -i $SSH_KEY" \
-  public/images/ public/favicon.ico public/robots.txt "$SSH_HOST:$REMOTE_WEB_DIR/" 2>/dev/null || true
+  public/images "$SSH_HOST:$REMOTE_WEB_DIR/" 2>/dev/null || true
+rsync -avz \
+  -e "ssh -p $SSH_PORT -i $SSH_KEY" \
+  public/favicon.ico public/robots.txt "$SSH_HOST:$REMOTE_WEB_DIR/" 2>/dev/null || true
 
 echo "==> Permisos de storage/ y bootstrap/cache..."
 ssh_cmd "cd $REMOTE_APP_DIR && chmod -R 775 storage bootstrap/cache"
@@ -71,4 +77,4 @@ echo "==> Saliendo de modo mantenimiento..."
 ssh_cmd "cd $REMOTE_APP_DIR && php artisan up"
 
 echo "==> Despliegue completo. Verificando..."
-curl -sS -o /dev/null -w "HTTP %{http_code} en https://control.prototipotemporal.com/up\n" https://control.prototipotemporal.com/up
+curl -sS -o /dev/null -w "HTTP %{http_code} en https://esbozoapp.prototipotemporal.com/up\n" https://esbozoapp.prototipotemporal.com/up
