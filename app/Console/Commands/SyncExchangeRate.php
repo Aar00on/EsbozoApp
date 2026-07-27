@@ -36,7 +36,9 @@ class SyncExchangeRate extends Command
                 throw new \RuntimeException("Respuesta HTTP {$response->status()}");
             }
 
-            $rate = $response->json('rates.COP');
+            $cop = $response->json('rates.COP');
+            $eur = $response->json('rates.EUR');
+            $mxn = $response->json('rates.MXN');
 
             if (! is_numeric($cop)) {
                 throw new \RuntimeException('La respuesta no incluyó una tasa COP numérica.');
