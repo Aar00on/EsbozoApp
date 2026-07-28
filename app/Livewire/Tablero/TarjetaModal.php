@@ -4,11 +4,16 @@ namespace App\Livewire\Tablero;
 
 use App\Models\BoardColumn;
 use App\Models\Card;
+use App\Models\CardActivityLog;
+use App\Models\CardAttachment;
 use App\Models\Client;
 use App\Models\Label;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Validate;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 /**
  * Crear/editar una tarjeta del tablero (brief: "las tarjetas son tareas
@@ -17,12 +22,16 @@ use Livewire\Component;
  * `editarTarjeta()`, pero se re-valida aquí también (una llamada directa a
  * este componente sin pasar por esos métodos no debe colarse).
  *
- * Deliberadamente simple: sin hitos, sin adjuntos, sin historial — eso es
- * gestión de proyecto (`App\Livewire\Proyectos\Ficha`), una tarjeta es una
- * tarea rápida, no un proyecto formal.
+ * Tiene adjuntos e historial de actividad (mismo patrón que
+ * `App\Livewire\Proyectos\Ficha` para proyectos) — solo visibles al editar
+ * una tarjeta ya existente (`$cardId` no null), porque ambos dependen de que
+ * la tarjeta ya tenga un id real. Sin hitos: eso sigue siendo exclusivo de
+ * la gestión formal de proyectos.
  */
 class TarjetaModal extends Component
 {
+    use WithFileUploads;
+
     public ?int $cardId = null;
 
     public ?int $boardColumnId = null;
@@ -58,6 +67,9 @@ class TarjetaModal extends Component
     public string $etiquetaColor = '';
 
     public string $etiquetaHex = '';
+
+    #[Validate('nullable|file|max:10240')] // 10MB
+    public $nuevoArchivo = null;
 
     public ?string $flashMessage = null;
 
@@ -111,6 +123,26 @@ class TarjetaModal extends Component
     public function etiquetasDisponibles(): Collection
     {
         return Label::orderBy('name')->get();
+    }
+
+    /**
+     * @return Collection<int, CardAttachment>
+     */
+    public function attachments(): Collection
+    {
+        return $this->cardId
+            ? CardAttachment::where('card_id', $this->cardId)->latest()->get()
+            : collect();
+    }
+
+    /**
+     * @return Collection<int, CardActivityLog>
+     */
+    public function historial(): Collection
+    {
+        return $this->cardId
+            ? CardActivityLog::where('card_id', $this->cardId)->with('user')->latest()->get()
+            : collect();
     }
 
     /**
@@ -201,6 +233,8 @@ class TarjetaModal extends Component
             return;
         }
 
+        $wasCreated = $this->editingLabelId === null;
+
         $label = Label::updateOrCreate(
             ['id' => $this->editingLabelId],
             [
@@ -210,8 +244,14 @@ class TarjetaModal extends Component
             ]
         );
 
-        if ($this->editingLabelId === null) {
+        if ($wasCreated) {
             $this->selectedLabelIds[] = $label->id;
+        }
+
+        if ($this->cardId) {
+            Card::find($this->cardId)?->registrarActividad(
+                $wasCreated ? "Creó y agregó la etiqueta \"{$label->name}\"." : "Editó la etiqueta \"{$label->name}\"."
+            );
         }
 
         $this->mostrarFormEtiqueta = false;
@@ -230,7 +270,14 @@ class TarjetaModal extends Component
     {
         abort_if(auth()->user()->role !== 'admin', 403);
 
-        Label::whereKey($labelId)->delete();
+        $label = Label::find($labelId);
+
+        if (! $label) {
+            return;
+        }
+
+        $nombre = $label->name;
+        $label->delete();
 
         $this->selectedLabelIds = array_values(array_diff($this->selectedLabelIds, [$labelId]));
 
@@ -238,6 +285,54 @@ class TarjetaModal extends Component
             $this->mostrarFormEtiqueta = false;
             $this->editingLabelId = null;
         }
+
+        if ($this->cardId) {
+            Card::find($this->cardId)?->registrarActividad("Eliminó la etiqueta \"{$nombre}\".");
+        }
+    }
+
+    public function subirArchivo(): void
+    {
+        abort_if(auth()->user()->role !== 'admin', 403);
+
+        $this->validate(['nuevoArchivo' => ['nullable', 'file', 'max:10240']]);
+
+        if (! $this->nuevoArchivo || ! $this->cardId) {
+            return;
+        }
+
+        $card = Card::findOrFail($this->cardId);
+        $path = $this->nuevoArchivo->store("card-attachments/{$card->id}", 'local');
+
+        CardAttachment::create([
+            'card_id' => $card->id,
+            'user_id' => auth()->id(),
+            'original_name' => $this->nuevoArchivo->getClientOriginalName(),
+            'path' => $path,
+            'mime_type' => $this->nuevoArchivo->getMimeType(),
+            'size' => $this->nuevoArchivo->getSize(),
+        ]);
+
+        $card->registrarActividad("Adjuntó el archivo \"{$this->nuevoArchivo->getClientOriginalName()}\".");
+        $this->nuevoArchivo = null;
+        $this->flashMessage = 'Archivo adjuntado correctamente.';
+    }
+
+    public function eliminarArchivo(int $attachmentId): void
+    {
+        abort_if(auth()->user()->role !== 'admin', 403);
+
+        $attachment = CardAttachment::where('card_id', $this->cardId)->find($attachmentId);
+
+        if (! $attachment) {
+            return;
+        }
+
+        Storage::disk('local')->delete($attachment->path);
+        $nombre = $attachment->original_name;
+        $attachment->delete();
+
+        Card::find($this->cardId)?->registrarActividad("Eliminó el archivo \"{$nombre}\".");
     }
 
     public function guardar(): void
@@ -245,6 +340,8 @@ class TarjetaModal extends Component
         abort_if(auth()->user()->role !== 'admin', 403);
 
         $this->validate();
+
+        $wasCreated = $this->cardId === null;
 
         $card = Card::updateOrCreate(
             ['id' => $this->cardId],
@@ -260,6 +357,10 @@ class TarjetaModal extends Component
         $card->assignedUsers()->sync($this->selectedUserIds);
         $card->labels()->sync($this->selectedLabelIds);
 
+        if (! $wasCreated) {
+            $card->registrarActividad('Actualizó la tarjeta.');
+        }
+
         $this->dispatch('card-guardada');
     }
 
@@ -270,6 +371,9 @@ class TarjetaModal extends Component
 
     public function render()
     {
-        return view('livewire.tablero.tarjeta-modal');
+        return view('livewire.tablero.tarjeta-modal', [
+            'attachments' => $this->attachments(),
+            'historial' => $this->historial(),
+        ]);
     }
 }

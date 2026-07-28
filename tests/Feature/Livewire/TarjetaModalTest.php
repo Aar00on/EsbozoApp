@@ -5,11 +5,15 @@ namespace Tests\Feature\Livewire;
 use App\Livewire\Tablero\TarjetaModal;
 use App\Models\BoardColumn;
 use App\Models\Card;
+use App\Models\CardActivityLog;
+use App\Models\CardAttachment;
 use App\Models\Client;
 use App\Models\Label;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -211,5 +215,77 @@ class TarjetaModalTest extends TestCase
             ->call('eliminarEtiqueta', $etiqueta->id);
 
         $this->assertDatabaseMissing('label_project', ['label_id' => $etiqueta->id]);
+    }
+
+    public function test_guardar_registers_activity_when_updating_an_existing_card(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $columna = BoardColumn::factory()->create();
+        $card = Card::factory()->create(['board_column_id' => $columna->id, 'title' => 'Título viejo']);
+
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class, ['cardId' => $card->id])
+            ->set('title', 'Título nuevo')
+            ->call('guardar');
+
+        $this->assertDatabaseHas('card_activity_logs', [
+            'card_id' => $card->id,
+            'description' => 'Actualizó la tarjeta.',
+        ]);
+    }
+
+    public function test_guardar_does_not_register_activity_when_creating_a_new_card(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $columna = BoardColumn::factory()->create();
+
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class, ['boardColumnId' => $columna->id])
+            ->set('title', 'Tarjeta nueva')
+            ->call('guardar');
+
+        $this->assertSame(0, CardActivityLog::count());
+    }
+
+    public function test_subir_archivo_stores_it_and_creates_an_attachment(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $columna = BoardColumn::factory()->create();
+        $card = Card::factory()->create(['board_column_id' => $columna->id]);
+        $file = UploadedFile::fake()->create('documento.pdf', 100);
+
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class, ['cardId' => $card->id])
+            ->set('nuevoArchivo', $file)
+            ->call('subirArchivo');
+
+        $attachment = CardAttachment::where('card_id', $card->id)->firstOrFail();
+        $this->assertSame('documento.pdf', $attachment->original_name);
+        Storage::disk('local')->assertExists($attachment->path);
+        $this->assertDatabaseHas('card_activity_logs', [
+            'card_id' => $card->id,
+            'description' => 'Adjuntó el archivo "documento.pdf".',
+        ]);
+    }
+
+    public function test_eliminar_archivo_removes_it_from_disk_and_db(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $columna = BoardColumn::factory()->create();
+        $card = Card::factory()->create(['board_column_id' => $columna->id]);
+        $path = 'card-attachments/'.$card->id.'/archivo.pdf';
+        Storage::disk('local')->put($path, 'contenido');
+        $attachment = CardAttachment::factory()->create(['card_id' => $card->id, 'path' => $path]);
+
+        Livewire::actingAs($admin)
+            ->test(TarjetaModal::class, ['cardId' => $card->id])
+            ->call('eliminarArchivo', $attachment->id);
+
+        $this->assertDatabaseMissing('card_attachments', ['id' => $attachment->id]);
+        Storage::disk('local')->assertMissing($path);
     }
 }

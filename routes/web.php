@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\CardAttachmentDownloadController;
+use App\Http\Controllers\CardAttachmentPreviewController;
 use App\Http\Controllers\ClientContractDownloadController;
 use App\Http\Controllers\FinanzasReportePdfController;
 use App\Http\Controllers\InvoicePdfController;
@@ -93,6 +95,12 @@ Route::middleware('auth')->group(function () {
     // usuario ve el suyo por defecto; ver el de otro (parámetro {user})
     // requiere ser admin, verificado dentro de Tablero\Index::mount().
     Route::get('/tablero/{user?}', TableroIndex::class)->name('tablero.index');
+
+    // Adjuntos de tarjeta (App\Models\CardAttachment) — mismo criterio de
+    // acceso que los de proyecto (admin o responsable asignado a la
+    // tarjeta), validado dentro de cada controlador.
+    Route::get('/tablero/adjuntos/{attachment}', CardAttachmentDownloadController::class)->name('tablero.adjuntos.descargar');
+    Route::get('/tablero/adjuntos/{attachment}/ver', CardAttachmentPreviewController::class)->name('tablero.adjuntos.ver');
 
     // Archivo de tareas completadas y archivadas, organizado por cliente
     // (brief: "un archivo de tareas... se deba buscar con un filtro"). Sin

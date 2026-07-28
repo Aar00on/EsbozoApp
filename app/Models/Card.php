@@ -8,11 +8,15 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Tarjeta suelta del tablero (sin proyecto asociado obligatorio) — ver
  * docblock de la migración `create_cards_table` para el alcance elegido.
+ * Sí tiene adjuntos e historial de actividad (mismo patrón que `Project`,
+ * ver `App\Models\CardAttachment`/`CardActivityLog`) — solo hitos quedan
+ * exclusivos de la gestión formal de proyectos.
  */
 #[Fillable(['board_column_id', 'client_id', 'title', 'description', 'due_date', 'completed_at', 'archived_at', 'position'])]
 class Card extends Model
@@ -63,5 +67,33 @@ class Card extends Model
     public function labels(): BelongsToMany
     {
         return $this->belongsToMany(Label::class);
+    }
+
+    /**
+     * @return HasMany<CardAttachment, $this>
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(CardAttachment::class)->latest();
+    }
+
+    /**
+     * @return HasMany<CardActivityLog, $this>
+     */
+    public function activityLogs(): HasMany
+    {
+        return $this->hasMany(CardActivityLog::class)->latest();
+    }
+
+    /**
+     * Registra una entrada en el historial de modificaciones de la tarjeta —
+     * mismo patrón que `Project::registrarActividad()`.
+     */
+    public function registrarActividad(string $descripcion, ?int $userId = null): void
+    {
+        $this->activityLogs()->create([
+            'user_id' => $userId ?? auth()->id(),
+            'description' => $descripcion,
+        ]);
     }
 }

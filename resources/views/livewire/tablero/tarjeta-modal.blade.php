@@ -120,6 +120,57 @@
                 @endif
             </div>
 
+            @if ($cardId)
+                {{-- Adjuntos --}}
+                <div wire:key="adjuntos-section">
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Adjuntos</label>
+                    <div class="mt-2 space-y-1.5">
+                        @forelse ($attachments as $adjunto)
+                            <div wire:key="card-attachment-{{ $adjunto->id }}" class="flex items-center gap-2 rounded-lg border border-gray-100 dark:border-gray-700 px-3 py-2 text-sm">
+                                <a href="{{ route('tablero.adjuntos.ver', $adjunto) }}" target="_blank" class="flex flex-1 min-w-0 items-center gap-2 truncate text-primary-500 hover:text-primary-600 dark:text-primary-400">
+                                    @if ($adjunto->esImagen())
+                                        <img src="{{ route('tablero.adjuntos.ver', $adjunto) }}" alt="{{ $adjunto->original_name }}" class="h-8 w-8 shrink-0 rounded object-cover">
+                                    @else
+                                        <x-icon name="document" class="h-4 w-4 shrink-0" />
+                                    @endif
+                                    <span class="truncate">{{ $adjunto->original_name }}</span>
+                                </a>
+                                <a href="{{ route('tablero.adjuntos.descargar', $adjunto) }}" class="shrink-0 text-gray-400 hover:text-primary-600 dark:hover:text-primary-400" aria-label="Descargar archivo">
+                                    <x-icon name="download" class="h-4 w-4" />
+                                </a>
+                                <button type="button" wire:click="eliminarArchivo({{ $adjunto->id }})" wire:confirm="¿Eliminar este archivo?" class="shrink-0 text-gray-400 hover:text-red-600 dark:hover:text-red-400" aria-label="Eliminar archivo">
+                                    <x-icon name="trash" class="h-4 w-4" />
+                                </button>
+                            </div>
+                        @empty
+                            <p class="text-xs text-gray-400">Sin archivos adjuntos.</p>
+                        @endforelse
+                    </div>
+                    <div class="mt-2 flex items-center gap-2">
+                        <input type="file" wire:model="nuevoArchivo" class="flex-1 text-xs text-gray-600 dark:text-gray-300">
+                        <button type="button" wire:click="subirArchivo" class="rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-600">Subir</button>
+                    </div>
+                    <div wire:loading wire:target="nuevoArchivo" class="mt-1 text-xs text-gray-400">Subiendo...</div>
+                    @error('nuevoArchivo') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                </div>
+
+                {{-- Historial --}}
+                <div wire:key="historial-section">
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Historial de modificaciones</label>
+                    <div class="mt-2 space-y-2 max-h-40 overflow-y-auto">
+                        @forelse ($historial as $log)
+                            <div wire:key="card-log-{{ $log->id }}" class="text-xs text-gray-500 dark:text-gray-400">
+                                <span class="font-semibold text-gray-700 dark:text-gray-200">{{ $log->user?->name ?? 'Sistema' }}</span>
+                                {{ $log->description }}
+                                <span class="text-gray-400">· {{ $log->created_at->locale('es')->diffForHumans() }}</span>
+                            </div>
+                        @empty
+                            <p class="text-xs text-gray-400">Sin actividad registrada todavía.</p>
+                        @endforelse
+                    </div>
+                </div>
+            @endif
+
             <div class="flex items-center gap-3 pt-2">
                 <button type="button" wire:click="cerrar" class="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-gray-100 px-4 py-3 text-sm font-semibold text-primary-500 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600">
                     Cancelar
