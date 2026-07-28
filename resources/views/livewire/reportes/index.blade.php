@@ -48,6 +48,7 @@
             icon-class="bg-blue-50 text-blue-500 dark:bg-blue-500/15 dark:text-blue-300"
             label="Total facturado histórico"
             :value="'$'.number_format($resumen['totalFacturadoHistorico'], 2)"
+            hint="Incluye pagadas, pendientes, vencidas y en progreso — no solo lo ya cobrado (excluye anuladas y borradores)."
         />
         <x-metric-card
             icon="users"

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['invoice_id', 'description', 'quantity', 'unit_price', 'line_total'])]
+#[Fillable(['invoice_id', 'description', 'notes', 'quantity', 'unit_price', 'line_total'])]
 class InvoiceItem extends Model
 {
     /** @use HasFactory<InvoiceItemFactory> */

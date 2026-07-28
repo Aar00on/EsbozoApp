@@ -70,6 +70,11 @@
             color: #FD4F3F;
             margin-top: 4px;
         }
+        .cards .hint {
+            font-size: 7.5px;
+            color: #9ca3af;
+            margin-top: 3px;
+        }
         .section-title {
             font-size: 10px;
             font-weight: bold;
@@ -127,6 +132,7 @@
         <div class="card">
             <div class="label">Total facturado histórico</div>
             <div class="value">${{ number_format($resumen['totalFacturadoHistorico'], 2) }}</div>
+            <div class="hint">Incluye pendientes/vencidas/en progreso, no solo cobrado</div>
         </div>
         <div class="card">
             <div class="label">Cliente con mayor facturación</div>

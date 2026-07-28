@@ -152,5 +152,10 @@
             <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
             <path d="M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" />
             @break
+        @case('calculator')
+            <rect x="5" y="3" width="14" height="18" rx="2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M8 7h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h.01M16 18h.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            @break
     @endswitch
 </svg>

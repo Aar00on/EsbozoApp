@@ -8,7 +8,9 @@ use App\Models\Client;
 use App\Models\ExchangeRate;
 use App\Models\Expense;
 use App\Models\Invoice;
+use App\Models\PayrollPayment;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -326,6 +328,50 @@ class FacturasIndexTest extends TestCase
             ->assertViewHas('egresosDelMes', 100.0);
     }
 
+    public function test_filtrar_por_mes_cambia_ingresos_totales_y_del_mes(): void
+    {
+        // Brief: "al filtrar por meses en finanzas, debe aparecer y cambiar
+        // los ingresos totales y mensuales correspondientes a ese mes
+        // filtrado" — antes ambas tarjetas ignoraban anioFiltro/mesFiltro.
+        $user = User::factory()->create();
+
+        $mesPasado = Carbon::create(2026, 5, 15);
+        $invoiceMayo = Invoice::factory()->pagada()->create(['issue_date' => $mesPasado]);
+        $invoiceMayo->items()->create(['description' => 'x', 'quantity' => 1, 'unit_price' => 700]);
+
+        $invoiceOtroMes = Invoice::factory()->pagada()->create(['issue_date' => Carbon::create(2026, 6, 10)]);
+        $invoiceOtroMes->items()->create(['description' => 'x', 'quantity' => 1, 'unit_price' => 300]);
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->set('anioFiltro', '2026')
+            ->set('mesFiltro', '5')
+            ->assertViewHas('ingresosTotales', 700.0)
+            ->assertViewHas('ingresosDelMes', 700.0);
+    }
+
+    public function test_filtra_ingresos_por_moneda(): void
+    {
+        $user = User::factory()->create();
+
+        $enUsd = Invoice::factory()->pagada()->create(['currency' => 'USD']);
+        $enUsd->items()->create(['description' => 'x', 'quantity' => 1, 'unit_price' => 200]);
+
+        $enCop = Invoice::factory()->pagada()->create(['currency' => 'COP']);
+        $enCop->items()->create(['description' => 'x', 'quantity' => 1, 'unit_price' => 50]);
+
+        $component = Livewire::actingAs($user)
+            ->test(Index::class)
+            ->set('monedaFiltro', 'COP');
+
+        $component->assertViewHas('invoices', function ($invoices) use ($enCop, $enUsd) {
+            $ids = $invoices->pluck('id')->all();
+
+            return in_array($enCop->id, $ids, true) && ! in_array($enUsd->id, $ids, true);
+        });
+        $component->assertViewHas('ingresosTotales', 50.0);
+    }
+
     public function test_el_historico_de_egresos_lista_todos_los_meses_no_solo_el_actual(): void
     {
         $user = User::factory()->create();
@@ -340,6 +386,62 @@ class FacturasIndexTest extends TestCase
 
                 return in_array($delMesPasado->id, $ids, true) && in_array($deEsteMes->id, $ids, true);
             });
+    }
+
+    public function test_filtrar_egresos_por_mes_cambia_el_historico_y_los_gastos_del_mes(): void
+    {
+        // Brief: "crear un filtro por mes en egresos y nóminas" + "mostrar el
+        // gasto por mes al momento de filtrar por mes".
+        $user = User::factory()->create();
+        $deMayo = Expense::factory()->create(['date' => Carbon::create(2026, 5, 20), 'amount' => 400, 'concept' => 'Gasto de mayo']);
+        $deJunio = Expense::factory()->create(['date' => Carbon::create(2026, 6, 5), 'amount' => 999, 'concept' => 'Gasto de junio']);
+
+        $component = Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('verEgresos')
+            ->set('egresoAnioFiltro', '2026')
+            ->set('egresoMesFiltro', '5');
+
+        $component->assertViewHas('egresosDelMes', 400.0);
+        $component->assertViewHas('expenses', function ($expenses) use ($deMayo, $deJunio) {
+            $ids = $expenses->pluck('id')->all();
+
+            return in_array($deMayo->id, $ids, true) && ! in_array($deJunio->id, $ids, true);
+        });
+    }
+
+    public function test_resumen_combinado_de_egresos_y_nomina_filtra_por_mes_e_historico(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        Expense::factory()->create(['date' => Carbon::create(2026, 5, 10), 'amount' => 100]);
+        Expense::factory()->create(['date' => Carbon::create(2026, 6, 1), 'amount' => 500]);
+        PayrollPayment::factory()->create(['payment_date' => Carbon::create(2026, 5, 10), 'amount' => 200]);
+        PayrollPayment::factory()->create(['payment_date' => Carbon::create(2026, 6, 1), 'amount' => 900]);
+
+        $component = Livewire::actingAs($admin)
+            ->test(Index::class)
+            ->call('verEgresos')
+            ->set('egresoAnioFiltro', '2026')
+            ->set('egresoMesFiltro', '5');
+
+        // Mes filtrado: 100 (egreso de mayo) + 200 (nómina de mayo) = 300.
+        $component->assertViewHas('totalCombinadoGastos', 300.0);
+
+        $component->call('verResumenGastosHistorico');
+
+        // Histórico: todos los egresos (100+500) + toda la nómina (200+900) = 1700.
+        $component->assertViewHas('totalCombinadoGastos', 1700.0);
+    }
+
+    public function test_resumen_combinado_de_egresos_y_nomina_no_se_calcula_para_un_no_admin(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Index::class)
+            ->call('verEgresos')
+            ->assertViewHas('totalCombinadoGastos', null);
     }
 
     public function test_egreso_mini_crud_crear_editar_eliminar(): void

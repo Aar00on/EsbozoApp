@@ -1,4 +1,4 @@
-@props(['icon', 'iconClass' => 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300', 'label', 'value', 'variacion' => null])
+@props(['icon', 'iconClass' => 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300', 'label', 'value', 'variacion' => null, 'hint' => null])
 
 <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm dark:shadow-none dark:ring-1 dark:ring-white/10 p-6">
     <div class="flex items-center justify-between">
@@ -16,4 +16,7 @@
 
     <p class="mt-5 text-sm text-gray-500 dark:text-gray-400">{{ $label }}</p>
     <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100">{{ $value }}</p>
+    @if ($hint)
+        <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">{{ $hint }}</p>
+    @endif
 </div>

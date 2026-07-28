@@ -24,6 +24,7 @@ class InvoiceItemFactory extends Factory
         return [
             'invoice_id' => Invoice::factory(),
             'description' => fake()->sentence(4),
+            'notes' => null,
             'quantity' => $quantity,
             'unit_price' => $unitPrice,
             'line_total' => round($quantity * $unitPrice, 2),

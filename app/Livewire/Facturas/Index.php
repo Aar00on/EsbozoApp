@@ -4,11 +4,12 @@ namespace App\Livewire\Facturas;
 
 use App\Models\Alert;
 use App\Models\Client;
-use App\Models\Expense;
 use App\Models\ExchangeRate;
+use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\PayrollPayment;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
@@ -85,6 +86,39 @@ class Index extends Component
 
     #[Url(as: 'mes', except: '')]
     public string $mesFiltro = '';
+
+    /**
+     * Filtro por divisa de la factura (brief: "debe añadirse filtro por
+     * moneda en finanzas") — distinto del toggle `$moneda` de arriba (ese es
+     * puramente de presentación/conversión). `currency` sí es un dato real
+     * de la factura: en qué divisa se le facturó al cliente (ver
+     * `App\Models\Invoice::$currency` y `FacturaModal::monedas()`).
+     */
+    #[Url(as: 'moneda_f', except: '')]
+    public string $monedaFiltro = '';
+
+    /**
+     * Filtros de Egresos/Nómina (pestaña Egresos) — independientes de
+     * año/mes de Ingresos porque viven en una pestaña distinta del mismo
+     * componente y filtran otra cosa (`Expense::date`/`PayrollPayment::payment_date`,
+     * no `Invoice::issue_date`).
+     */
+    #[Url(as: 'e_anio', except: '')]
+    public string $egresoAnioFiltro = '';
+
+    #[Url(as: 'e_mes', except: '')]
+    public string $egresoMesFiltro = '';
+
+    /**
+     * Modo del resumen combinado "Egresos + Nómina" (brief: "sumar egresos y
+     * nóminas en un apartado diferente... que se pueda filtrar por mes e
+     * histórico"): 'mes' usa el mes de referencia de egresos (arriba),
+     * 'historico' sume todo lo registrado sin importar fecha.
+     *
+     * @var 'mes'|'historico'
+     */
+    #[Url(as: 'resumen_gastos', except: 'mes')]
+    public string $resumenGastosPeriodo = 'mes';
 
     /**
      * "Debe haber una opción en cada pestaña que permita ocultar los montos"
@@ -179,6 +213,22 @@ class Index extends Component
         ];
     }
 
+    /**
+     * Mismas divisas que `App\Livewire\Facturas\FacturaModal::monedas()` —
+     * valores crudos de `Invoice::currency` => etiqueta para el filtro.
+     *
+     * @return array<string, string>
+     */
+    public function monedasDisponibles(): array
+    {
+        return [
+            'USD' => 'USD - Dólar estadounidense',
+            'MXN' => 'MXN - Peso mexicano',
+            'COP' => 'COP - Peso colombiano',
+            'EUR' => 'EUR - Euro',
+        ];
+    }
+
     public function updatedSearch(): void
     {
         $this->resetPage();
@@ -219,10 +269,41 @@ class Index extends Component
         $this->resetPage();
     }
 
+    public function updatedMonedaFiltro(): void
+    {
+        $this->resetPage();
+    }
+
     public function limpiarFiltros(): void
     {
-        $this->reset(['search', 'estado', 'clienteId', 'fechaDesde', 'fechaHasta', 'orden', 'anioFiltro', 'mesFiltro']);
+        $this->reset(['search', 'estado', 'clienteId', 'fechaDesde', 'fechaHasta', 'orden', 'anioFiltro', 'mesFiltro', 'monedaFiltro']);
         $this->resetPage();
+    }
+
+    public function updatedEgresoAnioFiltro(): void
+    {
+        $this->resetPage('egresosPage');
+    }
+
+    public function updatedEgresoMesFiltro(): void
+    {
+        $this->resetPage('egresosPage');
+    }
+
+    public function limpiarFiltrosEgresos(): void
+    {
+        $this->reset(['egresoAnioFiltro', 'egresoMesFiltro']);
+        $this->resetPage('egresosPage');
+    }
+
+    public function verResumenGastosMes(): void
+    {
+        $this->resumenGastosPeriodo = 'mes';
+    }
+
+    public function verResumenGastosHistorico(): void
+    {
+        $this->resumenGastosPeriodo = 'historico';
     }
 
     public function verIngresos(): void
@@ -513,6 +594,10 @@ class Index extends Component
             $query->whereMonth('issue_date', $this->mesFiltro);
         }
 
+        if ($this->monedaFiltro !== '') {
+            $query->where('currency', $this->monedaFiltro);
+        }
+
         if ($this->search !== '') {
             $query->where(function ($q) {
                 $q->where('code', 'like', '%'.$this->search.'%')
@@ -521,6 +606,113 @@ class Index extends Component
         }
 
         return $query;
+    }
+
+    /**
+     * Rango [inicio, fin] de un mes calendario dado.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    private function rangoDelMes(int $anio, int $mes): array
+    {
+        $inicio = Carbon::create($anio, $mes, 1)->startOfMonth();
+
+        return [$inicio, $inicio->copy()->endOfMonth()];
+    }
+
+    /**
+     * Mes/año que las tarjetas de "Ingresos" usan como "mes de referencia"
+     * (brief: "al filtrar por meses en finanzas, deben cambiar los ingresos
+     * totales y mensuales correspondientes a ese mes filtrado") — el mes/año
+     * elegido en el filtro Año/Mes si hay uno, si no el mes calendario real
+     * de hoy (comportamiento previo, sin filtro).
+     *
+     * @return array{0: int, 1: int} [año, mes]
+     */
+    private function ingresosMesReferencia(): array
+    {
+        return [
+            $this->anioFiltro !== '' ? (int) $this->anioFiltro : now()->year,
+            $this->mesFiltro !== '' ? (int) $this->mesFiltro : now()->month,
+        ];
+    }
+
+    /**
+     * Etiqueta legible del mes de referencia de Ingresos (p. ej. "Julio
+     * 2026") — reemplaza el "Ingresos del mes" fijo de la tarjeta resumen
+     * para dejar explícito CUÁL mes se está mostrando cuando hay un filtro
+     * activo.
+     */
+    public function ingresosMesReferenciaLabel(): string
+    {
+        [$anio, $mes] = $this->ingresosMesReferencia();
+
+        return $this->mesesDisponibles()[$mes].' '.$anio;
+    }
+
+    /**
+     * Si hay algún filtro que afecte a las tarjetas resumen de Ingresos
+     * (cliente/moneda/año/mes) — usado para relabel "Ingresos totales" a
+     * "Total facturado (filtrado)" y dejar claro que ya no es el histórico
+     * completo.
+     */
+    public function ingresosFiltroActivo(): bool
+    {
+        return $this->clienteId !== '' || $this->monedaFiltro !== '' || $this->anioFiltro !== '' || $this->mesFiltro !== '';
+    }
+
+    /**
+     * Query base de "ingresos" (facturas YA COBRADAS) que alimenta las
+     * tarjetas resumen — reacciona a cliente/moneda/año/mes, pero a
+     * propósito ignora `estado`/`search`/`orden`/`fechaDesde`/`fechaHasta`:
+     * el resumen siempre representa dinero cobrado (status pagada), sin
+     * importar qué estado esté mostrando la tabla de facturas de abajo.
+     *
+     * @return Builder<Invoice>
+     */
+    private function ingresosPagadasQuery(): Builder
+    {
+        $query = Invoice::where('status', 'pagada');
+
+        if ($this->clienteId !== '') {
+            $query->where('client_id', $this->clienteId);
+        }
+
+        if ($this->monedaFiltro !== '') {
+            $query->where('currency', $this->monedaFiltro);
+        }
+
+        if ($this->anioFiltro !== '') {
+            $query->whereYear('issue_date', $this->anioFiltro);
+        }
+
+        if ($this->mesFiltro !== '') {
+            $query->whereMonth('issue_date', $this->mesFiltro);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Mismo concepto que `ingresosMesReferencia()` pero para la pestaña
+     * Egresos (`egresoAnioFiltro`/`egresoMesFiltro`, independientes de los
+     * de Ingresos).
+     *
+     * @return array{0: int, 1: int} [año, mes]
+     */
+    private function egresosMesReferencia(): array
+    {
+        return [
+            $this->egresoAnioFiltro !== '' ? (int) $this->egresoAnioFiltro : now()->year,
+            $this->egresoMesFiltro !== '' ? (int) $this->egresoMesFiltro : now()->month,
+        ];
+    }
+
+    public function egresosMesReferenciaLabel(): string
+    {
+        [$anio, $mes] = $this->egresosMesReferencia();
+
+        return $this->mesesDisponibles()[$mes].' '.$anio;
     }
 
     public function render()
@@ -537,52 +729,69 @@ class Index extends Component
 
         $invoices = $invoicesQuery->paginate(10);
 
-        $ingresosTotales = (float) Invoice::where('status', 'pagada')->sum('total');
+        $ingresosTotales = (float) $this->ingresosPagadasQuery()->sum('total');
         $ultimaFacturaPagada = Invoice::where('status', 'pagada')->latest('updated_at')->first();
         $ingresosActualizadoHace = $ultimaFacturaPagada
             ? $ultimaFacturaPagada->updated_at->locale('es')->diffForHumans()
             : 'sin pagos registrados aún';
 
         // "Del mes" = facturas pagadas cuya FECHA DE EMISIÓN (issue_date) cae
-        // en el mes en curso — no `updated_at` (cuándo se guardó/marcó
-        // pagada), porque eso rompía el conteo al cargar facturas atrasadas
-        // de meses anteriores: todas quedaban con updated_at de hoy y se
-        // contaban como ingreso del mes actual sin serlo.
-        $ingresosDelMes = (float) Invoice::where('status', 'pagada')
-            ->whereBetween('issue_date', [now()->startOfMonth(), now()->endOfMonth()])
+        // en el mes DE REFERENCIA (el filtrado en Año/Mes si hay uno, si no
+        // el mes calendario real de hoy — ver ingresosMesReferencia()). No
+        // `updated_at` (cuándo se guardó/marcó pagada), porque eso rompía el
+        // conteo al cargar facturas atrasadas de meses anteriores: todas
+        // quedaban con updated_at de hoy y se contaban como ingreso del mes
+        // actual sin serlo.
+        $ingresosDelMes = (float) $this->ingresosPagadasQuery()
+            ->whereBetween('issue_date', $this->rangoDelMes(...$this->ingresosMesReferencia()))
             ->sum('total');
+
+        $rangoEgresosMes = $this->rangoDelMes(...$this->egresosMesReferencia());
 
         $egresosTotales = (float) Expense::sum('amount');
 
         $egresosDelMes = (float) Expense::query()
-            ->whereBetween('date', [now()->startOfMonth(), now()->endOfMonth()])
+            ->whereBetween('date', $rangoEgresosMes)
             ->sum('amount');
 
         $egresosRecientes = Expense::query()
-            ->whereBetween('date', [now()->startOfMonth(), now()->endOfMonth()])
+            ->whereBetween('date', $rangoEgresosMes)
             ->orderByDesc('date')
             ->get();
 
         // Histórico completo de egresos (brief: "crea un listado de facturas
-        // de egresos en la sección de egresos") — $egresosRecientes de arriba
-        // solo muestra el mes en curso; esta tabla paginada es la única forma
-        // de ver/editar/eliminar egresos de meses anteriores. Nombre de
-        // página propio (`egresosPage`) porque este mismo componente también
-        // pagina la tabla de facturas con el parámetro `page` por defecto.
+        // de egresos en la sección de egresos"), ahora filtrable por año/mes
+        // (brief: "crear un filtro por mes en egresos y nóminas") —
+        // $egresosRecientes de arriba solo muestra el mes de referencia; esta
+        // tabla paginada es la forma de ver/editar/eliminar egresos de
+        // cualquier período. Nombre de página propio (`egresosPage`) porque
+        // este mismo componente también pagina la tabla de facturas con el
+        // parámetro `page` por defecto.
         $expenses = Expense::query()
+            ->when($this->egresoAnioFiltro !== '', fn ($q) => $q->whereYear('date', $this->egresoAnioFiltro))
+            ->when($this->egresoMesFiltro !== '', fn ($q) => $q->whereMonth('date', $this->egresoMesFiltro))
             ->orderByDesc('date')
             ->orderByDesc('id')
             ->paginate(10, ['*'], 'egresosPage');
 
         // Resumen de nómina solo para admin (brief: "en egresos debe estar
         // el apartado de nómina" — pero la nómina sigue siendo admin-only,
-        // ver Fase 3). Un empleado ve Gastos en Egresos pero no este resumen.
+        // ver Fase 3). Un empleado ve Gastos en Egresos pero no este resumen
+        // ni el combinado de abajo.
         $nominaMensualEstimada = null;
         $nominaPagadaEsteMes = null;
+        $totalCombinadoGastos = null;
 
         if (auth()->user()->role === 'admin') {
             $nominaMensualEstimada = (float) User::where('status', 'activo')->where('is_bot', false)->sum('salary');
-            $nominaPagadaEsteMes = (float) PayrollPayment::whereBetween('payment_date', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount');
+            $nominaPagadaEsteMes = (float) PayrollPayment::whereBetween('payment_date', $rangoEgresosMes)->sum('amount');
+
+            // Resumen combinado Egresos + Nómina (brief: "sumar egresos y
+            // nóminas en un apartado diferente dentro de egresos y que se
+            // pueda filtrar por mes e histórico").
+            $totalCombinadoGastos = $this->resumenGastosPeriodo === 'historico'
+                ? $egresosTotales + (float) PayrollPayment::sum('amount')
+                : $egresosDelMes + $nominaPagadaEsteMes;
         }
 
         return view('livewire.facturas.index', [
@@ -596,6 +805,7 @@ class Index extends Component
             'expenses' => $expenses,
             'nominaMensualEstimada' => $nominaMensualEstimada,
             'nominaPagadaEsteMes' => $nominaPagadaEsteMes,
+            'totalCombinadoGastos' => $totalCombinadoGastos,
             'tasaCambio' => ExchangeRate::latestRate(),
         ]);
     }

@@ -65,7 +65,15 @@ return [
 
     'temporary_file_upload' => [
         'disk' => null,        // Example: 'local', 's3'              | Default: 'default'
-        'rules' => null,       // Example: ['file', 'mimes:png,jpg']  | Default: ['required', 'file', 'max:12288'] (12MB)
+        // Tope GLOBAL aplicado en el primer paso de cualquier subida (antes
+        // de que el archivo llegue al componente) — el default de Livewire
+        // (12MB) bloqueaba en silencio los contratos de hasta 20MB que
+        // `Contratos\Index::$nuevoContrato` sí permite (su propia regla
+        // `max:20480` nunca llega a evaluarse porque esto corta antes). Se
+        // sube al mayor límite usado en la app (contratos, 20MB); los demás
+        // adjuntos (tarjetas/proyectos, 10MB) siguen acotados por su propia
+        // regla `#[Validate(...)]` al guardar.
+        'rules' => ['required', 'file', 'max:20480'],
         'directory' => null,   // Example: 'tmp'                      | Default: 'livewire-tmp'
         'middleware' => null,  // Example: 'throttle:5,1'             | Default: 'throttle:60,1'
         'preview_mimes' => [   // Supported file types for temporary pre-signed file URLs...

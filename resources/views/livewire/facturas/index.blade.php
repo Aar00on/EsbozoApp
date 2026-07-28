@@ -78,6 +78,10 @@
                 <x-icon name="download" class="h-3.5 w-3.5" />
                 Reporte PDF
             </a>
+            <a href="{{ route('facturas.cotizador') }}" class="inline-flex items-center gap-1 rounded-full border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700/50">
+                <x-icon name="calculator" class="h-3.5 w-3.5" />
+                Cotizador
+            </a>
             <button type="button" wire:click="crear" class="inline-flex items-center justify-center gap-2 rounded-full bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-600 transition">
                 <x-icon name="plus" class="h-4 w-4" />
                 Factura
@@ -98,11 +102,13 @@
                 <x-icon name="wallet" class="h-5 w-5" />
             </span>
         </div>
-        <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Ingresos totales</p>
+        <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">
+            {{ $this->ingresosFiltroActivo() ? 'Total facturado (filtrado)' : 'Ingresos totales' }}
+        </p>
         <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara($this->formatearMonto($ingresosTotales)) }}</p>
         <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Actualizado {{ $ingresosActualizadoHace }}</p>
         <div class="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-3">
-            <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Ingresos del mes</span>
+            <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Ingresos de {{ $this->ingresosMesReferenciaLabel() }}</span>
             <span class="text-sm font-bold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara($this->formatearMonto($ingresosDelMes)) }}</span>
         </div>
     </div>
@@ -165,6 +171,16 @@
                     <option value="">Todos los meses</option>
                     @foreach ($this->mesesDisponibles() as $numero => $nombre)
                         <option value="{{ $numero }}">{{ $nombre }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Moneda</label>
+                <select wire:model.live="monedaFiltro" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
+                    <option value="">Todas las monedas</option>
+                    @foreach ($this->monedasDisponibles() as $value => $label)
+                        <option value="{{ $value }}">{{ $label }}</option>
                     @endforeach
                 </select>
             </div>
@@ -333,6 +349,40 @@
     @endif{{-- fin @if ($tab === 'ingresos') --}}
 
     @if ($tab === 'egresos')
+    {{-- Filtro por año/mes de Egresos/Nómina (brief: "crear un filtro por
+         mes en egresos y nóminas") — independiente del filtro Año/Mes de
+         Ingresos, cambia las tarjetas resumen de abajo y la tabla histórica. --}}
+    <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Año</label>
+                <select wire:model.live="egresoAnioFiltro" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
+                    <option value="">Todos los años</option>
+                    @foreach ($this->aniosDisponibles() as $anio)
+                        <option value="{{ $anio }}">{{ $anio }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Mes</label>
+                <select wire:model.live="egresoMesFiltro" class="mt-1.5 w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500">
+                    <option value="">Todos los meses</option>
+                    @foreach ($this->mesesDisponibles() as $numero => $nombre)
+                        <option value="{{ $numero }}">{{ $nombre }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="flex items-end">
+                <button type="button" wire:click="limpiarFiltrosEgresos" class="inline-flex items-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700/50">
+                    <x-icon name="x" class="h-4 w-4" />
+                    Limpiar filtros
+                </button>
+            </div>
+        </div>
+    </div>
+
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-6">
             <div class="flex items-start justify-between">
@@ -344,11 +394,11 @@
                     Registrar egreso
                 </button>
             </div>
-            <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Gastos del mes</p>
+            <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Gastos de {{ $this->egresosMesReferenciaLabel() }}</p>
             <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara('$'.number_format($egresosDelMes, 2)) }}</p>
             <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Proyectado para fin de mes</p>
             <div class="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-3">
-                <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Gastos totales</span>
+                <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Gastos totales (histórico)</span>
                 <span class="text-sm font-bold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara('$'.number_format($egresosTotales, 2)) }}</span>
             </div>
 
@@ -370,7 +420,7 @@
                     @endforeach
                 </div>
             @else
-                <p class="mt-4 text-xs text-gray-400 border-t border-gray-100 dark:border-gray-700 pt-3">Sin egresos registrados este mes.</p>
+                <p class="mt-4 text-xs text-gray-400 border-t border-gray-100 dark:border-gray-700 pt-3">Sin egresos registrados en {{ $this->egresosMesReferenciaLabel() }}.</p>
             @endif
         </div>
 
@@ -390,12 +440,36 @@
                 <p class="mt-4 text-xs font-bold uppercase tracking-wide text-primary-500">Nómina mensual estimada</p>
                 <p class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara('$'.number_format($nominaMensualEstimada, 2)) }}</p>
                 <div class="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-3">
-                    <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Pagado este mes</span>
+                    <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Pagado en {{ $this->egresosMesReferenciaLabel() }}</span>
                     <span class="text-sm font-bold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara('$'.number_format($nominaPagadaEsteMes, 2)) }}</span>
                 </div>
             </div>
         @endif
     </div>
+
+    {{-- Resumen combinado Egresos + Nómina (brief: "sumar egresos y nóminas
+         en un apartado diferente dentro de egresos y que se pueda filtrar
+         por mes e histórico") — admin-only porque incluye cifras de nómina. --}}
+    @if (auth()->user()->role === 'admin')
+        <div class="bg-white rounded-2xl shadow-sm dark:bg-gray-800 dark:shadow-none dark:ring-1 dark:ring-white/10 p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="text-xs font-bold uppercase tracking-wide text-primary-500">Total combinado: Egresos + Nómina</p>
+                <div class="flex items-center gap-1 rounded-full border border-gray-200 dark:border-gray-700 p-1 text-xs font-semibold">
+                    <button type="button" wire:click="verResumenGastosMes" class="rounded-full px-3 py-1.5 {{ $resumenGastosPeriodo === 'mes' ? 'bg-primary-500 text-white' : 'text-gray-500 dark:text-gray-400' }}">
+                        {{ $this->egresosMesReferenciaLabel() }}
+                    </button>
+                    <button type="button" wire:click="verResumenGastosHistorico" class="rounded-full px-3 py-1.5 {{ $resumenGastosPeriodo === 'historico' ? 'bg-primary-500 text-white' : 'text-gray-500 dark:text-gray-400' }}">
+                        Histórico
+                    </button>
+                </div>
+            </div>
+            <p class="mt-3 text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $this->mostrarOMascara('$'.number_format($totalCombinadoGastos, 2)) }}</p>
+            <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">
+                Suma de gastos operativos y nómina pagada
+                {{ $resumenGastosPeriodo === 'historico' ? 'de todo el histórico.' : 'en '.$this->egresosMesReferenciaLabel().'.' }}
+            </p>
+        </div>
+    @endif
 
     {{--
         Histórico completo de egresos (todos los meses, no solo el actual —

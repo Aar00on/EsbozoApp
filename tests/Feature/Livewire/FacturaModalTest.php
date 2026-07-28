@@ -110,6 +110,36 @@ class FacturaModalTest extends TestCase
         $this->assertSame(1300.0, (float) $invoice->fresh()->total);
     }
 
+    public function test_guarda_las_notas_opcionales_de_cada_item(): void
+    {
+        $user = User::factory()->create();
+        $client = Client::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(FacturaModal::class)
+            ->set('clientId', $client->id)
+            ->set('issueDate', '2026-06-01')
+            ->set('items.0.description', 'Diseño de identidad')
+            ->set('items.0.notes', 'Incluye 3 propuestas de logo y una revisión.')
+            ->set('items.0.quantity', '1')
+            ->set('items.0.unit_price', '500')
+            ->call('guardar');
+
+        $item = Invoice::where('client_id', $client->id)->firstOrFail()->items->first();
+        $this->assertSame('Incluye 3 propuestas de logo y una revisión.', $item->notes);
+    }
+
+    public function test_editar_precarga_las_notas_del_item(): void
+    {
+        $user = User::factory()->create();
+        $invoice = Invoice::factory()->create();
+        $invoice->items()->create(['description' => 'Servicio', 'notes' => 'Detalle previo', 'quantity' => 1, 'unit_price' => 100]);
+
+        Livewire::actingAs($user)
+            ->test(FacturaModal::class, ['invoiceId' => $invoice->id])
+            ->assertSet('items.0.notes', 'Detalle previo');
+    }
+
     public function test_cambiar_de_divisa_convierte_los_montos_ya_escritos(): void
     {
         // Regresión: antes el número se quedaba igual al cambiar de divisa

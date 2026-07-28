@@ -17,6 +17,7 @@ use App\Livewire\Configuracion\Index as ConfiguracionIndex;
 use App\Livewire\Contratos\Index as ContratosIndex;
 use App\Livewire\Cuentas\Index as CuentasIndex;
 use App\Livewire\Dashboard;
+use App\Livewire\Facturas\Cotizador as FacturasCotizador;
 use App\Livewire\Facturas\Index as FacturasIndex;
 use App\Livewire\Nomina\Index as NominaIndex;
 use App\Livewire\Nomina\MisPagos as NominaMisPagos;
@@ -56,10 +57,11 @@ Route::middleware('auth')->group(function () {
     // usuarios no deben tener acceso a finanzas ni a ver las facturas
     // cobradas ni pendientes por cobrar").
     Route::get('/facturas', FacturasIndex::class)->middleware('admin')->name('facturas.index');
-    // Ruta estática ANTES de la wildcard {invoice}: si quedara después,
-    // Laravel intentaría resolver "reporte" como {invoice} (route model
-    // binding) y devolvería 404 antes de llegar aquí.
+    // Rutas estáticas ANTES de la wildcard {invoice}: si quedaran después,
+    // Laravel intentaría resolver "reporte"/"cotizador" como {invoice}
+    // (route model binding) y devolvería 404 antes de llegar aquí.
     Route::get('/facturas/reporte/pdf', FinanzasReportePdfController::class)->middleware('admin')->name('facturas.reporte.pdf');
+    Route::get('/facturas/cotizador', FacturasCotizador::class)->middleware('admin')->name('facturas.cotizador');
     Route::get('/facturas/{invoice}/pdf', InvoicePdfController::class)->middleware('admin')->name('facturas.pdf');
 
     Route::get('/reportes', ReportesIndex::class)->middleware('admin')->name('reportes.index');

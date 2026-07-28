@@ -60,10 +60,14 @@ class FacturaModal extends Component
     public string $currency = 'USD';
 
     /**
-     * Filas dinámicas de items: cada una con description/quantity/unit_price.
+     * Filas dinámicas de items: cada una con description/notes/quantity/unit_price.
+     * `notes` es texto libre opcional para detalles adicionales del servicio
+     * (brief: "agregar... una descripción o notas a cada concepto para
+     * dejar más detalles") — `description` sigue siendo el nombre corto de
+     * una sola línea, `notes` es el detalle largo opcional.
      * Se agregan/quitan con `agregarItem()`/`quitarItem()`.
      *
-     * @var array<int, array{description: string, quantity: string, unit_price: string}>
+     * @var array<int, array{description: string, notes: string, quantity: string, unit_price: string}>
      */
     public array $items = [];
 
@@ -105,6 +109,7 @@ class FacturaModal extends Component
         // editar (mismo criterio que guardar()/updatingCurrency() abajo).
         $this->items = $invoice->items->map(fn ($item) => [
             'description' => $item->description,
+            'notes' => (string) $item->notes,
             'quantity' => (string) $item->quantity,
             'unit_price' => (string) ExchangeRate::convertFromUsd((float) $item->unit_price, $invoice->currency),
         ])->all();
@@ -115,11 +120,11 @@ class FacturaModal extends Component
     }
 
     /**
-     * @return array{description: string, quantity: string, unit_price: string}
+     * @return array{description: string, notes: string, quantity: string, unit_price: string}
      */
     private function itemVacio(): array
     {
-        return ['description' => '', 'quantity' => '1', 'unit_price' => '0'];
+        return ['description' => '', 'notes' => '', 'quantity' => '1', 'unit_price' => '0'];
     }
 
     /**
@@ -279,6 +284,7 @@ class FacturaModal extends Component
             'currency' => ['required', Rule::in(['USD', 'MXN', 'COP', 'EUR'])],
             'items' => ['required', 'array', 'min:1'],
             'items.*.description' => ['nullable', 'string', 'max:255'],
+            'items.*.notes' => ['nullable', 'string', 'max:2000'],
             'items.*.quantity' => ['required', 'numeric', 'min:0.01'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],
         ];
@@ -336,6 +342,7 @@ class FacturaModal extends Component
         // en USD (ver docblock de esa columna en la migración).
         $items = collect($this->items)->map(fn (array $item) => [
             'description' => $item['description'],
+            'notes' => ($item['notes'] ?? '') !== '' ? $item['notes'] : null,
             'quantity' => $item['quantity'],
             'unit_price' => ExchangeRate::convertToUsd((float) $item['unit_price'], $this->currency),
         ])->all();

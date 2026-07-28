@@ -170,7 +170,7 @@
 
                     @foreach ($items as $index => $item)
                         <div wire:key="factura-item-{{ $index }}" class="grid grid-cols-12 gap-2 items-start">
-                            <div class="col-span-12 sm:col-span-5">
+                            <div class="col-span-12 sm:col-span-5 space-y-1.5">
                                 <input
                                     type="text"
                                     wire:model.live="items.{{ $index }}.description"
@@ -178,6 +178,14 @@
                                     class="w-full rounded-xl border-gray-200 text-sm focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                                 >
                                 @error("items.{$index}.description") <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+
+                                <textarea
+                                    wire:model.live="items.{{ $index }}.notes"
+                                    placeholder="Notas o detalles adicionales (opcional)"
+                                    rows="2"
+                                    class="w-full rounded-xl border-gray-200 text-xs focus:border-primary-400 focus:ring-primary-200 dark:bg-gray-900 dark:border-gray-600 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                                ></textarea>
+                                @error("items.{$index}.notes") <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                             </div>
                             <div class="col-span-4 sm:col-span-2">
                                 <input

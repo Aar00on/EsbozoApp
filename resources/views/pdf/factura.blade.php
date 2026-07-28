@@ -181,7 +181,12 @@
                  que App\Livewire\Facturas\Index::formatearMonto()). --}}
             @foreach ($invoice->items as $item)
                 <tr>
-                    <td>{{ $item->description }}</td>
+                    <td>
+                        {{ $item->description }}
+                        @if ($item->notes)
+                            <br><span style="font-size: 10px; color: #6b7280;">{{ $item->notes }}</span>
+                        @endif
+                    </td>
                     <td class="num">{{ number_format((float) $item->quantity, 2) }}</td>
                     <td class="num">${{ number_format(\App\Models\ExchangeRate::convertFromUsd((float) $item->unit_price, $invoice->currency), 2) }}</td>
                     <td class="num">${{ number_format(\App\Models\ExchangeRate::convertFromUsd((float) $item->line_total, $invoice->currency), 2) }}</td>
