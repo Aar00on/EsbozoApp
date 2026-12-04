@@ -1,8 +1,7 @@
 name: Deploy a Hostinger
 
+# Despliegue solo manual (Run workflow) hasta verificar que el repo tiene todo el codigo de produccion.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
