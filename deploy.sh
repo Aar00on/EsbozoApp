@@ -12,7 +12,7 @@ SSH_PORT=65002
 SSH_HOST="u677188557@88.223.84.100"
 SSH_KEY="$HOME/.ssh/id_ed25519"
 REMOTE_APP_DIR="/home/u677188557/esbozo-app"
-REMOTE_WEB_DIR="/home/u677188557/domains/prototipotemporal.com/public_html/control"
+REMOTE_WEB_DIR="${REMOTE_WEB_DIR:-/home/u677188557/domains/prototipotemporal.com/public_html/control}"
 
 ssh_cmd() {
   ssh -p "$SSH_PORT" -i "$SSH_KEY" "$SSH_HOST" "$1"
